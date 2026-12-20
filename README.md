@@ -1,5 +1,12 @@
 # SE 4462 Final Project — CampusOps (Team 01 · Pack A · Equipment and Room Operations)
 
+## Team
+| Name | Student ID | Ownership |
+|---|---|---|
+| Enes Çağrı Ertaş | 22070006028 | TBD |
+| Barış Hansu | 25070006080 | TBD |
+| Ege Sarp Erdem | 23070006079 | TBD |
+
 ## Run / Reset / Test
 ```bash
 cd application
