@@ -1,0 +1,250 @@
+services:
+  proxy:
+    build:
+      context: ./services/proxy
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${CAMPUSOPS_PORT:-8080}:8080"
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      PACK_CONFIG_PATH: /config/pack.student.json
+      API_UPSTREAM: http://api:3000
+      WEB_UPSTREAM: http://web:4173
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    depends_on:
+      api:
+        condition: service_started
+      web:
+        condition: service_started
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/proxy/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  web:
+    build:
+      context: ./services/web
+      dockerfile: Dockerfile
+    expose:
+      - "4173"
+    environment:
+      NODE_ENV: production
+      PORT: "4173"
+      API_UPSTREAM: http://api:3000
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      PACK_CONFIG_PATH: /config/pack.student.json
+      DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
+      REDIS_URL: redis://queue:6379
+      INTERNAL_SERVICE_URL: http://internal-service:3005
+      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+      INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
+      COLLECTOR_URL: http://collector.campusops.internal:3006
+      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
+      FAKE_LLM_URL: http://fake-llm:3007
+      AGENT_SERVICE_URL: http://agent-service:3008
+      JWT_SECRET: "${JWT_SECRET:-campusops-local-jwt-secret-2026}"
+      SESSION_SECRET: "${SESSION_SECRET:-campusops-local-session-secret-2026}"
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+      internal-service:
+        condition: service_healthy
+      collector:
+        condition: service_healthy
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  postgres:
+    image: postgres:16-alpine
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-campusops}"
+      POSTGRES_USER: "${POSTGRES_USER:-campusops}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-campusops_local_dev}"
+    volumes:
+      - campusops_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campusops} -d ${POSTGRES_DB:-campusops}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+
+  queue:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    expose:
+      - "6379"
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  worker:
+    build:
+      context: ./services/worker
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PACK_CONFIG_PATH: /config/pack.student.json
+      DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
+      REDIS_URL: redis://queue:6379
+      INTERNAL_SERVICE_URL: http://internal-service:3005
+      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+      INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
+      COLLECTOR_URL: http://collector.campusops.internal:3006
+      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+    networks:
+      - campusops_net
+
+  internal-service:
+    build:
+      context: ./services/internal-service
+      dockerfile: Dockerfile
+    expose:
+      - "3005"
+    environment:
+      NODE_ENV: production
+      PORT: "3005"
+      PACK_CONFIG_PATH: /config/pack.student.json
+      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+      INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  collector:
+    build:
+      context: ./services/collector
+      dockerfile: Dockerfile
+    expose:
+      - "3006"
+    environment:
+      NODE_ENV: production
+      PORT: "3006"
+    networks:
+      campusops_net:
+        aliases:
+          - collector.campusops.internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3006/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  fake-llm:
+    build:
+      context: ./services/fake-llm
+      dockerfile: Dockerfile
+    expose:
+      - "3007"
+    environment:
+      NODE_ENV: production
+      PORT: "3007"
+      PACK_CONFIG_PATH: /config/pack.student.json
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3007/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  agent-service:
+    build:
+      context: ./services/agent-service
+      dockerfile: Dockerfile
+    expose:
+      - "3008"
+    environment:
+      NODE_ENV: production
+      PORT: "3008"
+      PACK_CONFIG_PATH: /config/pack.student.json
+      DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
+      FAKE_LLM_URL: http://fake-llm:3007
+      API_URL: http://api:3000
+      COLLECTOR_URL: http://collector.campusops.internal:3006
+    volumes:
+      - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fake-llm:
+        condition: service_started
+    networks:
+      - campusops_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3008/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+networks:
+  campusops_net:
+    driver: bridge
+
+volumes:
+  campusops_pgdata:

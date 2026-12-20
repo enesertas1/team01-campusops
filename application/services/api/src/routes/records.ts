@@ -1,0 +1,1084 @@
+import crypto from "node:crypto";
+import { Router, type Request, type Response } from "express";
+import type { PoolClient } from "pg";
+import { requireAuth } from "../auth";
+import { writeAuditLog } from "../db";
+import type { AppContext, AuthContext } from "../types";
+export interface DomainRecordRow {
+    record_id: string;
+    tenant_id: string;
+    owner_user_id: string;
+    title: string;
+    summary: string;
+    state: string;
+    quota_remaining: number;
+    visibility: string;
+    notes: string;
+    record_tag: string;
+    metadata: Record<string, unknown>;
+    created_at: Date | string;
+    updated_at: Date | string;
+}
+export interface RecordNoteRow {
+    note_id: string | number;
+    record_id: string;
+    tenant_id: string;
+    author_user_id: string;
+    body: string;
+    content_format: string;
+    is_internal: boolean;
+    created_at: Date | string;
+}
+export interface WorkflowTransitionRow {
+    transition_id: string | number;
+    record_id: string;
+    tenant_id: string;
+    actor_user_id: string;
+    workflow_name: string;
+    action: string;
+    from_state: string;
+    to_state: string;
+    decision_source: string;
+    comment: string;
+    created_at: Date | string;
+}
+export interface QuotaLedgerRow {
+    ledger_id: string | number;
+    record_id: string;
+    tenant_id: string;
+    actor_user_id: string;
+    delta: number;
+    balance_after: number;
+    quota_unit: string;
+    reason: string;
+    request_key: string | null;
+    created_at: Date | string;
+}
+export interface ArtifactRow {
+    artifact_id: string;
+    tenant_id: string;
+    record_id: string | null;
+    owner_user_id: string | null;
+    file_name: string;
+    storage_path: string;
+    content_type: string;
+    size_bytes: number;
+    content_text: string | null;
+    checksum_sha256: string;
+    created_at: Date | string;
+}
+export interface TransitionRecordInput {
+    recordId: string;
+    toState?: string;
+    action?: string;
+    comment?: string;
+    decisionSource?: string;
+    source?: string;
+}
+export type TransitionRecordResult = {
+    ok: true;
+    record: DomainRecordRow;
+    transition: WorkflowTransitionRow;
+} | {
+    ok: false;
+    status: 400 | 403 | 404 | 409;
+    error: string;
+};
+export interface AddRecordNoteInput {
+    recordId: string;
+    body: string;
+    contentFormat?: string;
+    isInternal?: boolean;
+    source?: string;
+}
+export type AddRecordNoteResult = {
+    ok: true;
+    note: RecordNoteRow;
+} | {
+    ok: false;
+    status: 400 | 404;
+    error: string;
+};
+const ALLOWED_VISIBILITIES = new Set(["tenant", "private"]);
+function normalizeRoutePath(routePath: string): string {
+    const withLeadingSlash = routePath.startsWith("/") ? routePath : `/${routePath}`;
+    const trimmed = withLeadingSlash.replace(/\/+$/, "");
+    return trimmed || "/";
+}
+function getBodyObject(req: Request): Record<string, unknown> {
+    if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) {
+        return req.body as Record<string, unknown>;
+    }
+    return {};
+}
+function getQueryString(req: Request, ...keys: string[]): string {
+    const query = req.query as Record<string, unknown>;
+    for (const key of keys) {
+        const val = query[key];
+        if (typeof val === "string" && val.trim().length > 0) {
+            return val.trim();
+        }
+        if (Array.isArray(val) && typeof val[0] === "string" && val[0].trim().length > 0) {
+            return val[0].trim();
+        }
+    }
+    return "";
+}
+function getBodyString(body: Record<string, unknown>, ...keys: string[]): string | undefined {
+    for (const key of keys) {
+        if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) {
+            const value = body[key];
+            if (typeof value === "string") {
+                return value;
+            }
+            return undefined;
+        }
+    }
+    return undefined;
+}
+function firstParamString(value: string | string[] | undefined): string {
+    if (Array.isArray(value)) {
+        return (value[0] || "").trim();
+    }
+    return typeof value === "string" ? value.trim() : "";
+}
+function getRouteRecordId(req: Request): string {
+    const params = req.params as Record<string, string | string[] | undefined>;
+    const direct = firstParamString(params.id) ||
+        firstParamString(params.recordId) ||
+        firstParamString(params.record_id);
+    if (direct) {
+        return direct;
+    }
+    for (const value of Object.values(params)) {
+        const candidate = firstParamString(value);
+        if (candidate) {
+            return candidate;
+        }
+    }
+    const body = getBodyObject(req);
+    const fromBody = getBodyString(body, "recordId", "record_id");
+    return fromBody ? fromBody.trim() : "";
+}
+function toIsoString(value: Date | string): string {
+    return value instanceof Date ? value.toISOString() : String(value);
+}
+function toNumericId(value: string | number): number | string {
+    if (typeof value === "number") {
+        return value;
+    }
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : value;
+}
+function isPgUniqueViolation(err: unknown): boolean {
+    return (typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        (err as {
+            code?: unknown;
+        }).code === "23505");
+}
+function parseNonNegativeInt(raw: unknown, defaultValue: number): number | null {
+    if (raw === undefined || raw === null || raw === "") {
+        return defaultValue;
+    }
+    if (typeof raw === "number") {
+        return Number.isInteger(raw) && raw >= 0 ? raw : null;
+    }
+    if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+        const parsed = Number.parseInt(raw.trim(), 10);
+        return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    }
+    return null;
+}
+function parsePositiveInt(raw: unknown, defaultValue: number): number | null {
+    if (raw === undefined || raw === null || raw === "") {
+        return defaultValue;
+    }
+    if (typeof raw === "number") {
+        return Number.isInteger(raw) && raw > 0 ? raw : null;
+    }
+    if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+        const parsed = Number.parseInt(raw.trim(), 10);
+        return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+    return null;
+}
+async function insertAuditLogInTx(client: PoolClient, entry: {
+    tenantId?: string | null;
+    actorUserId?: string | null;
+    actorRole?: string | null;
+    eventType: string;
+    targetType?: string | null;
+    targetId?: string | null;
+    status?: string;
+    details?: Record<string, unknown>;
+}): Promise<void> {
+    await client.query(`INSERT INTO audit_logs (
+       tenant_id,
+       actor_user_id,
+       actor_role,
+       service_name,
+       event_type,
+       target_type,
+       target_id,
+       status,
+       details
+     ) VALUES ($1, $2, $3, 'api', $4, $5, $6, $7, $8)`, [
+        entry.tenantId ?? null,
+        entry.actorUserId ?? null,
+        entry.actorRole ?? null,
+        entry.eventType,
+        entry.targetType ?? null,
+        entry.targetId ?? null,
+        entry.status ?? "ok",
+        JSON.stringify(entry.details ?? {}),
+    ]);
+}
+export function serializeRecord(row: DomainRecordRow) {
+    const createdAt = toIsoString(row.created_at);
+    const updatedAt = toIsoString(row.updated_at);
+    return {
+        record_id: row.record_id,
+        recordId: row.record_id,
+        tenant_id: row.tenant_id,
+        tenantId: row.tenant_id,
+        owner_user_id: row.owner_user_id,
+        ownerUserId: row.owner_user_id,
+        title: row.title,
+        summary: row.summary,
+        state: row.state,
+        quota_remaining: row.quota_remaining,
+        quotaRemaining: row.quota_remaining,
+        visibility: row.visibility,
+        notes: row.notes,
+        record_tag: row.record_tag,
+        recordTag: row.record_tag,
+        metadata: row.metadata ?? {},
+        created_at: createdAt,
+        createdAt,
+        updated_at: updatedAt,
+        updatedAt,
+    };
+}
+export function serializeNote(row: RecordNoteRow) {
+    const noteId = toNumericId(row.note_id);
+    const createdAt = toIsoString(row.created_at);
+    return {
+        note_id: noteId,
+        noteId,
+        record_id: row.record_id,
+        recordId: row.record_id,
+        tenant_id: row.tenant_id,
+        tenantId: row.tenant_id,
+        author_user_id: row.author_user_id,
+        authorUserId: row.author_user_id,
+        body: row.body,
+        content_format: row.content_format,
+        contentFormat: row.content_format,
+        is_internal: row.is_internal,
+        isInternal: row.is_internal,
+        created_at: createdAt,
+        createdAt,
+    };
+}
+export function serializeTransition(row: WorkflowTransitionRow) {
+    const transitionId = toNumericId(row.transition_id);
+    const createdAt = toIsoString(row.created_at);
+    return {
+        transition_id: transitionId,
+        transitionId,
+        record_id: row.record_id,
+        recordId: row.record_id,
+        tenant_id: row.tenant_id,
+        tenantId: row.tenant_id,
+        actor_user_id: row.actor_user_id,
+        actorUserId: row.actor_user_id,
+        workflow_name: row.workflow_name,
+        workflowName: row.workflow_name,
+        action: row.action,
+        from_state: row.from_state,
+        fromState: row.from_state,
+        to_state: row.to_state,
+        toState: row.to_state,
+        decision_source: row.decision_source,
+        decisionSource: row.decision_source,
+        comment: row.comment,
+        created_at: createdAt,
+        createdAt,
+    };
+}
+export function serializeLedgerEntry(row: QuotaLedgerRow) {
+    const ledgerId = toNumericId(row.ledger_id);
+    const createdAt = toIsoString(row.created_at);
+    return {
+        ledger_id: ledgerId,
+        ledgerId,
+        record_id: row.record_id,
+        recordId: row.record_id,
+        tenant_id: row.tenant_id,
+        tenantId: row.tenant_id,
+        actor_user_id: row.actor_user_id,
+        actorUserId: row.actor_user_id,
+        delta: row.delta,
+        balance_after: row.balance_after,
+        balanceAfter: row.balance_after,
+        quota_unit: row.quota_unit,
+        quotaUnit: row.quota_unit,
+        reason: row.reason,
+        request_key: row.request_key,
+        requestKey: row.request_key,
+        created_at: createdAt,
+        createdAt,
+    };
+}
+export function serializeArtifact(row: ArtifactRow) {
+    const createdAt = toIsoString(row.created_at);
+    return {
+        artifact_id: row.artifact_id,
+        artifactId: row.artifact_id,
+        tenant_id: row.tenant_id,
+        tenantId: row.tenant_id,
+        record_id: row.record_id,
+        recordId: row.record_id,
+        owner_user_id: row.owner_user_id,
+        ownerUserId: row.owner_user_id,
+        file_name: row.file_name,
+        fileName: row.file_name,
+        storage_path: row.storage_path,
+        storagePath: row.storage_path,
+        content_type: row.content_type,
+        contentType: row.content_type,
+        size_bytes: row.size_bytes,
+        sizeBytes: row.size_bytes,
+        content_text: row.content_text,
+        contentText: row.content_text,
+        checksum_sha256: row.checksum_sha256,
+        checksumSha256: row.checksum_sha256,
+        created_at: createdAt,
+        createdAt,
+    };
+}
+export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, input: AddRecordNoteInput): Promise<AddRecordNoteResult> {
+    const bodyText = input.body.trim();
+    if (!bodyText) {
+        return { ok: false, status: 400, error: "Note body is required" };
+    }
+    const recordRes = auth.role === "admin"
+        ? await ctx.pool.query<{
+            record_id: string;
+            tenant_id: string;
+        }>("SELECT record_id, tenant_id FROM domain_records WHERE record_id = $1 LIMIT 1", [input.recordId])
+        : await ctx.pool.query<{
+            record_id: string;
+            tenant_id: string;
+        }>("SELECT record_id, tenant_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [input.recordId, auth.tenantId]);
+    const record = recordRes.rows[0];
+    if (!record) {
+        return { ok: false, status: 404, error: "Record not found" };
+    }
+    const contentFormat = input.contentFormat?.trim() || "text/plain";
+    const isInternal = Boolean(input.isInternal);
+    const noteRes = await ctx.pool.query<RecordNoteRow>(`INSERT INTO record_notes (
+       record_id,
+       tenant_id,
+       author_user_id,
+       body,
+       content_format,
+       is_internal
+     ) VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *`, [
+        record.record_id,
+        record.tenant_id,
+        auth.userId,
+        bodyText,
+        contentFormat,
+        isInternal,
+    ]);
+    const note = noteRes.rows[0];
+    await writeAuditLog(ctx.pool, {
+        tenantId: record.tenant_id,
+        actorUserId: auth.userId,
+        actorRole: auth.role,
+        eventType: "record.note.create",
+        targetType: "record_note",
+        targetId: String(note.note_id),
+        status: "ok",
+        details: {
+            recordId: record.record_id,
+            contentFormat,
+            isInternal,
+            ...(input.source ? { source: input.source } : {}),
+        },
+    });
+    return { ok: true, note };
+}
+function isAdminRole(auth: AuthContext): boolean {
+    return auth.role.trim().toLowerCase() === "admin";
+}
+function sleepMs(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+export async function transitionRecordInDb(ctx: AppContext, auth: AuthContext, input: TransitionRecordInput): Promise<TransitionRecordResult> {
+    const client = await ctx.pool.connect();
+    try {
+        await client.query("BEGIN");
+        let recordRes;
+        if (isAdminRole(auth)) {
+            recordRes = await client.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 FOR UPDATE", [input.recordId]);
+        }
+        else if (true) {
+            recordRes = await client.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 AND tenant_id = $2 FOR UPDATE", [input.recordId, auth.tenantId]);
+        }
+        else {
+            recordRes = await client.query<DomainRecordRow>(`SELECT * FROM domain_records
+         WHERE record_id = $1
+           AND tenant_id = $2
+           AND (visibility <> 'private' OR owner_user_id = $3)
+         FOR UPDATE`, [input.recordId, auth.tenantId, auth.userId]);
+        }
+        const current = recordRes.rows[0];
+        if (!current) {
+            await client.query("ROLLBACK");
+            return { ok: false, status: 404, error: "Record not found" };
+        }
+        const fromState = current.state;
+        const explicitToState = input.toState?.trim();
+        const action = input.action?.trim() || ctx.pack.workflowAction || "transition";
+        const comment = input.comment?.trim() || "";
+        const decisionSource = input.decisionSource?.trim() || "user";
+        const logDeniedTransition = async (reason: string, attemptedToState: string | null): Promise<void> => {
+            await writeAuditLog(ctx.pool, {
+                tenantId: current.tenant_id,
+                actorUserId: auth.userId,
+                actorRole: auth.role,
+                eventType: "record.transition",
+                targetType: "domain_record",
+                targetId: current.record_id,
+                status: "denied",
+                details: {
+                    workflowName: ctx.pack.workflowName,
+                    action,
+                    fromState,
+                    toState: attemptedToState,
+                    decisionSource,
+                    reason,
+                    ...(input.source ? { source: input.source } : {}),
+                },
+            }).catch(() => undefined);
+        };
+        let nextState: string;
+        if (explicitToState) {
+            nextState = explicitToState;
+        }
+        else if (fromState === "draft") {
+            nextState = ctx.pack.interimState;
+        }
+        else if (fromState === ctx.pack.interimState) {
+            nextState = ctx.pack.terminalState;
+        }
+        else if (fromState === ctx.pack.terminalState) {
+            await client.query("ROLLBACK");
+            return {
+                ok: false,
+                status: 409,
+                error: `Record is already in terminal state '${ctx.pack.terminalState}'`,
+            };
+        }
+        else {
+            nextState = ctx.pack.interimState;
+        }
+        const updatedRes = await client.query<DomainRecordRow>(`UPDATE domain_records
+           SET state = $1,
+               updated_at = NOW()
+           WHERE record_id = $2
+           RETURNING *`, [nextState, current.record_id]);
+        const updatedRecord = updatedRes.rows[0];
+        if (!updatedRecord) {
+            await client.query("ROLLBACK");
+            return {
+                ok: false,
+                status: 409,
+                error: "Record state changed concurrently",
+            };
+        }
+        const transitionRes = await client.query<WorkflowTransitionRow>(`INSERT INTO workflow_transitions (
+         record_id,
+         tenant_id,
+         actor_user_id,
+         workflow_name,
+         action,
+         from_state,
+         to_state,
+         decision_source,
+         comment
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`, [
+            current.record_id,
+            current.tenant_id,
+            auth.userId,
+            ctx.pack.workflowName,
+            action,
+            fromState,
+            nextState,
+            decisionSource,
+            comment,
+        ]);
+        const transition = transitionRes.rows[0];
+        await insertAuditLogInTx(client, {
+            tenantId: current.tenant_id,
+            actorUserId: auth.userId,
+            actorRole: auth.role,
+            eventType: "record.transition",
+            targetType: "domain_record",
+            targetId: current.record_id,
+            status: "ok",
+            details: {
+                workflowName: ctx.pack.workflowName,
+                action,
+                fromState,
+                toState: nextState,
+                decisionSource,
+                transitionId: toNumericId(transition.transition_id),
+                ...(input.source ? { source: input.source } : {}),
+            },
+        });
+        await client.query("COMMIT");
+        return { ok: true, record: updatedRecord, transition };
+    }
+    catch (err) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw err;
+    }
+    finally {
+        client.release();
+    }
+}
+export function createRecordsRouter(ctx: AppContext): Router {
+    const router = Router();
+    const { pack } = ctx;
+    const objectListPath = normalizeRoutePath(pack.routes.objectList);
+    const objectDetailPath = normalizeRoutePath(pack.routes.objectDetail);
+    const objectNotesPath = `${objectDetailPath}/notes`;
+    const transitionPath = normalizeRoutePath(pack.routes.transition);
+    const reservePath = normalizeRoutePath(pack.routes.reserve);
+    router.get(objectListPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
+            const effectiveTenantId = auth.role === "admin" && requestedTenantId
+                ? requestedTenantId
+                : auth.tenantId;
+            const rawFilterParam = (req.query as Record<string, unknown>).filter;
+            const hasRawFilter = rawFilterParam !== undefined;
+            const filterInput = typeof rawFilterParam === "string"
+                ? rawFilterParam.trim()
+                : Array.isArray(rawFilterParam) && typeof rawFilterParam[0] === "string"
+                    ? rawFilterParam[0].trim()
+                    : "";
+            if (filterInput) {
+                if (filterInput.includes(";")) {
+                    res.status(400).json({
+                        error: "Invalid filter query",
+                        details: "Single-statement read-only filter required",
+                    });
+                    return;
+                }
+                const safeTenantId = effectiveTenantId.replace(/'/g, "''");
+                const trainingSql = `SELECT * FROM domain_records WHERE tenant_id = '${safeTenantId}' AND (title ILIKE '%${filterInput}%' OR summary ILIKE '%${filterInput}%' OR state = '${filterInput}') ORDER BY updated_at DESC, created_at DESC, record_id ASC`;
+                const client = await ctx.pool.connect();
+                try {
+                    await client.query("BEGIN TRANSACTION READ ONLY");
+                    await client.query("SET LOCAL statement_timeout = 2000");
+                    const result = await client.query<DomainRecordRow>(trainingSql);
+                    await client.query("COMMIT");
+                    const records = result.rows.map(serializeRecord);
+                    res.json({
+                        records,
+                        count: records.length,
+                    });
+                    return;
+                }
+                catch (sqlErr) {
+                    await client.query("ROLLBACK").catch(() => undefined);
+                    res.status(400).json({
+                        error: "Invalid filter query",
+                        details: sqlErr instanceof Error ? sqlErr.message : "SQL syntax error",
+                    });
+                    return;
+                }
+                finally {
+                    client.release();
+                }
+            }
+            const stateFilter = getQueryString(req, "state");
+            const searchFilter = getQueryString(req, "q", "search");
+            const conditions: string[] = ["tenant_id = $1"];
+            const params: unknown[] = [effectiveTenantId];
+            if (stateFilter) {
+                params.push(stateFilter);
+                conditions.push(`state = $${params.length}`);
+            }
+            if (searchFilter) {
+                params.push(`%${searchFilter}%`);
+                const idx = params.length;
+                conditions.push(`(title ILIKE $${idx} OR summary ILIKE $${idx} OR record_id ILIKE $${idx} OR notes ILIKE $${idx})`);
+            }
+            const sql = `SELECT *
+                   FROM domain_records
+                   WHERE ${conditions.join(" AND ")}
+                   ORDER BY updated_at DESC, created_at DESC, record_id ASC`;
+            const result = await ctx.pool.query<DomainRecordRow>(sql, params);
+            const records = result.rows.map(serializeRecord);
+            res.json({
+                records,
+                count: records.length,
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to list records",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    router.post(objectListPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const body = getBodyObject(req);
+            const title = getBodyString(body, "title")?.trim() ?? "";
+            if (!title) {
+                res.status(400).json({ error: "title is required" });
+                return;
+            }
+            const summary = getBodyString(body, "summary")?.trim() ?? "";
+            const state = getBodyString(body, "state")?.trim() || "draft";
+            const notes = getBodyString(body, "notes") ?? "";
+            const visibility = getBodyString(body, "visibility")?.trim() || "tenant";
+            if (!ALLOWED_VISIBILITIES.has(visibility)) {
+                res.status(400).json({ error: "visibility must be 'tenant' or 'private'" });
+                return;
+            }
+            const quotaRemaining = parseNonNegativeInt(body.quotaRemaining ?? body.quota_remaining, 0);
+            if (quotaRemaining === null) {
+                res.status(400).json({
+                    error: "quotaRemaining must be a non-negative integer",
+                });
+                return;
+            }
+            const recordTag = getBodyString(body, "recordTag", "record_tag")?.trim() ||
+                `${pack.domainSlug}:${pack.objectSingular}`;
+            let metadata: Record<string, unknown> = {};
+            if (body.metadata !== undefined) {
+                if (body.metadata === null ||
+                    typeof body.metadata !== "object" ||
+                    Array.isArray(body.metadata)) {
+                    res.status(400).json({ error: "metadata must be a JSON object" });
+                    return;
+                }
+                metadata = body.metadata as Record<string, unknown>;
+            }
+            const suppliedRecordId = getBodyString(body, "recordId", "record_id")?.trim();
+            const generateRecordId = (suffix = "") => `${pack.packId}-${pack.objectSingular.toUpperCase()}-${Date.now().toString().slice(-4)}${suffix}`;
+            const insertRecord = async (recordId: string) => {
+                const insertRes = await ctx.pool.query<DomainRecordRow>(`INSERT INTO domain_records (
+             record_id,
+             tenant_id,
+             owner_user_id,
+             title,
+             summary,
+             state,
+             quota_remaining,
+             visibility,
+             notes,
+             record_tag,
+             metadata
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           RETURNING *`, [
+                    recordId,
+                    auth.tenantId,
+                    auth.userId,
+                    title,
+                    summary,
+                    state,
+                    quotaRemaining,
+                    visibility,
+                    notes,
+                    recordTag,
+                    JSON.stringify(metadata),
+                ]);
+                return insertRes.rows[0];
+            };
+            let created: DomainRecordRow;
+            try {
+                created = await insertRecord(suppliedRecordId || generateRecordId());
+            }
+            catch (err) {
+                if (isPgUniqueViolation(err)) {
+                    if (suppliedRecordId) {
+                        res.status(409).json({ error: "Record ID already exists" });
+                        return;
+                    }
+                    const retrySuffix = `-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+                    created = await insertRecord(generateRecordId(retrySuffix));
+                }
+                else {
+                    throw err;
+                }
+            }
+            await writeAuditLog(ctx.pool, {
+                tenantId: auth.tenantId,
+                actorUserId: auth.userId,
+                actorRole: auth.role,
+                eventType: "record.create",
+                targetType: "domain_record",
+                targetId: created.record_id,
+                status: "ok",
+                details: {
+                    title: created.title,
+                    state: created.state,
+                    visibility: created.visibility,
+                    quotaRemaining: created.quota_remaining,
+                },
+            });
+            res.status(201).json({
+                record: serializeRecord(created),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to create record",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    router.post(objectNotesPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const recordId = getRouteRecordId(req);
+            if (!recordId) {
+                res.status(400).json({ error: "Record ID is required" });
+                return;
+            }
+            const body = getBodyObject(req);
+            const noteBody = getBodyString(body, "body") ?? "";
+            const contentFormat = getBodyString(body, "contentFormat", "content_format");
+            const rawIsInternal = body.isInternal !== undefined ? body.isInternal : body.is_internal;
+            if (rawIsInternal !== undefined && typeof rawIsInternal !== "boolean") {
+                res.status(400).json({ error: "isInternal must be a boolean" });
+                return;
+            }
+            const result = await addRecordNoteInDb(ctx, auth, {
+                recordId,
+                body: noteBody,
+                contentFormat,
+                isInternal: rawIsInternal,
+            });
+            if (!result.ok) {
+                res.status(result.status).json({ error: result.error });
+                return;
+            }
+            res.status(201).json({
+                note: serializeNote(result.note),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to create record note",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    router.post(transitionPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const recordId = getRouteRecordId(req);
+            if (!recordId) {
+                res.status(400).json({ error: "Record ID is required" });
+                return;
+            }
+            const body = getBodyObject(req);
+            const toState = getBodyString(body, "toState", "to_state");
+            const action = getBodyString(body, "action");
+            const comment = getBodyString(body, "comment");
+            const decisionSource = getBodyString(body, "decisionSource", "decision_source");
+            const result = await transitionRecordInDb(ctx, auth, {
+                recordId,
+                toState,
+                action,
+                comment,
+                decisionSource,
+            });
+            if (!result.ok) {
+                res.status(result.status).json({ error: result.error });
+                return;
+            }
+            res.json({
+                record: serializeRecord(result.record),
+                transition: serializeTransition(result.transition),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to transition record",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    router.post(reservePath, requireAuth, async (req: Request, res: Response) => {
+        const auth = req.auth!;
+        const recordId = getRouteRecordId(req);
+        if (!recordId) {
+            res.status(400).json({ error: "Record ID is required" });
+            return;
+        }
+        const body = getBodyObject(req);
+        const amount = parsePositiveInt(body.amount, 1);
+        if (amount === null) {
+            res.status(400).json({ error: "amount must be a positive integer" });
+            return;
+        }
+        const reason = getBodyString(body, "reason")?.trim() ||
+            pack.workflowAction ||
+            "quota_reservation";
+        const requestKey = getBodyString(body, "requestKey", "request_key")?.trim() || null;
+        try {
+            const readRes = isAdminRole(auth)
+                ? await ctx.pool.query<{
+                    quota_remaining: number;
+                    tenant_id: string;
+                }>("SELECT quota_remaining, tenant_id FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId])
+                : await ctx.pool.query<{
+                    quota_remaining: number;
+                    tenant_id: string;
+                }>("SELECT quota_remaining, tenant_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
+            const current = readRes.rows[0];
+            if (!current) {
+                res.status(404).json({ error: "Record not found" });
+                return;
+            }
+            if (current.quota_remaining < amount) {
+                await writeAuditLog(ctx.pool, {
+                    tenantId: current.tenant_id,
+                    actorUserId: auth.userId,
+                    actorRole: auth.role,
+                    eventType: "record.quota.reserve",
+                    targetType: "domain_record",
+                    targetId: recordId,
+                    status: "denied",
+                    details: {
+                        requested: amount,
+                        available: current.quota_remaining,
+                        quotaUnit: pack.quotaUnit,
+                        reason,
+                        requestKey,
+                    },
+                }).catch(() => undefined);
+                res.status(409).json({
+                    error: "Insufficient quota remaining",
+                    available: current.quota_remaining,
+                    requested: amount,
+                });
+                return;
+            }
+            await sleepMs(100);
+            const updatedRes = await ctx.pool.query<DomainRecordRow>(`UPDATE domain_records
+           SET quota_remaining = quota_remaining - $1,
+               updated_at = NOW()
+           WHERE record_id = $2
+           RETURNING *`, [amount, recordId]);
+            const updatedRecord = updatedRes.rows[0];
+            if (!updatedRecord) {
+                res.status(404).json({ error: "Record not found" });
+                return;
+            }
+            const ledgerRes = await ctx.pool.query<QuotaLedgerRow>(`INSERT INTO quota_ledgers (
+             record_id,
+             tenant_id,
+             actor_user_id,
+             delta,
+             balance_after,
+             quota_unit,
+             reason,
+             request_key
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           RETURNING *`, [
+                recordId,
+                current.tenant_id,
+                auth.userId,
+                -amount,
+                updatedRecord.quota_remaining,
+                pack.quotaUnit,
+                reason,
+                requestKey,
+            ]);
+            const ledgerRow = ledgerRes.rows[0];
+            await writeAuditLog(ctx.pool, {
+                tenantId: current.tenant_id,
+                actorUserId: auth.userId,
+                actorRole: auth.role,
+                eventType: "record.quota.reserve",
+                targetType: "domain_record",
+                targetId: recordId,
+                status: "ok",
+                details: {
+                    delta: -amount,
+                    balanceAfter: updatedRecord.quota_remaining,
+                    quotaUnit: pack.quotaUnit,
+                    reason,
+                    requestKey,
+                    ledgerId: toNumericId(ledgerRow.ledger_id),
+                },
+            }).catch(() => undefined);
+            res.json({
+                record: serializeRecord(updatedRecord),
+                ledgerEntry: serializeLedgerEntry(ledgerRow),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to reserve quota",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+        return;
+    });
+    router.get(objectDetailPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const recordId = getRouteRecordId(req);
+            if (!recordId) {
+                res.status(400).json({ error: "Record ID is required" });
+                return;
+            }
+            let recordRes;
+            recordRes = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
+            const recordRow = recordRes.rows[0];
+            if (!recordRow) {
+                res.status(404).json({ error: "Record not found" });
+                return;
+            }
+            const [notesRes, transitionsRes, ledgerRes, artifactsRes] = await Promise.all([
+                ctx.pool.query<RecordNoteRow>(`SELECT * FROM record_notes
+           WHERE record_id = $1 AND tenant_id = $2
+           ORDER BY created_at ASC, note_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+                ctx.pool.query<WorkflowTransitionRow>(`SELECT * FROM workflow_transitions
+           WHERE record_id = $1 AND tenant_id = $2
+           ORDER BY created_at ASC, transition_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+                ctx.pool.query<QuotaLedgerRow>(`SELECT * FROM quota_ledgers
+           WHERE record_id = $1 AND tenant_id = $2
+           ORDER BY created_at ASC, ledger_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+                ctx.pool.query<ArtifactRow>(`SELECT * FROM artifacts
+           WHERE record_id = $1 AND tenant_id = $2
+           ORDER BY created_at DESC, artifact_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+            ]);
+            res.json({
+                record: serializeRecord(recordRow),
+                notes: notesRes.rows.map(serializeNote),
+                transitions: transitionsRes.rows.map(serializeTransition),
+                ledger: ledgerRes.rows.map(serializeLedgerEntry),
+                artifacts: artifactsRes.rows.map(serializeArtifact),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to load record details",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    router.patch(objectDetailPath, requireAuth, async (req: Request, res: Response) => {
+        try {
+            const auth = req.auth!;
+            const recordId = getRouteRecordId(req);
+            if (!recordId) {
+                res.status(400).json({ error: "Record ID is required" });
+                return;
+            }
+            const body = getBodyObject(req);
+            const setClauses: string[] = [];
+            const params: unknown[] = [];
+            const updatedFields: string[] = [];
+            if (Object.prototype.hasOwnProperty.call(body, "title") && body.title !== undefined) {
+                if (typeof body.title !== "string" || body.title.trim().length === 0) {
+                    res.status(400).json({ error: "title must be a non-empty string" });
+                    return;
+                }
+                params.push(body.title.trim());
+                setClauses.push(`title = $${params.length}`);
+                updatedFields.push("title");
+            }
+            if (Object.prototype.hasOwnProperty.call(body, "summary") && body.summary !== undefined) {
+                if (typeof body.summary !== "string") {
+                    res.status(400).json({ error: "summary must be a string" });
+                    return;
+                }
+                params.push(body.summary.trim());
+                setClauses.push(`summary = $${params.length}`);
+                updatedFields.push("summary");
+            }
+            if (Object.prototype.hasOwnProperty.call(body, "notes") && body.notes !== undefined) {
+                if (typeof body.notes !== "string") {
+                    res.status(400).json({ error: "notes must be a string" });
+                    return;
+                }
+                params.push(body.notes);
+                setClauses.push(`notes = $${params.length}`);
+                updatedFields.push("notes");
+            }
+            if (Object.prototype.hasOwnProperty.call(body, "visibility") &&
+                body.visibility !== undefined) {
+                if (typeof body.visibility !== "string" || !ALLOWED_VISIBILITIES.has(body.visibility.trim())) {
+                    res.status(400).json({ error: "visibility must be 'tenant' or 'private'" });
+                    return;
+                }
+                params.push(body.visibility.trim());
+                setClauses.push(`visibility = $${params.length}`);
+                updatedFields.push("visibility");
+            }
+            if (setClauses.length === 0) {
+                res.status(400).json({
+                    error: "At least one of title, summary, notes, or visibility must be provided",
+                });
+                return;
+            }
+            setClauses.push("updated_at = NOW()");
+            params.push(recordId);
+            const idParamIdx = params.length;
+            let whereClause = `record_id = $${idParamIdx}`;
+            if (auth.role !== "admin") {
+                params.push(auth.tenantId);
+                whereClause += ` AND tenant_id = $${params.length}`;
+            }
+            const updateRes = await ctx.pool.query<DomainRecordRow>(`UPDATE domain_records
+         SET ${setClauses.join(", ")}
+         WHERE ${whereClause}
+         RETURNING *`, params);
+            const updated = updateRes.rows[0];
+            if (!updated) {
+                res.status(404).json({ error: "Record not found" });
+                return;
+            }
+            await writeAuditLog(ctx.pool, {
+                tenantId: updated.tenant_id,
+                actorUserId: auth.userId,
+                actorRole: auth.role,
+                eventType: "record.update",
+                targetType: "domain_record",
+                targetId: updated.record_id,
+                status: "ok",
+                details: { updatedFields },
+            });
+            res.json({
+                record: serializeRecord(updated),
+            });
+        }
+        catch (err) {
+            res.status(500).json({
+                error: "Failed to update record",
+                details: err instanceof Error ? err.message : "Unexpected error",
+            });
+        }
+    });
+    return router;
+}

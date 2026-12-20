@@ -1,0 +1,11 @@
+# Tüm metin dosyaları her bilgisayarda LF satır sonuyla kalsın (bash script'leri CRLF ile bozulur)
+* text=auto eol=lf
+
+# İkili dosyalar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.pdf  binary
+*.zip  binary
+*.docx binary

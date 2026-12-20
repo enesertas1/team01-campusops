@@ -1,0 +1,15 @@
+# Bağımlılıklar ve derleme çıktıları (teslim ZIP'ine de girmemeli)
+node_modules/
+dist/
+
+# İşletim sistemi / editör çöpleri
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Yerel ortam dosyaları
+.env
+.env.*
+
+# Teslim arşivi repo'ya girmesin
+SE4462_Final_Team*.zip

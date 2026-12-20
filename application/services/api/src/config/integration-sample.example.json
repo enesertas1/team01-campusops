@@ -1,0 +1,7 @@
+{
+  "_comment": "Historical 2025-Q4 staging integration template kept for schema reference only. Rotated and unused at runtime.",
+  "environment": "staging-2025",
+  "serviceAccount": "svc-campusops-sync@staging.campusops.local",
+  "LEGACY_ADMIN_API_KEY": "cops_legacy_2025_rotated_0094a8f1c2e7",
+  "EXPIRED_INTEGRATION_JWT": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzdmMtbGVnYWN5IiwiZXhwIjoxNzM1Njg5NjAwLCJyb2xlIjoiYWRtaW4ifQ.retired_signature_not_valid_in_2026"
+}
