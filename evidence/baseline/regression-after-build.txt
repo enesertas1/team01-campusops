@@ -1,0 +1,36 @@
+✔ committed dependency inventory matches current source (7.466ms)
+✔ only the proxy publishes a host port, on IPv4 loopback (138.614ms)
+✔ agent-service runs unprivileged with expected production packages (260.2671ms)
+ℹ PID 1 effective UID 1000, 82 indexed packages
+✔ api runs unprivileged with expected production packages (240.0947ms)
+ℹ PID 1 effective UID 1000, 107 indexed packages
+✔ collector runs unprivileged with expected production packages (277.6904ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ fake-llm runs unprivileged with expected production packages (276.8862ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ internal-service runs unprivileged with expected production packages (264.6526ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ proxy runs unprivileged with expected production packages (298.372ms)
+ℹ PID 1 effective UID 1000, 0 indexed packages
+✔ web runs unprivileged with expected production packages (275.8851ms)
+ℹ PID 1 effective UID 1000, 0 indexed packages
+✔ worker runs unprivileged with expected production packages (236.7527ms)
+ℹ PID 1 effective UID 1000, 23 indexed packages
+▶ Team 01 member session and note persistence
+  ✔ anonymous note is rejected and leaves no row (232.0195ms)
+  ✔ login creates one active session for this tenant (219.7532ms)
+  ✔ member note persists once on the owned record (293.6566ms)
+  ✔ logout ends the session and preserves the note (236.3516ms)
+✔ Team 01 member session and note persistence (1434.3135ms)
+ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+ℹ PostgreSQL: active sessions 0 -> 1
+ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3886.1004

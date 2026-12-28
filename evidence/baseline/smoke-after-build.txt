@@ -1,0 +1,23 @@
+CampusOps Functional Smoke Suite
+  Base URL : http://127.0.0.1:8080
+  Pack     : A (equipment)
+  Config   : application/pack.student.json (repository-relative)
+
+PASS [01/16] GET /proxy/healthz returns 200 with matching packId (37ms)
+PASS [02/16] GET / returns 200 HTML containing <div id="root"> (11ms)
+PASS [03/16] GET /api/meta returns pack metadata without exposing localPassword (7ms)
+PASS [04/16] Unauthenticated GET /api/equipment/assets returns 401 (3ms)
+PASS [05/16] POST /auth/login as member.t1@equipment.campusops.local sets session cookie, token, and csrfToken (104ms)
+PASS [06/16] GET /auth/me with session cookie returns authenticated user matching email and tenantId (7ms)
+PASS [07/16] GET /api/equipment/session/private (cookie) and GET /api/equipment/token-private (Bearer JWT) return 200 (47ms)
+PASS [08/16] GET /api/equipment/assets and GET /api/equipment/assets/:id return seeded records and notes (33ms)
+PASS [09/16] POST /api/equipment/assets/:id/notes returns 201 and persists note (21ms)
+PASS [10/16] POST /api/equipment/assets/:id/transition updates record state cleanly (24ms)
+PASS [11/16] POST /api/equipment/assets/:id/reserve with { amount: 1 } decrements quota_remaining by 1 (162ms)
+PASS [12/16] POST /graphql returns records with no errors (9ms)
+PASS [13/16] POST /api/equipment/exports queues export job and completes within 15s (285ms)
+PASS [14/16] POST /api/equipment/internal/probe queues internal probe job and completes within 15s (274ms)
+PASS [15/16] POST /api/equipment/agent/summarize returns runId/summary and appears in GET /api/agent/runs (32ms)
+PASS [16/16] POST /auth/logout invalidates session so GET /auth/me returns authenticated: false (14ms)
+
+ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).
