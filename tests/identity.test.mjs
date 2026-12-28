@@ -9,10 +9,21 @@ const request = localClient();
 test('Session policy uses current membership and validity', t => {
   const source = readFileSync(new URL('fixtures/identity-policy.cjs', import.meta.url), 'utf8');
   const results = JSON.parse(compose('exec', '-T', 'api', 'node', '-e', source));
-  assert.equal(results.length, 6);
-  for (const { label, decision } of results) {
-    t.diagnostic('Temporary PostgreSQL fixture | ' + label + ' -> ' + decision);
+  const flags = ['active', 'role_match', 'tenant_match', 'unexpired', 'unrevoked'];
+  const expected = new Map([
+    ['current membership', null], ['account disabled', 'active'], ['role changed', 'role_match'],
+    ['tenant changed', 'tenant_match'], ['expired', 'unexpired'], ['revoked', 'unrevoked']
+  ]);
+  for (const { label, decision, state, authenticated } of results) {
+    assert.ok(expected.has(label));
+    const changed = expected.get(label);
+    assert.deepEqual(state, Object.fromEntries(flags.map(f => [f, f !== changed])));
+    assert.equal(authenticated, changed === null);
+    assert.equal(decision, authenticated ? 'allow' : 401);
+    t.diagnostic('PostgreSQL fixture | ' + label + ' | ' + JSON.stringify(state) + ' | authenticated=' + authenticated);
+    expected.delete(label);
   }
+  assert.equal(expected.size, 0);
 });
 
 function snapshot() {

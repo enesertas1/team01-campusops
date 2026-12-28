@@ -141,6 +141,7 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     const start = state();
     assert.deepEqual(start, { visibility: 'tenant', titleMatches: true, state: 'draft',
       quota: 2, notes: 0, ledger: 0, transitions: 0 });
+    t.diagnostic('Shared | PostgreSQL at creation ' + JSON.stringify(start));
     await lists(colleague, true);
     const sharedDetail = await request(detail, colleague);
     assert.equal(sharedDetail.status, 200);
@@ -153,10 +154,13 @@ test('Shared to private lifecycle on a newly created test record', async t => {
       ...creator, body: { body: internalBody, is_internal: true }
     });
     assert.equal(staffNote.status, 201);
+    const beforeDeniedNote = state();
+    assert.deepEqual(beforeDeniedNote, { ...start, notes: 2 });
     const refused = await request(detail + '/notes', {
       ...colleague, body: { body: 'Restricted note', isInternal: true }
     });
     assert.equal(refused.status, 404);
+    assert.deepEqual(state(), beforeDeniedNote);
     const stored = readState(`SELECT json_build_object(
       'normal', count(*) FILTER (WHERE NOT is_internal AND body=:'normal' AND author_user_id=:'member'),
       'internal', count(*) FILTER (WHERE is_internal AND body=:'internal' AND author_user_id=:'owner'),
@@ -200,15 +204,18 @@ test('Shared to private lifecycle on a newly created test record', async t => {
 
     const edit = await request(detail, { ...colleague, method: 'PATCH', body: { title: 'Test change' } });
     assert.equal(edit.status, 404);
+    assert.deepEqual(state(), sharedState);
     const move = await request(route(pack.routes.transition), { ...colleague, body: { toState: pack.interimState } });
     assert.equal(move.status, 404);
-    assert.deepEqual(state(), sharedState);
-    t.diagnostic('Shared | restricted edit and transition left the record and related row counts unchanged.');
+    const afterDenial = state();
+    assert.deepEqual(afterDenial, sharedState);
+    t.diagnostic('Shared | PostgreSQL after denied edit and transition ' + JSON.stringify(afterDenial));
 
     const update = await request(detail, { ...creator, method: 'PATCH', body: { visibility: 'private' } });
     assert.equal(update.status, 200);
     const privateState = state();
     assert.deepEqual(privateState, { ...sharedState, visibility: 'private' });
+    t.diagnostic('Private | PostgreSQL after owner update ' + JSON.stringify(privateState));
     await lists(creator, true);
     await lists(colleague, false);
     await checkExport(creator, owner, true);
@@ -216,6 +223,7 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     assert.equal((await request(detail, creator)).status, 200);
     assert.equal((await request(detail, colleague)).status, 404);
     assert.equal((await request(detail + '/notes', { ...colleague, body: { body: 'Test note' } })).status, 404);
+    assert.deepEqual(state(), privateState);
     assert.equal((await request(route(pack.routes.reserve), { ...colleague, body: { amount: 1 } })).status, 404);
     assert.deepEqual(state(), privateState);
     t.diagnostic('Private | only creator sees the test record. Denied actions left PostgreSQL unchanged ' + JSON.stringify(privateState));

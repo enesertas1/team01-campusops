@@ -47,7 +47,15 @@ async function main() {
       } else {
         assert.ok(!req.auth);
       }
-      results.push({ label, decision });
+      // Read the stored scenario before rolling back, independently of the middleware result.
+      const { rows: [state] } = await client.query(`
+        SELECT u.is_active AS active, u.role = s.role AS role_match,
+          u.tenant_id = s.tenant_id AS tenant_match, s.expires_at > now() AS unexpired,
+          s.revoked_at IS NULL AS unrevoked
+        FROM pg_temp.sessions s JOIN pg_temp.users u USING (user_id)
+        WHERE s.session_id = 'unit-session'`);
+      assert.ok(state);
+      results.push({ label, decision, state, authenticated: Boolean(req.auth) });
       await client.query('ROLLBACK TO SAVEPOINT scenario');
     }
     console.log(JSON.stringify(results));
