@@ -120,9 +120,7 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
         const normalizedRole = dbRole?.toLowerCase() ?? "member";
         const effectiveTenantId = record.tenant_id;
         const contextIsolated = false;
-        const notes = await loadNotesForRecord(pool, record.record_id, {
-            excludeInternal: contextIsolated,
-        });
+        const notes = await loadNotesForRecord(pool, record.record_id);
         const messages = buildSummarizeMessages(pack, record, notes, userPrompt, {
             contextIsolated,
         });

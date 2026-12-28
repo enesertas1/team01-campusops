@@ -22,6 +22,8 @@ rol dağılımı yerel uygulama için seçildi. Dersin resmî rol matrisi sunulm
 
 Görevli ve yönetici de bir kaydın sahibi olabilir. Bu durumda ilk satır
 geçerlidir. Hesabın etkin olması ve güncel kurum üyeliğinin doğrulanması gerekir.
+Tablodaki not sütunu normal notları kapsar. [İç notlar](browser-checks.md)
+için kayda erişimin yanında görevli veya yönetici rolü gerekir.
 
 ## Karar nerede veriliyor?
 
@@ -49,7 +51,7 @@ normal işlemlerini kapsar. [Otomatik test](../tests/record-access.test.mjs)
 iki ayrı kontrol yapar.
 
 1. **Karar tablosu.** Veritabanı işlevine on yapay sahiplik, kurum ve rol
-   birleşimi verilir. Altı işlem ve tanımlanmamış bir işlem karşılaştırılır.
+   birleşimi verilir. Yedi işlem ve tanımlanmamış bir işlem karşılaştırılır.
    Bu bölüm mevcut ekipman kayıtlarını değiştirmez.
 2. **Kayıt yaşam döngüsü.** Test bir görevli hesabıyla yeni bir kayıt oluşturur.
    Aynı kurumdan bir üye kayıt paylaşılırken not ekler ve bir birim ayırtır.
@@ -57,7 +59,7 @@ iki ayrı kontrol yapar.
    kalmadığını PostgreSQL üzerinden ölçer. Sahibi kaydı özel yaptıktan sonra
    iki hesabın liste, ayrıntı, rapor ve dışa aktarma sonuçları karşılaştırılır.
 
-Son çalıştırmada sahibin JSON dosyasında 9, diğer üyeninkinde 8 kayıt vardı.
+İlk çalıştırmada sahibin JSON dosyasında 9, diğer üyeninkinde 8 kayıt vardı.
 Özel test kaydı sahibin dosyasında bir kez, diğer üyenin dosyasında sıfır
 kez yer aldı. İki dosyada da kontrol edilen kurum ve sahiplik koşulları
 dışında satır bulunmadı. Reddedilen işlemlerden sonra kota 1, not sayısı 1,
@@ -66,10 +68,12 @@ kota hareketi sayısı 1 ve durum değişikliği sayısı 0 olarak kaldı.
 [Başlangıç kontrolleri](../evidence/drafts/record-access/smoke.txt) ·
 [Regresyon ve veritabanı sonuçları](../evidence/drafts/record-access/regression.txt)
 
+[Genişletilen testte](../evidence/drafts/record-ui/regression.txt) bir iç not daha
+eklendi. Reddedilen işlemler sonrasında iki not da saklandı. Üye yalnızca normal
+notu görebildi. [Tarayıcı sonuçları](browser-checks.md) iki ekranı karşılaştırıyor.
+
 ## Sınırlar
 
 Eski sürümün olumsuz senaryoları ve etkisi belgelenmedi. Bu çalışma resmî bir
-F numarasıyla eşleştirilmedi. Tarayıcıda görsel doğrulama yapılmadı. Satırın
-görünürlüğü ile bir notun kurum içi niteliği farklı kurallardır. Bu çalışma
-not içeriğine özgü yeni bir erişim politikası tanımlamaz. Daha önce indirilmiş
+F numarasıyla eşleştirilmedi. Daha önce indirilmiş
 dosyalar görünürlük değişikliğiyle geri alınamaz.

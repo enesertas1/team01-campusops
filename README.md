@@ -73,6 +73,13 @@ For record access, use `node --test tests/record-access.test.mjs` after the
 smoke step. On an existing database volume the reset step applies the new SQL
 functions in `application/db/schema.sql` before the application tests run.
 
+For the optional [Chrome check](notes/browser-checks.md), use a locally installed
+Chrome and Playwright 1.62.1. If Playwright is unavailable, install it with
+`npm install --prefix tests/browser --no-save --package-lock=false --ignore-scripts playwright@1.62.1`.
+Run `node tests/browser/record-ui.mjs` before the final reset. An optional first
+argument names a directory for two screenshots. Use a fresh directory to preserve
+earlier runs. This check adds one internal note to a seeded shared record.
+
 Run `node --test tests/report-filter.test.mjs` against the current local stack for the
 focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists only to
 replay the pre-change contract against a local stack built from `f834325`.

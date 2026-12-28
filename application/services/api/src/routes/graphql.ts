@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { Router, type Request, type Response } from "express";
 import { buildSchema, graphql } from "graphql";
 import type { AppContext, AuthContext } from "../types";
-import { addRecordNoteInDb, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
+import { addRecordNoteInDb, readRecordNotes, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
 interface TenantRow {
     tenant_id: string;
     pack_id: string;
@@ -525,10 +525,8 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             updated_at: updatedAt,
             recordNotes: async (_args: Record<string, unknown>, gqlCtx: GraphqlRequestContext) => {
                 const auth = requireGraphqlAuth(gqlCtx);
-                const notesRes = await ctx.pool.query<RecordNoteRow>(`SELECT * FROM record_notes
-             WHERE record_id = $1 AND tenant_id = $2
-             ORDER BY created_at ASC, note_id ASC`, [row.record_id, row.tenant_id]);
-                return notesRes.rows.map(toGraphqlNote);
+                const notes = await readRecordNotes(ctx, auth, row.record_id);
+                return notes.map(toGraphqlNote);
             },
             transitions: async (_args: Record<string, unknown>, gqlCtx: GraphqlRequestContext) => {
                 const auth = requireGraphqlAuth(gqlCtx);

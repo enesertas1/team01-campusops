@@ -45,6 +45,11 @@ decisions and a disposable record through REST, GraphQL, reporting and exports.
 The [readbacks](../evidence/drafts/record-access/regression.txt) include the
 persisted quota, notes, ledger and export counts.
 
+The [browser run](../notes/browser-checks.md) compares two separate Chrome
+contexts on one shared record. Internal notes require staff status and record
+access. REST and GraphQL share a note reader. The worker preview and local
+assistant omit internal notes even for staff. See the [regression log](../evidence/drafts/record-ui/regression.txt).
+
 ## Report filtering
 
 The [report filter checks](../tests/report-filter.test.mjs) compare the API result with the member's

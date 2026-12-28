@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { localClient, pack, readState } from './local.mjs';
+import { readFileSync } from 'node:fs';
+import { compose, localClient, pack, readState } from './local.mjs';
 
 const team = pack.users.filter(u => u.tenantId === 'A-EQ-T1');
 const owner = team.find(u => u.role === 'operator');
@@ -13,7 +14,7 @@ const other = pack.users.find(u => u.tenantId === 'A-EQ-T2' && u.role === 'membe
 test('Record policy matrix on synthetic record values', t => {
   const actions = ['read', 'note', 'reserve', 'edit', 'transition', 'visibility'];
   const shared = actions.slice(0, 3);
-  const staff = actions.slice(0, 5);
+  const staff = [...actions.slice(0, 5), 'internal_note'];
   const cases = [
     ['private owner', 'private', member, member, actions],
     ['shared owner', 'tenant', member, member, actions],
@@ -38,7 +39,7 @@ test('Record policy matrix on synthetic record values', t => {
         campusops_record_allowed(jsonb_populate_record(NULL::domain_records,input),
           input->>'scope', input->>'actor', action)), '[]'::json) AS allowed
       FROM jsonb_array_elements_text(:'actions'::jsonb) WITH ORDINALITY AS x(action,ord)
-    ) AS policy`, { fixtures: JSON.stringify(rows), actions: JSON.stringify([...actions, 'unknown']) });
+    ) AS policy`, { fixtures: JSON.stringify(rows), actions: JSON.stringify([...actions, 'internal_note', 'unknown']) });
   for (const [label, , , , expected] of cases) {
     assert.deepEqual(decisions[label], expected, label);
     t.diagnostic(label + ' | allowed: ' + (decisions[label].join(', ') || 'none'));
@@ -144,12 +145,57 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     const sharedDetail = await request(detail, colleague);
     assert.equal(sharedDetail.status, 200);
     assert.equal((await sharedDetail.json()).record.canTransition, false);
-    const note = await request(detail + '/notes', { ...colleague, body: { body: 'Test note' } });
+    const publicBody = 'Normal ' + randomUUID();
+    const internalBody = 'Staff ' + randomUUID();
+    const note = await request(detail + '/notes', { ...colleague, body: { body: publicBody } });
     assert.equal(note.status, 201);
+    const staffNote = await request(detail + '/notes', {
+      ...creator, body: { body: internalBody, is_internal: true }
+    });
+    assert.equal(staffNote.status, 201);
+    const refused = await request(detail + '/notes', {
+      ...colleague, body: { body: 'Restricted note', isInternal: true }
+    });
+    assert.equal(refused.status, 404);
+    const stored = readState(`SELECT json_build_object(
+      'normal', count(*) FILTER (WHERE NOT is_internal AND body=:'normal' AND author_user_id=:'member'),
+      'internal', count(*) FILTER (WHERE is_internal AND body=:'internal' AND author_user_id=:'owner'),
+      'total', count(*)) FROM record_notes WHERE record_id=:'id' AND tenant_id=:'tenant'`,
+      { id, tenant: owner.tenantId, normal: publicBody, internal: internalBody, owner: owner.userId, member: member.userId });
+    assert.deepEqual(stored, { normal: 1, internal: 1, total: 2 });
+    t.diagnostic('Notes after two allowed writes and one denial | PostgreSQL ' + JSON.stringify(stored));
+    for (const [session, canUseInternal] of [[creator, true], [colleague, false]]) {
+      const expected = [{ body: publicBody, isInternal: false }];
+      if (canUseInternal) expected.push({ body: internalBody, isInternal: true });
+      const payload = await (await request(detail, session)).json();
+      assert.equal(payload.record.canUseInternalNotes, canUseInternal);
+      assert.deepEqual(payload.notes.map(({ body, isInternal }) => ({ body, isInternal })), expected);
+      const gql = await request(pack.routes.graphql, { ...session, body: {
+        query: 'query Notes($id:String!) { record(id:$id) { recordNotes { body isInternal } } }',
+        variables: { id }
+      }});
+      const result = await gql.json();
+      assert.ok(!result.errors);
+      assert.deepEqual(result.data.record.recordNotes, expected);
+      t.diagnostic('REST and GraphQL | ' + (canUseInternal ? 'operator' : 'member') + ' visible notes ' + expected.length);
+    }
+    const response = await request(pack.routes.agentSummarize, { ...creator, body: { recordId: id } });
+    assert.equal(response.status, 200);
+    const { runId } = await response.json();
+    const prompt = readState(`SELECT json_build_object('normal', strpos(prompt_input, :'normal') > 0,
+      'internal', strpos(prompt_input, :'internal') > 0) FROM agent_runs
+      WHERE run_id=:'run' AND record_id=:'id' AND actor_user_id=:'owner' AND tenant_id=:'tenant'`,
+      { run: runId, id, owner: owner.userId, tenant: owner.tenantId, normal: publicBody, internal: internalBody });
+    assert.deepEqual(prompt, { normal: true, internal: false });
+    const source = readFileSync(new URL('fixtures/note-preview.cjs', import.meta.url), 'utf8');
+    const preview = JSON.parse(compose('exec', '-T', 'worker', 'node', '-e', source, id, owner.tenantId,
+      owner.userId, publicBody, internalBody));
+    assert.deepEqual(preview, { normalInBoth: true, internalInEither: false, count: 1 });
+    t.diagnostic('PostgreSQL agent input ' + JSON.stringify(prompt) + ' | compiled worker preview ' + JSON.stringify(preview));
     const booking = await request(route(pack.routes.reserve), { ...colleague, body: { amount: 1 } });
     assert.equal(booking.status, 200);
     const sharedState = state();
-    assert.deepEqual(sharedState, { ...start, quota: 1, notes: 1, ledger: 1 });
+    assert.deepEqual(sharedState, { ...start, quota: 1, notes: 2, ledger: 1 });
     t.diagnostic('Shared | colleague can see one record via REST, GraphQL and report. PostgreSQL ' + JSON.stringify(sharedState));
 
     const edit = await request(detail, { ...colleague, method: 'PATCH', body: { title: 'Test change' } });

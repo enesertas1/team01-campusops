@@ -359,6 +359,15 @@ export function serializeArtifact(row: ArtifactRow) {
         createdAt,
     };
 }
+export async function readRecordNotes(ctx: AppContext, auth: AuthContext, recordId: string) {
+    const result = await ctx.pool.query<RecordNoteRow>(`
+        SELECT n.* FROM record_notes n
+        JOIN domain_records r ON r.record_id = n.record_id AND r.tenant_id = n.tenant_id
+        WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3,
+            CASE WHEN n.is_internal THEN 'internal_note' ELSE 'read' END)
+        ORDER BY n.created_at, n.note_id`, [recordId, auth.tenantId, auth.userId]);
+    return result.rows;
+}
 export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, input: AddRecordNoteInput): Promise<AddRecordNoteResult> {
     const bodyText = input.body.trim();
     if (!bodyText) {
@@ -370,7 +379,8 @@ export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, inpu
         INSERT INTO record_notes (record_id, tenant_id, author_user_id, body, content_format, is_internal)
         SELECT r.record_id, r.tenant_id, $3, $4, $5, $6
         FROM domain_records r
-        WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'note')
+        WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3,
+            CASE WHEN $6::boolean THEN 'internal_note' ELSE 'note' END)
         RETURNING *`, [input.recordId, auth.tenantId, auth.userId, bodyText, contentFormat, isInternal]);
     const note = noteRes.rows[0];
     if (!note) {
@@ -847,8 +857,9 @@ export function createRecordsRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "Record ID is required" });
                 return;
             }
-            const recordRes = await ctx.pool.query<DomainRecordRow & { can_transition: boolean }>(`
-                SELECT r.*, campusops_record_allowed(r, $2, $3, 'transition') AS can_transition
+            const recordRes = await ctx.pool.query<DomainRecordRow & { can_transition: boolean; can_internal: boolean }>(`
+                SELECT r.*, campusops_record_allowed(r, $2, $3, 'transition') AS can_transition,
+                    campusops_record_allowed(r, $2, $3, 'internal_note') AS can_internal
                 FROM domain_records r
                 WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'read')`,
                 [recordId, auth.tenantId, auth.userId]);
@@ -857,10 +868,8 @@ export function createRecordsRouter(ctx: AppContext): Router {
                 res.status(404).json({ error: "Record not found" });
                 return;
             }
-            const [notesRes, transitionsRes, ledgerRes, artifactsRes] = await Promise.all([
-                ctx.pool.query<RecordNoteRow>(`SELECT * FROM record_notes
-           WHERE record_id = $1 AND tenant_id = $2
-           ORDER BY created_at ASC, note_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+            const [notes, transitionsRes, ledgerRes, artifactsRes] = await Promise.all([
+                readRecordNotes(ctx, auth, recordRow.record_id),
                 ctx.pool.query<WorkflowTransitionRow>(`SELECT * FROM workflow_transitions
            WHERE record_id = $1 AND tenant_id = $2
            ORDER BY created_at ASC, transition_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
@@ -872,8 +881,9 @@ export function createRecordsRouter(ctx: AppContext): Router {
            ORDER BY created_at DESC, artifact_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
             ]);
             res.json({
-                record: { ...serializeRecord(recordRow), canTransition: recordRow.can_transition },
-                notes: notesRes.rows.map(serializeNote),
+                record: { ...serializeRecord(recordRow), canTransition: recordRow.can_transition,
+                    canUseInternalNotes: recordRow.can_internal },
+                notes: notes.map(serializeNote),
                 transitions: transitionsRes.rows.map(serializeTransition),
                 ledger: ledgerRes.rows.map(serializeLedgerEntry),
                 artifacts: artifactsRes.rows.map(serializeArtifact),

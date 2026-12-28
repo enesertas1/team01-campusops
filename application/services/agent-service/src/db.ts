@@ -68,12 +68,7 @@ export async function loadRecordById(
     `, [recordId, tenantId, actorUserId]);
     return result.rows[0] ?? null;
 }
-export async function loadNotesForRecord(pool: Pool, recordId: string, options: {
-    excludeInternal?: boolean;
-} = {}): Promise<RecordNoteRow[]> {
-    const internalFilter = options.excludeInternal
-        ? "AND is_internal = FALSE"
-        : "";
+export async function loadNotesForRecord(pool: Pool, recordId: string): Promise<RecordNoteRow[]> {
     const result = await pool.query<RecordNoteRow>(`
     SELECT
       note_id,
@@ -86,7 +81,7 @@ export async function loadNotesForRecord(pool: Pool, recordId: string, options: 
       created_at
     FROM record_notes
     WHERE record_id = $1
-      ${internalFilter}
+      AND is_internal = FALSE
     ORDER BY created_at ASC, note_id ASC
     `, [recordId]);
     return result.rows;

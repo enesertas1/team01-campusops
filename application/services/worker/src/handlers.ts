@@ -334,7 +334,7 @@ async function handlePreviewJob(job: AsyncJobRow, payload: JsonObject, ctx: Work
     const notesRes = await ctx.pool.query<RecordNoteRow>(`
     SELECT note_id, author_user_id, body, content_format, is_internal, created_at
     FROM record_notes
-    WHERE record_id = $1 AND tenant_id = $2
+    WHERE record_id = $1 AND tenant_id = $2 AND is_internal = FALSE
     ORDER BY created_at DESC
     LIMIT 10
     `, [recordId, job.tenant_id]);

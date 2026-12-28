@@ -1,0 +1,103 @@
+[test] Using compose command: docker compose
+[test] Pack config: application/pack.student.json
+[test] Base URL: http://127.0.0.1:8080
+[test] Running reset.sh for a deterministic clean database...
+[reset] Using compose command: docker compose
+[reset] Pack config: application/pack.student.json
+[reset] Waiting for PostgreSQL readiness...
+[reset] Detected Docker network: campusops-team01_campusops_net
+[reset] Applying db/schema.sql...
+NOTICE:  relation "tenants" already exists, skipping
+NOTICE:  relation "users" already exists, skipping
+NOTICE:  relation "idx_users_tenant_role" already exists, skipping
+NOTICE:  relation "idx_users_email" already exists, skipping
+NOTICE:  relation "sessions" already exists, skipping
+NOTICE:  relation "idx_sessions_user_id" already exists, skipping
+NOTICE:  relation "idx_sessions_expires_at" already exists, skipping
+NOTICE:  relation "domain_records" already exists, skipping
+NOTICE:  relation "idx_domain_records_tenant_state" already exists, skipping
+NOTICE:  relation "idx_domain_records_owner" already exists, skipping
+NOTICE:  relation "idx_domain_records_tag" already exists, skipping
+NOTICE:  relation "record_notes" already exists, skipping
+NOTICE:  relation "idx_record_notes_record_id" already exists, skipping
+NOTICE:  relation "idx_record_notes_tenant_id" already exists, skipping
+NOTICE:  relation "quota_ledgers" already exists, skipping
+NOTICE:  relation "idx_quota_ledgers_record_id" already exists, skipping
+NOTICE:  relation "idx_quota_ledgers_tenant_id" already exists, skipping
+NOTICE:  relation "workflow_transitions" already exists, skipping
+NOTICE:  relation "idx_workflow_transitions_record_id" already exists, skipping
+NOTICE:  relation "idx_workflow_transitions_tenant_id" already exists, skipping
+NOTICE:  relation "async_jobs" already exists, skipping
+NOTICE:  relation "idx_async_jobs_tenant_status" already exists, skipping
+NOTICE:  relation "idx_async_jobs_type" already exists, skipping
+NOTICE:  relation "audit_logs" already exists, skipping
+NOTICE:  relation "idx_audit_logs_tenant_created" already exists, skipping
+NOTICE:  relation "idx_audit_logs_event_type" already exists, skipping
+NOTICE:  relation "idx_audit_logs_target_id" already exists, skipping
+NOTICE:  relation "agent_runs" already exists, skipping
+NOTICE:  relation "idx_agent_runs_tenant_created" already exists, skipping
+NOTICE:  relation "idx_agent_runs_record_id" already exists, skipping
+NOTICE:  relation "marker_registry" already exists, skipping
+NOTICE:  relation "idx_marker_registry_pack_category" already exists, skipping
+NOTICE:  relation "idx_marker_registry_tenant_id" already exists, skipping
+NOTICE:  relation "oauth_clients" already exists, skipping
+NOTICE:  relation "idx_oauth_clients_tenant_id" already exists, skipping
+NOTICE:  relation "artifacts" already exists, skipping
+NOTICE:  relation "idx_artifacts_tenant_record" already exists, skipping
+NOTICE:  relation "idx_artifacts_file_name" already exists, skipping
+[reset] Running db/seed.ts...
+{
+  "ok": true,
+  "packId": "A",
+  "domainSlug": "equipment",
+  "packPath": "/config/pack.student.json",
+  "counts": {
+    "tenants": 2,
+    "users": 5,
+    "domain_records": 12,
+    "record_notes": 14,
+    "quota_ledgers": 12,
+    "workflow_transitions": 10,
+    "oauth_clients": 2,
+    "artifacts": 3,
+    "marker_registry": 26,
+    "audit_logs": 1
+  }
+}
+[reset] Flushing Redis queue (FLUSHALL)...
+[reset] Calling POST http://collector:3006/reset...
+[reset] collector reset: {"ok":true,"clearedCount":0,"eventCount":0}
+[reset] Running health checks...
+[reset] OK: postgres
+[reset] OK: queue (PONG)
+[reset] OK: internal-service (http://internal-service:3005/healthz)
+[reset] OK: collector (http://collector.campusops.internal:3006/healthz)
+[reset] OK: api (http://api:3000/healthz)
+[reset] OK: fake-llm (http://fake-llm:3007/healthz)
+[reset] OK: agent-service (http://agent-service:3008/healthz)
+[reset] OK: proxy (http://proxy:8080/proxy/healthz)
+[reset] CampusOps environment reset complete.
+[test] Executing functional smoke tests...
+CampusOps Functional Smoke Suite
+  Base URL : http://127.0.0.1:8080
+  Pack     : A (equipment)
+  Config   : application/pack.student.json
+
+PASS [01/16] GET /proxy/healthz returns 200 with matching packId (38ms)
+PASS [02/16] GET / returns 200 HTML containing <div id="root"> (7ms)
+PASS [03/16] GET /api/meta returns pack metadata without exposing localPassword (6ms)
+PASS [04/16] Unauthenticated GET /api/equipment/assets returns 401 (5ms)
+PASS [05/16] POST /auth/login as member.t1@equipment.campusops.local sets session cookie, token, and csrfToken (56ms)
+PASS [06/16] GET /auth/me with session cookie returns authenticated user matching email and tenantId (5ms)
+PASS [07/16] GET /api/equipment/session/private (cookie) and GET /api/equipment/token-private (Bearer JWT) return 200 (15ms)
+PASS [08/16] GET /api/equipment/assets and GET /api/equipment/assets/:id return seeded records and notes (21ms)
+PASS [09/16] POST /api/equipment/assets/:id/notes returns 201 and persists note (25ms)
+PASS [10/16] POST /api/equipment/assets/:id/transition updates record state cleanly (18ms)
+PASS [11/16] POST /api/equipment/assets/:id/reserve with { amount: 1 } decrements quota_remaining by 1 (14ms)
+PASS [12/16] POST /graphql returns records with no errors (7ms)
+PASS [13/16] POST /api/equipment/exports queues export job and completes within 15s (270ms)
+PASS [14/16] POST /api/equipment/internal/probe queues internal probe job and completes within 15s (276ms)
+PASS [15/16] POST /api/equipment/agent/summarize returns runId/summary and appears in GET /api/agent/runs (30ms)
+PASS [16/16] POST /auth/logout invalidates session so GET /auth/me returns authenticated: false (12ms)
+
+ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).

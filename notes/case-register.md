@@ -6,7 +6,7 @@ Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir ke
 
 | Güvenlik alanı | Gereken | Doğrulanan | Mevcut çalışma |
 |---|---:|---:|---|
-| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Oturum](identity.md) ve [kayıt yetkileri](record-access.md) test edildi. Resmî eşleştirme ve önceki sürümün etki kanıtları bekleniyor. |
+| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Oturum](identity.md), [kayıt yetkileri](record-access.md), [iç notlar ve tarayıcıda çıkış](browser-checks.md) test edildi. Resmî eşleştirme ve önceki sürümün etki kanıtları bekleniyor. |
 | API, OAuth/JWT, GraphQL ve sorgu katmanı | 4 | 0 | Henüz doğrulanmış bulgu yok. |
 | İş akışı ve eşzamanlılık | 2 | 0 | Henüz doğrulanmış bulgu yok. |
 | İstemci tarafında gösterim, HTTP yönlendirme ve önbellek | 2 | 0 | Henüz doğrulanmış bulgu yok. |

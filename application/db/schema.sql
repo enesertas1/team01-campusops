@@ -221,6 +221,7 @@ CREATE OR REPLACE FUNCTION campusops_record_allowed(
       AND CASE action_name
         WHEN 'read' THEN TRUE
         WHEN 'note' THEN TRUE
+        WHEN 'internal_note' THEN u.role IN ('operator', 'admin')
         WHEN 'reserve' THEN TRUE
         WHEN 'edit' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')
         WHEN 'transition' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')

@@ -29,3 +29,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - API, web, worker ve agent-service yeniden derlendi. Yerel şema güncellendi. [Ders testleri](../evidence/drafts/record-access/smoke.txt) 16/16, [regresyon](../evidence/drafts/record-access/regression.txt) 20/20 geçti.
 - Son sıfırlama sonrasında PostgreSQL'de 0 oturum, 12 ekipman kaydı, 1 denetim kaydı vardı.
 
+### 2026-12-29 00:47–00:55 UTC+03 | Codex | Chrome ve iç notlar
+
+- [İlk kayıt](../evidence/drafts/record-ui/before.txt) sonrasında API, web, worker ve agent-service yeniden derlendi.
+- [Ders testleri](../evidence/drafts/record-ui/smoke.txt) 16/16 ve [regresyon](../evidence/drafts/record-ui/regression.txt) 20/20 geçti. [Chrome kontrolü](browser-checks.md) iki ayrı hesapta tamamlandı.
+- Son sıfırlamada PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
+

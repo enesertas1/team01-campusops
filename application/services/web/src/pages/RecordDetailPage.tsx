@@ -375,7 +375,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                 body: {
                     body: noteBody.trim(),
                     content_format: contentFormat,
-                    is_internal: isInternal,
+                    is_internal: Boolean(record?.canUseInternalNotes && isInternal),
                 },
             });
             setNoteBody("");
@@ -684,10 +684,10 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                         <option value="text/html">text/html</option>
                       </select>
 
-                      <label className="form-checkbox-row">
+                      {record.canUseInternalNotes && (<label className="form-checkbox-row">
                         <input type="checkbox" checked={isInternal} onChange={(e) => setIsInternal(e.target.checked)}/>
                         Internal note
-                      </label>
+                      </label>)}
                     </div>
 
                     <button type="submit" className="btn btn-primary btn-sm" disabled={addingNote || !notesUrl}>
