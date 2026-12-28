@@ -17,8 +17,8 @@ the PDF with `python architecture/diagram.py` using Python 3 and ReportLab.
 
 ## Report filtering
 
-The [F01 checks](../tests/F01.test.mjs) compare the API result with the member's
-record and new audit events in PostgreSQL. The [after run](../evidence/F01/after.txt)
+The [report filter checks](../tests/report-filter.test.mjs) compare the API result with the member's
+record and new audit events in PostgreSQL. The [after run](../evidence/drafts/report-filter/after.txt)
 covers valid structured searches and rejected inputs. The original fixture stays
 in the source inventory for comparison.
 

@@ -1,0 +1,55 @@
+# Team 01 · Pack A | Vaka takibi
+
+Kaynak, ekibin 29 Aralık 2026 tarihinde paylaştığı “Authorized Local Scope” ve
+“Frozen Scope” metnidir. Vaka numaraları pakete göre karıştırılmıştır.
+Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir kez sayılır.
+
+| Güvenlik alanı | Gereken | Doğrulanan | Mevcut çalışma |
+|---|---:|---:|---|
+| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Oturum testleri](../tests/session.test.mjs) başlangıç davranışını kontrol ediyor. |
+| API, OAuth/JWT, GraphQL ve sorgu katmanı | 4 | 0 | Henüz doğrulanmış bulgu yok. |
+| İş akışı ve eşzamanlılık | 2 | 0 | Henüz doğrulanmış bulgu yok. |
+| İstemci tarafında gösterim, HTTP yönlendirme ve önbellek | 2 | 0 | Henüz doğrulanmış bulgu yok. |
+| Dosya yolları, XML ayrıştırma ve dış istekler | 3 | 0 | Henüz doğrulanmış bulgu yok. |
+| Bileşen envanteri, SBOM ve servis yetkileri | 2 | 0 | [Envanter](../sbom/README.md) ve [servis testleri](../tests/build.test.mjs) hazır. |
+| Yerel model ve ajan yönetimi | 2 | 0 | Henüz doğrulanmış bulgu yok. |
+| **Toplam** | **18** | **0** | **Numarası doğrulanan vaka yok.** |
+
+## Numarası belirlenmemiş çalışmalar
+
+[Rapor filtresi](report-filter.md) için yapılandırılmış arama ve eski ifade
+değerlendirmesi karşılaştırıldı. [İlk kayıtlar](../evidence/drafts/report-filter/negative-before.txt)
+üyenin kendi kaydında çelişen iki koşulun boş sonuç verdiğini gösteriyor.
+[Son kayıtlar](../evidence/drafts/report-filter/after.txt) yeni girdi kurallarını doğruluyor.
+Güvenlik etkisi ve Pack A numarası henüz doğrulanmadı. Ham kayıtlardaki F01,
+ilk çalışmada kullanılan ekip içi etikettir. Bu çalışmayı toplama eklemeyin.
+
+## Her vaka için kontrol listesi
+
+- [ ] Pack A numarasının dayanağını, alanı, aktörü, işlemi ve nesneyi yaz.
+- [ ] Normal davranışı kaydet. Kontrollü karşılaştırmada hangi koşulun değiştiğini belirt.
+- [ ] Etkiyi birincil kaynaktan göster. İlgili veritabanı satırı, dosya kaydı, denetim olayı, iş izi veya tarayıcıda oluşan DOM kullanılabilir.
+- [ ] Kök nedeni kaynak dosya, satır aralığı ve sürümle ilişkilendir.
+- [ ] Düzeltmeyi ve geçerli işlevlerin korunduğunu belgeleyip değişen servisleri yeniden derle.
+- [ ] Düzeltme sonrası aynı karşılaştırmayı tekrarla. Olumlu ve olumsuz otomatik testleri ekle.
+- [ ] Raporda kanıt dosyalarına bağlantı ver. Yapay zekâ katkısını ve ekip kararını kaydet.
+- [ ] Kanıtı kaydettikten sonra değişen yerel test verilerini sıfırla. Başlangıç testlerinin 16/16 geçtiğini doğrula.
+
+## Çok adımlı senaryolar
+
+Bu senaryolar 18 vakadan ayrı izlenir. Her biri daha önce sayılan vakaları
+birleştirmeli ve baştan sona aynı akışa ait kanıtları ilişkilendirmelidir.
+Yukarıdaki kontroller senaryolar için de geçerlidir.
+
+| Senaryo | Bağlı vakalar ve alanlar | Ortak durum kanıtı | Regresyon | Durum |
+|---|---|---|---|---|
+| C1 | — | — | — | Açık |
+| C2 | — | — | — | Açık |
+| C3 | — | — | — | Açık |
+| C4 | — | — | — | Açık |
+
+## Yerel doğrulama
+
+Yalnızca takımın yerel Docker Compose ortamını kullanın. Komutlar ve
+sıfırlama sırası [README](../README.md) içinde yer alıyor. Test çıktılarını
+sıfırlamadan önce saklayın. Parola, çerez ve erişim belirteçlerini kaydetmeyin.

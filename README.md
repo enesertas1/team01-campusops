@@ -19,7 +19,9 @@ cd application
 docker compose up -d --build --wait
 cd ..
 bash tests/smoke.sh
-node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/F01.test.mjs
+node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs
+# Save the required traces and database readbacks before this last step.
+bash tests/smoke.sh --reset-only
 ```
 
 Open [CampusOps](http://127.0.0.1:8080). If port 8080 is busy, export
@@ -28,8 +30,9 @@ Open [CampusOps](http://127.0.0.1:8080). If port 8080 is busy, export
 **The smoke suite resets the project's test data.** Save evidence first.
 `tests/smoke.sh` calls the original `application/tools/test.sh`, which already
 runs the reset step. The wrapper handles Git Bash path conversion for Docker.
-The additional tests require a quiet local stack. They leave one marked note on
-a seeded member's record and sign out the test session. To stop the stack, run
+The additional tests require a quiet local stack. They leave a marked note and
+audit events. After capturing the evidence, the final command calls the supplied
+`tools/reset.sh` to restore the seeded state. To stop the stack, run
 `docker compose -f application/compose.yaml stop` in the same shell.
 
 ## Verified baseline
@@ -49,20 +52,24 @@ a seeded member's record and sign out the test session. To stop the stack, run
 - `ai-provenance/` — prompts.md, decisions.md, screenshots
 - `architecture/`, `sbom/`, `report/`
 
-## Team case register
+## Pack A case register
+
+The [team tracker](notes/case-register.md) covers seven boundaries, 18 cases
+and four multi-step scenarios. Pack-specific case numbers are shuffled.
+Keep unassigned material in `evidence/drafts/` until the mapping is established.
+The original report filter logs used F01 as a working label only.
 
 | Case | Scope | Local result | Evidence |
 |---|---|---|---|
-| [F01](report/F01.md) | Report filter expression policy | Filter change verified. Security impact unconfirmed. | [Before](evidence/F01/negative-before.txt), [after](evidence/F01/after.txt), [regression](tests/F01.test.mjs) |
+| [Unassigned draft](notes/report-filter.md) | Report filter expression policy | Filter change verified. Security impact unconfirmed. | [Before](evidence/drafts/report-filter/negative-before.txt), [after](evidence/drafts/report-filter/after.txt), [regression](tests/report-filter.test.mjs) |
 
-Run `node --test tests/F01.test.mjs` against the current local stack for the
-focused check. Leave `F01_CONTRACT` unset. Its `starter` option exists only to
+Run `node --test tests/report-filter.test.mjs` against the current local stack for the
+focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists only to
 replay the pre-change contract against a local stack built from `f834325`.
 Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
 
-F01 is a team working ID. Its status as a security finding remains open.
-F02 through F18 and C1 through C4
+F01 through F18 and C1 through C4
 still need individual evidence, regression coverage and report entries.
 Team ownership, the final report and submission packaging remain open.

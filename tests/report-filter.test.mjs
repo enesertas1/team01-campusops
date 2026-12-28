@@ -3,7 +3,7 @@ import test from 'node:test';
 import { localClient, pack, readState } from './local.mjs';
 
 // Only use the historical contract when explicitly replaying the starter revision.
-const historical = process.env.F01_CONTRACT === 'starter';
+const historical = process.env.REPORT_FILTER_CONTRACT === 'starter';
 const user = pack.users.find(u => u.tenantId === 'A-EQ-T1' && u.role === 'member');
 const vars = { actor: user.userId, tenant: user.tenantId, pack: pack.packId };
 const route = pack.routes.reportFilter;
@@ -31,7 +31,7 @@ function events(since) {
       AND target_type = 'report_filter' AND target_id = :'pack'`, { ...vars, since });
 }
 
-test('F01 | report filtering and audit records', async t => {
+test('Report filtering and audit records', async t => {
   const request = localClient();
   const health = await (await request('/proxy/healthz')).json();
   assert.equal(health.packId, pack.packId);
@@ -79,7 +79,7 @@ test('F01 | report filtering and audit records', async t => {
       assert.equal(data.filterComponent ?? null, null);
       assert.equal(Object.hasOwn(data, 'parsedClause'), false);
     }
-    t.diagnostic('F01 ' + JSON.stringify({
+    t.diagnostic('report-filter ' + JSON.stringify({
       label, contract: historical ? 'starter' : 'structured-only',
       actor: user.role, tenant: user.tenantId, route, method: 'POST',
       input, status: res.status, returnedIds, audit: row,

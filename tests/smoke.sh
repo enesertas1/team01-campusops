@@ -22,4 +22,8 @@ if [[ "${MSYSTEM:-}" == MINGW* || "${OSTYPE:-}" == msys* ]]; then
   }
   export -f docker
 fi
-bash tools/test.sh "$@"
+if [[ "${1:-}" == "--reset-only" ]]; then
+  bash tools/reset.sh
+else
+  bash tools/test.sh "$@"
+fi

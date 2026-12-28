@@ -1,6 +1,6 @@
-# F01 | Report filter expression policy
+# Report filter expression policy
 
-**Team 01 working ID · Pack A · Filter change verified · Security impact unconfirmed**
+**Unassigned draft · Pack A · Filter change verified · Security impact unconfirmed**
 
 An authenticated member of A-EQ-T1 filtered their own equipment record through
 `POST /api/equipment/reports/filter`. A second, free-form criterion changed the
@@ -10,7 +10,7 @@ the selected state, so an empty result is consistent with ordinary filtering.
 This test establishes that the extra condition ran. It does not establish
 unauthorized access, damage to records or arbitrary code execution.
 Evidence of a security impact beyond this behavior: [EVIDENCE NEEDED].
-[Baseline](../evidence/F01/baseline.txt) · [Before controls](../evidence/F01/negative-before.txt)
+[Baseline](../evidence/drafts/report-filter/baseline.txt) · [Before controls](../evidence/drafts/report-filter/negative-before.txt)
 
 ## Evidence from the local stack
 
@@ -26,8 +26,8 @@ between them. Each run selected the member's own row from PostgreSQL. Before
 each request the test saved the audit cursor, then required exactly one new
 entry for that actor, tenant and report target. It compared the response IDs and the
 audit count, then rechecked the original row's ID, title and state.
-[Method](../tests/F01.test.mjs) · [Baseline](../evidence/F01/baseline.txt) ·
-[Before controls](../evidence/F01/negative-before.txt) · [After controls](../evidence/F01/after.txt)
+[Method](../tests/report-filter.test.mjs) · [Baseline](../evidence/drafts/report-filter/baseline.txt) ·
+[Before controls](../evidence/drafts/report-filter/negative-before.txt) · [After controls](../evidence/drafts/report-filter/after.txt)
 
 ## Cause and change
 
@@ -36,7 +36,7 @@ the browser. In revision `f834325`, `application/services/api/src/routes/operati
 read a second criterion at line 832 and applied it to serialized results at
 line 885. The local evaluator started at line 198. The supplied component
 metadata was attached separately at line 837.
-[Selected source lines and blob IDs](../evidence/F01/source.txt)
+[Selected source lines and blob IDs](../evidence/drafts/report-filter/source.txt)
 
 The route now calls `application/services/api/src/reportFilter.ts` before
 querying records. It maps supported fields to fixed columns and validates types,
@@ -44,18 +44,18 @@ lengths, aliases and limits. Unsupported parameters generate a rejection event.
 The form accepts a keyword of up to 256 characters. The service retired the
 local expression evaluator. The supplied component version remains in the
 original pack for traceability. No replacement npm version is claimed.
-[Source record](../evidence/F01/source.txt) · [Observed behavior](../evidence/F01/after.txt)
+[Source record](../evidence/drafts/report-filter/source.txt) · [Observed behavior](../evidence/drafts/report-filter/after.txt)
 
 ## Verification and remaining scope
 
 The regression exercise covered six accepted requests and eight rejections.
 The original smoke suite passed all 16 checks. The combined Node test run passed
-16 tests, including the F01 test containing those 14 requests. The two totals
+16 tests, including the report filter test containing those 14 requests. The two totals
 are separate. The UI-compatible test sends the form's JSON fields directly to
 the API. It does not exercise the browser controls.
-[Full regression output](../evidence/F01/regression.txt) ·
-[Smoke output](../evidence/F01/smoke.txt) · [Test source](../tests/F01.test.mjs)
+[Full regression output](../evidence/drafts/report-filter/regression.txt) ·
+[Smoke output](../evidence/drafts/report-filter/smoke.txt) · [Test source](../tests/report-filter.test.mjs)
 
-The team selected F01 as its internal ID. See the
+The original logs use F01 as an internal label. The Pack A case number remains unconfirmed. See the
 [decision log](../ai-provenance/decisions.md) for the implementation choice and
 the difference between a training fixture and a package upgrade.
