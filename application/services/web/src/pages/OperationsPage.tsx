@@ -805,7 +805,7 @@ export function OperationsPage({ meta, auth }: OperationsPageProps) {
                     <label className="form-label" htmlFor="report-filter-search">
                       Search Term
                     </label>
-                    <input id="report-filter-search" type="text" className="form-input" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} placeholder="Keyword or filter expression"/>
+                  <input id="report-filter-search" type="text" className="form-input" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} maxLength={256} placeholder="Search by keyword"/>
                   </div>
                 </div>
 

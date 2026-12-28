@@ -15,12 +15,19 @@ the PDF with `python architecture/diagram.py` using Python 3 and ReportLab.
 | Browser session to API | Member login increases the active session count by one. Logout returns it to the previous count, and the API reports the client as signed out. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 | API to PostgreSQL | An anonymous note request leaves zero rows with the test marker. A signed-in member creates one row on an owned record with the expected author and tenant. Logout preserves it. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 
+## Report filtering
+
+The [F01 checks](../tests/F01.test.mjs) compare the API result with the member's
+record and new audit events in PostgreSQL. The [after run](../evidence/F01/after.txt)
+covers valid structured searches and rejected inputs. The original fixture stays
+in the source inventory for comparison.
+
 ## Verification still needed
 
 - **Tenant and role boundaries.** The baseline exercises one member of A-EQ-T1. Separate case evidence is needed for other roles and tenants.
 - **Background work.** The smoke suite checks job completion. For any claim about a persistent side effect, tie the job to its owner and the resulting artifact or audit row.
 - **Agent actions.** Keep model text separate from execution evidence. Correlate the run with database changes and collector events where applicable.
-- **Dependency review.** Track the training advisory separately from installed library versions. See [the inventory notes](../sbom/README.md).
+- **Dependency review.** The local filter disposition is recorded in [the inventory notes](../sbom/README.md). External advisory review remains separate.
 
 The [schema](../application/db/schema.sql) defines the tables used for state checks.
 Use only the team's local Compose project and keep session values, passwords and

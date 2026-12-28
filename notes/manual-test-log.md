@@ -11,3 +11,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Ek testler](../evidence/baseline/regression-after-build.txt) 10 derleme ve ortam kontrolünü, bir üst testi ve dört oturum alt testini kapsıyor. Başarısız test yok.
 - Test sonunda veritabanında işaretli bir üye notu kaldı. Etkin oturum sayısı tekrar sıfıra indi.
 
+### 2026-12-29 00:18–00:21 UTC+03 | Codex | F01
+
+- Yerel dalın `f834325` sürümünde [normal arama](../evidence/F01/baseline.txt) ve [iki kontrol](../evidence/F01/negative-before.txt) çalıştırıldı. Kayıt kimlikleri yanıt değerleriyle eşleştirildi.
+- API ve web yeniden derlendi. `bash tests/smoke.sh` yerel verileri yeniledi ve [16 kontrol geçti](../evidence/F01/smoke.txt).
+- [14 istek ve denetim kaydı](../evidence/F01/after.txt) aynı üyenin kendi kaydı üzerinden doğrulandı. [Regresyon çıktısı](../evidence/F01/regression.txt) ham kimlik bilgilerini içermez.
+
