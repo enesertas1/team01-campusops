@@ -43,7 +43,10 @@ export async function checkDbHealth(pool: Pool): Promise<boolean> {
     }>("SELECT 1 AS ok");
     return result.rows.length > 0 && result.rows[0].ok === 1;
 }
-export async function loadRecordById(pool: Pool, recordId: string): Promise<DomainRecordRow | null> {
+export async function loadRecordById(
+    pool: Pool, recordId: string, actorUserId: string, tenantId?: string | null
+): Promise<DomainRecordRow | null> {
+    if (!tenantId) return null;
     const result = await pool.query<DomainRecordRow>(`
     SELECT
       record_id,
@@ -60,9 +63,9 @@ export async function loadRecordById(pool: Pool, recordId: string): Promise<Doma
       created_at,
       updated_at
     FROM domain_records
-    WHERE record_id = $1
+    WHERE record_id = $1 AND campusops_record_allowed(domain_records, $2, $3, 'read')
     LIMIT 1
-    `, [recordId]);
+    `, [recordId, tenantId, actorUserId]);
     return result.rows[0] ?? null;
 }
 export async function loadNotesForRecord(pool: Pool, recordId: string, options: {

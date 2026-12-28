@@ -23,3 +23,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - Yerel API yeniden derlendi. [Başlangıç testleri](../evidence/drafts/identity/smoke.txt) 16/16, [regresyon testleri](../evidence/drafts/identity/regression.txt) 18/18 geçti.
 - İki tarayıcı oturumu HTTP istemcisiyle taklit edildi. Üyelik değişikliklerinde geçici tablolar kullanıldı. Son sıfırlama sonrası PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
 
+### 2026-12-29 00:40–00:45 UTC+03 | Codex | Kayıt bazlı yetkilendirme
+
+- `5fcb3f2` üzerinde [başlangıç ölçümü](../evidence/drafts/record-access/before.txt) yapıldı.
+- API, web, worker ve agent-service yeniden derlendi. Yerel şema güncellendi. [Ders testleri](../evidence/drafts/record-access/smoke.txt) 16/16, [regresyon](../evidence/drafts/record-access/regression.txt) 20/20 geçti.
+- Son sıfırlama sonrasında PostgreSQL'de 0 oturum, 12 ekipman kaydı, 1 denetim kaydı vardı.
+

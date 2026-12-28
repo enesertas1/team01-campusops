@@ -6,7 +6,7 @@ Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir ke
 
 | Güvenlik alanı | Gereken | Doğrulanan | Mevcut çalışma |
 |---|---:|---:|---|
-| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Giriş, üyelik ve oturum kontrolleri](identity.md) test edildi. Resmî eşleştirme ve önceki sürümün etki kanıtları bekleniyor. |
+| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Oturum](identity.md) ve [kayıt yetkileri](record-access.md) test edildi. Resmî eşleştirme ve önceki sürümün etki kanıtları bekleniyor. |
 | API, OAuth/JWT, GraphQL ve sorgu katmanı | 4 | 0 | Henüz doğrulanmış bulgu yok. |
 | İş akışı ve eşzamanlılık | 2 | 0 | Henüz doğrulanmış bulgu yok. |
 | İstemci tarafında gösterim, HTTP yönlendirme ve önbellek | 2 | 0 | Henüz doğrulanmış bulgu yok. |
@@ -16,6 +16,10 @@ Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir ke
 | **Toplam** | **18** | **0** | **Numarası doğrulanan vaka yok.** |
 
 ## Numarası belirlenmemiş çalışmalar
+
+[Kayıt yetkileri](record-access.md) için on farklı rol, kurum ve görünürlük
+birleşimi ile yeni bir kaydın paylaşımdan özele geçişi sınandı. [Sonuçlar](../evidence/drafts/record-access/regression.txt)
+veritabanı satırlarını ve iki farklı kullanıcıya ait dışa aktarma çıktılarını kapsıyor.
 
 [Kimlik ve oturum](identity.md) çalışmasında bir üyenin iki farklı oturumu,
 yeniden giriş ve çıkış sonrası erişim ile geçici tablolarda altı üyelik ve

@@ -96,7 +96,7 @@ export function createDiagnosticsRouter(ctx: AppContext): Router {
         const { bind, values } = createParamBuilder();
         const baseSql = `SELECT record_id, tenant_id, title, state, updated_at
       FROM domain_records
-      WHERE tenant_id = ${bind(auth.tenantId)}`;
+      WHERE campusops_record_allowed(domain_records, ${bind(auth.tenantId)}, ${bind(auth.userId)}, 'read')`;
         const sql = rawTerm.length > 0
             ? `${baseSql} AND (title ILIKE ${bind(`%${rawTerm}%`)} OR summary ILIKE ${bind(`%${rawTerm}%`)}) ORDER BY record_id ASC LIMIT 25`
             : `${baseSql} ORDER BY record_id ASC LIMIT 25`;

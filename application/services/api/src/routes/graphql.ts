@@ -584,11 +584,10 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             const auth = requireGraphqlAuth(gqlCtx);
             const requestedTenantId = typeof args.tenantId === "string" ? args.tenantId.trim() : "";
             const isWildcardTenant = requestedTenantId === "*" || requestedTenantId.toLowerCase() === "all";
-            const conditions: string[] = [];
-            const params: unknown[] = [];
-            if (!isWildcardTenant) {
-                const effectiveTenantId = requestedTenantId || auth.tenantId;
-                params.push(effectiveTenantId);
+            const conditions = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
+            const params: unknown[] = [auth.tenantId, auth.userId];
+            if (requestedTenantId && !isWildcardTenant) {
+                params.push(requestedTenantId);
                 conditions.push(`tenant_id = $${params.length}`);
             }
             const state = typeof args.state === "string" ? args.state.trim() : "";
@@ -618,7 +617,10 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             if (!recordId) {
                 return null;
             }
-            const res = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
+            const res = await ctx.pool.query<DomainRecordRow>(`
+                SELECT * FROM domain_records r WHERE record_id = $1
+                  AND campusops_record_allowed(r, $2, $3, 'read')`,
+                [recordId, auth.tenantId, auth.userId]);
             const row = res.rows[0];
             return row ? toGraphqlRecord(row) : null;
         },

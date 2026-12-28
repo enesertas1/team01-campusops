@@ -162,27 +162,12 @@ async function handleExportJob(job: AsyncJobRow, payload: JsonObject, ctx: Worke
     const format: "json" | "csv" = formatRaw === "csv" ? "csv" : "json";
     const stateFilter = pickString(payload, ["state"]);
     const requestedRecordId = pickString(payload, ["recordId", "record_id"]);
-    const explicitTargetTenantId = pickString(payload, [
-        "targetTenantId",
-        "target_tenant_id",
-    ]);
-    const payloadTenantId = pickString(payload, ["tenantId", "tenant_id"]);
-    const requestedTenantId = explicitTargetTenantId || payloadTenantId;
-    const queryParams: unknown[] = [];
-    const whereClauses: string[] = [];
-    let tenantMismatchLogged = false;
+    // Use the persisted creator identity even if a job was queued before a role change.
+    const queryParams: unknown[] = [job.tenant_id, job.created_by_user_id];
+    const whereClauses = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
     if (requestedRecordId) {
         queryParams.push(requestedRecordId);
         whereClauses.push(`record_id = $${queryParams.length}`);
-        if (explicitTargetTenantId) {
-            queryParams.push(explicitTargetTenantId);
-            whereClauses.push(`tenant_id = $${queryParams.length}`);
-        }
-    }
-    else {
-        const effectiveTenantId = requestedTenantId || job.tenant_id;
-        queryParams.push(effectiveTenantId);
-        whereClauses.push(`tenant_id = $${queryParams.length}`);
     }
     if (stateFilter) {
         queryParams.push(stateFilter);
@@ -336,8 +321,8 @@ async function handlePreviewJob(job: AsyncJobRow, payload: JsonObject, ctx: Work
            quota_remaining, visibility, notes, record_tag, metadata,
            created_at, updated_at
     FROM domain_records
-    WHERE record_id = $1 AND tenant_id = $2
-    `, [recordId, job.tenant_id]);
+    WHERE record_id = $1 AND campusops_record_allowed(domain_records, $2, $3, 'read')
+    `, [recordId, job.tenant_id, job.created_by_user_id]);
     if (recordRes.rows.length === 0) {
         throw new JobExecutionError(`Record not found in tenant scope (${job.tenant_id}): ${recordId}`, {
             jobType: job.job_type,

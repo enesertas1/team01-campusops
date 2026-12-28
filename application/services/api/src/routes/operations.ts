@@ -363,17 +363,26 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const body = getBodyObject(req);
             const format = getBodyString(body, "format")?.trim() || "json";
             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
-            const requestedScopeTenantId = getBodyString(body, "scopeTenantId", "scope_tenant_id", "targetTenantId", "target_tenant_id", "tenantId", "tenant_id")?.trim();
-            const effectiveScopeTenantId = requestedScopeTenantId || auth.tenantId;
+            const effectiveScopeTenantId = auth.tenantId;
+            if (recordId) {
+                const allowed = await ctx.pool.query(`
+                    SELECT 1 FROM domain_records r WHERE record_id = $1
+                    AND campusops_record_allowed(r, $2, $3, 'read')`,
+                    [recordId, auth.tenantId, auth.userId]);
+                if (!allowed.rows.length) {
+                    res.status(404).json({ error: "Record not found" });
+                    return;
+                }
+            }
             const payload: Record<string, unknown> = {
-                ...body,
+                state: getBodyString(body, "state")?.trim(),
                 format,
                 ...(recordId ? { recordId } : {}),
                 requestedBy: auth.userId,
                 authenticatedTenantId: auth.tenantId,
                 tenantId: effectiveScopeTenantId,
                 scopeTenantId: effectiveScopeTenantId,
-                enforceTenantOwnership: false,
+                enforceTenantOwnership: true,
                 mode: config.mode,
                 packId: pack.packId,
                 objectPlural: pack.objectPlural,
@@ -387,7 +396,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     format,
                     scopeTenantId: effectiveScopeTenantId,
                     authenticatedTenantId: auth.tenantId,
-                    enforceTenantOwnership: false,
+                    enforceTenantOwnership: true,
                     ...(recordId ? { recordId } : {}),
                 },
             });
@@ -408,8 +417,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const auth = req.auth!;
             const recordId = getQueryString(req, "recordId", "record_id");
             const limit = parseLimit(getQueryString(req, "limit"), 50);
-            const conditions: string[] = ["tenant_id = $1"];
-            const params: unknown[] = [auth.tenantId];
+            const conditions = ["campusops_artifact_allowed(artifacts, $1, $2)"];
+            const params: unknown[] = [auth.tenantId, auth.userId];
             if (recordId) {
                 params.push(recordId);
                 conditions.push(`record_id = $${params.length}`);
@@ -460,7 +469,9 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (recordId) {
                 const recordCheck = await ctx.pool.query<{
                     record_id: string;
-                }>("SELECT record_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
+                }>(`SELECT record_id FROM domain_records r WHERE record_id = $1
+                     AND campusops_record_allowed(r, $2, $3, 'read')`,
+                    [recordId, auth.tenantId, auth.userId]);
                 if (!recordCheck.rows[0]) {
                     res.status(404).json({ error: "Referenced record not found for tenant" });
                     return;
@@ -547,7 +558,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (resolved.contained && !resolved.hasTraversal) {
                 const result = await ctx.pool.query<ArtifactRow>(`SELECT *
              FROM artifacts
-             WHERE tenant_id = $1
+             WHERE campusops_artifact_allowed(artifacts, $1, $5)
                AND (
                  artifact_id = $2
                  OR file_name = $2
@@ -562,21 +573,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     resolved.decoded,
                     normalizedRaw,
                     resolved.resolvedRelative,
+                    auth.userId,
                 ]);
-                artifact = result.rows[0];
-            }
-            else {
-                const result = await ctx.pool.query<ArtifactRow>(`SELECT *
-             FROM artifacts
-             WHERE LTRIM(storage_path, '/') = $1
-                OR storage_path = $1
-                OR storage_path = $2
-                OR artifact_id = $3
-             ORDER BY
-               CASE WHEN LTRIM(storage_path, '/') = $1 THEN 0 ELSE 1 END,
-               created_at DESC,
-               artifact_id ASC
-             LIMIT 1`, [resolved.resolvedRelative, resolved.resolvedAbsolute, resolved.decoded]);
                 artifact = result.rows[0];
             }
             if (!artifact) {
@@ -784,11 +782,13 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 return;
             }
             const { column: mappedColumn, state: stateFilter, search: searchFilter, limit } = filter;
-            const effectiveTenantId = auth.role === "admin" && filter.tenant
-                ? filter.tenant
-                : auth.tenantId;
-            const conditions: string[] = ["tenant_id = $1"];
-            const params: unknown[] = [effectiveTenantId];
+            const effectiveTenantId = auth.tenantId;
+            const conditions = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
+            const params: unknown[] = [effectiveTenantId, auth.userId];
+            if (filter.tenant) {
+                params.push(filter.tenant);
+                conditions.push(`tenant_id = $${params.length}`);
+            }
             if (stateFilter) {
                 params.push(stateFilter);
                 conditions.push(`state = $${params.length}`);

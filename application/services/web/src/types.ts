@@ -53,6 +53,7 @@ export interface AuthState {
 }
 export interface DomainRecord {
     record_id: string;
+    canTransition?: boolean;
     tenant_id: string;
     owner_user_id: string;
     title: string;

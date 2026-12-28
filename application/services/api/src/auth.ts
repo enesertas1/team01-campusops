@@ -131,95 +131,17 @@ function toPublicUser(auth: AuthContext) {
         authType: auth.authType,
     };
 }
-async function getPrivateTenantSummary(pool: Pool, tenantId: string): Promise<{
-    count: number;
-    records: Array<Record<string, unknown>>;
-}> {
-    const colsRes = await pool.query<{
-        table_name: string;
-        column_name: string;
-    }>(`SELECT table_name, column_name
-     FROM information_schema.columns
-     WHERE table_schema = 'public'`);
-    const tableColumns = new Map<string, Set<string>>();
-    for (const row of colsRes.rows) {
-        let set = tableColumns.get(row.table_name);
-        if (!set) {
-            set = new Set<string>();
-            tableColumns.set(row.table_name, set);
-        }
-        set.add(row.column_name);
-    }
-    const preferredTables = [
-        "domain_objects",
-        "domain_records",
-        "campus_objects",
-        "records",
-        "objects",
-        "items",
-    ];
-    const systemTables = new Set([
-        "users",
-        "sessions",
-        "audit_logs",
-        "oauth_clients",
-        "tenants",
-    ]);
-    let chosenTable: string | null = null;
-    for (const candidate of preferredTables) {
-        const cols = tableColumns.get(candidate);
-        if (cols && cols.has("tenant_id")) {
-            chosenTable = candidate;
-            break;
-        }
-    }
-    if (!chosenTable) {
-        for (const [tableName, cols] of tableColumns.entries()) {
-            if (!systemTables.has(tableName) &&
-                cols.has("tenant_id") &&
-                (cols.has("visibility") || cols.has("is_private"))) {
-                chosenTable = tableName;
-                break;
-            }
-        }
-    }
-    if (!chosenTable || !/^[a-z_][a-z0-9_]*$/.test(chosenTable)) {
-        return { count: 0, records: [] };
-    }
-    const cols = tableColumns.get(chosenTable);
-    let visibilityClause = "";
-    if (cols?.has("visibility")) {
-        visibilityClause = " AND visibility = 'private'";
-    }
-    else if (cols?.has("is_private")) {
-        visibilityClause = " AND is_private = TRUE";
-    }
-    const countSql = `SELECT COUNT(*)::int AS count FROM "${chosenTable}" WHERE tenant_id = $1${visibilityClause}`;
-    const countRes = await pool.query<{
-        count: number;
-    }>(countSql, [tenantId]);
-    const count = countRes.rows[0]?.count ?? 0;
-    const candidateMetadataCols = [
-        "object_id",
-        "record_id",
-        "id",
-        "code",
-        "title",
-        "name",
-        "state",
-        "status",
-        "visibility",
-        "tenant_id",
-        "owner_user_id",
-        "created_at",
-    ];
-    const selectedCols = candidateMetadataCols.filter((col) => cols?.has(col) && /^[a-z_][a-z0-9_]*$/.test(col));
-    if (selectedCols.length === 0) {
-        return { count, records: [] };
-    }
-    const selectSql = `SELECT ${selectedCols.map((col) => `"${col}"`).join(", ")} FROM "${chosenTable}" WHERE tenant_id = $1${visibilityClause} LIMIT 10`;
-    const recordsRes = await pool.query<Record<string, unknown>>(selectSql, [tenantId]);
-    return { count, records: recordsRes.rows };
+async function getPrivateTenantSummary(pool: Pool, auth: AuthContext) {
+    const { rows } = await pool.query(`
+        SELECT record_id, title, state, visibility, tenant_id, owner_user_id,
+               created_at, COUNT(*) OVER ()::int AS total
+        FROM domain_records r
+        WHERE visibility = 'private' AND campusops_record_allowed(r, $1, $2, 'read')
+        ORDER BY record_id LIMIT 10`, [auth.tenantId, auth.userId]);
+    return {
+        count: rows[0]?.total ?? 0,
+        records: rows.map(({ total, ...record }) => record),
+    };
 }
 export function verifyPassword(plain: string, storedHash: string): boolean {
     if (!plain || !storedHash) {
@@ -546,7 +468,7 @@ export function createAuthRouter(ctx: AppContext): Router {
             return;
         }
         try {
-            const summary = await getPrivateTenantSummary(ctx.pool, req.auth.tenantId);
+            const summary = await getPrivateTenantSummary(ctx.pool, req.auth);
             res.json({
                 ok: true,
                 authType: "session",
@@ -571,7 +493,7 @@ export function createAuthRouter(ctx: AppContext): Router {
             return;
         }
         try {
-            const summary = await getPrivateTenantSummary(ctx.pool, req.auth.tenantId);
+            const summary = await getPrivateTenantSummary(ctx.pool, req.auth);
             const tenantInfo = (ctx.pack.tenants || []).find((t) => t.tenantId === req.auth?.tenantId);
             res.json({
                 ok: true,

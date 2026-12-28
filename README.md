@@ -19,7 +19,7 @@ cd application
 docker compose up -d --build --wait
 cd ..
 bash tests/smoke.sh
-node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs tests/identity.test.mjs
+node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs tests/identity.test.mjs tests/record-access.test.mjs
 # Save the required traces and database readbacks before this last step.
 bash tests/smoke.sh --reset-only
 ```
@@ -30,8 +30,8 @@ Open [CampusOps](http://127.0.0.1:8080). If port 8080 is busy, export
 **The smoke suite resets the project's test data.** Save evidence first.
 `tests/smoke.sh` calls the original `application/tools/test.sh`, which already
 runs the reset step. The wrapper handles Git Bash path conversion for Docker.
-The additional tests require a quiet local stack. They leave a marked note and
-audit events. After capturing the evidence, the final command calls the supplied
+The additional tests require a quiet local stack. They create a test record,
+notes, reservations, exports and audit events. After capturing the evidence, the final command calls the supplied
 `tools/reset.sh` to restore the seeded state. To stop the stack, run
 `docker compose -f application/compose.yaml stop` in the same shell.
 
@@ -62,11 +62,16 @@ The original report filter logs used F01 as a working label only.
 | Case | Scope | Local result | Evidence |
 |---|---|---|---|
 | [Identity controls](notes/identity.md) | Password login, account checks, session renewal and logout | Verified on a local member account and temporary database fixtures. Case mapping pending. | [Before](evidence/drafts/identity/before.txt), [after](evidence/drafts/identity/regression.txt), [tests](tests/identity.test.mjs) |
+| [Record access](notes/record-access.md) | Ownership, visibility, roles and tenant boundaries | Local policy and shared-to-private test passed. Case mapping pending. | [Baseline](evidence/drafts/record-access/before.txt), [results](evidence/drafts/record-access/regression.txt), [tests](tests/record-access.test.mjs) |
 | [Unassigned draft](notes/report-filter.md) | Report filter expression policy | Filter change verified. Security impact unconfirmed. | [Before](evidence/drafts/report-filter/negative-before.txt), [after](evidence/drafts/report-filter/after.txt), [regression](tests/report-filter.test.mjs) |
 
 For a focused identity run use `node --test --test-concurrency=1 tests/session.test.mjs tests/identity.test.mjs`.
 Sign in again after upgrading the API. Password login tokens issued before
 the session binding change no longer resolve to an active login.
+
+For record access, use `node --test tests/record-access.test.mjs` after the
+smoke step. On an existing database volume the reset step applies the new SQL
+functions in `application/db/schema.sql` before the application tests run.
 
 Run `node --test tests/report-filter.test.mjs` against the current local stack for the
 focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists only to

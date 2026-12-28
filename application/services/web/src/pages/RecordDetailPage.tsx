@@ -270,6 +270,11 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
             }
         }
         catch (err) {
+            setRecord(null);
+            setTransitions([]);
+            setLedger([]);
+            setNotes([]);
+            setArtifacts([]);
             setError(getErrorMessage(err));
         }
         finally {
@@ -517,7 +522,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                 <span className={getStateBadgeClass(record.state, meta)}>{record.state}</span>
               </div>
               <div className="card-body stack-md">
-                <form className="stack-md" onSubmit={(e) => void handleTransitionSubmit(e)}>
+                {record.canTransition ? <form className="stack-md" onSubmit={(e) => void handleTransitionSubmit(e)}>
                   <div className="form-group">
                     <label className="form-label" htmlFor="transition-target-state">
                       Target State
@@ -542,7 +547,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                       {transitioning ? "Submitting..." : meta.workflowAction || "Transition State"}
                     </button>
                   </div>
-                </form>
+                </form> : <p className="text-secondary">Only the owner, a custodian or an administrator can change this record's state.</p>}
 
                 {transitionError && (<div className="alert alert-error">
                     <AlertCircle size={16}/>

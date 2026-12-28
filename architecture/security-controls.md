@@ -31,6 +31,20 @@ transaction. See [results](../evidence/drafts/identity/regression.txt).
 Resource-specific permissions and the independent OAuth grant lifecycle
 require separate verification.
 
+## Record access
+
+The [schema](../application/db/schema.sql) defines the record and artifact
+authorization functions. Queries supply the signed-in user's tenant and ID,
+or the saved job creator for background work. The policy checks active
+membership, ownership, visibility and action. The API returns the transition
+permission to the web client and checks it again on submission.
+
+The [policy matrix](../notes/record-access.md) documents the team's working
+assumptions. The [test](../tests/record-access.test.mjs) checks synthetic
+decisions and a disposable record through REST, GraphQL, reporting and exports.
+The [readbacks](../evidence/drafts/record-access/regression.txt) include the
+persisted quota, notes, ledger and export counts.
+
 ## Report filtering
 
 The [report filter checks](../tests/report-filter.test.mjs) compare the API result with the member's
@@ -40,7 +54,7 @@ in the source inventory for comparison.
 
 ## Verification still needed
 
-- **Tenant and role boundaries.** The baseline exercises one member of A-EQ-T1. Separate case evidence is needed for other roles and tenants.
+- **Tenant and role boundaries.** The workflow uses an operator and member in A-EQ-T1. Other-tenant and administrator decisions were checked with synthetic rows. Graded case mapping is pending.
 - **Background work.** The smoke suite checks job completion. For any claim about a persistent side effect, tie the job to its owner and the resulting artifact or audit row.
 - **Agent actions.** Keep model text separate from execution evidence. Correlate the run with database changes and collector events where applicable.
 - **Dependency review.** The local filter disposition is recorded in [the inventory notes](../sbom/README.md). External advisory review remains separate.
