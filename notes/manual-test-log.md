@@ -35,3 +35,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Ders testleri](../evidence/drafts/record-ui/smoke.txt) 16/16 ve [regresyon](../evidence/drafts/record-ui/regression.txt) 20/20 geçti. [Chrome kontrolü](browser-checks.md) iki ayrı hesapta tamamlandı.
 - Son sıfırlamada PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
 
+### 2026-12-29 01:00–01:01 UTC+03 | Codex | İlk kategori kanıtları
+
+- `dc06366` sürümünde geçici tablolardaki beş koşul ile kullanıcı durumunu ve reddedilen işlemler sonrası kayıt değerlerini doğruladık. Uygulama kodu `f729c72` ile aynı kaldı.
+- [Ders testleri](../tests/results/identity-access/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/browser.txt) iki hesabı doğruladı. [Sıfırlama](../tests/results/identity-access/reset.txt) sonrası sayımlar 0 oturum, 12 kayıt ve 1 denetim olayı gösterdi.
+- [Karşılaştırma](../tests/results/identity-access/comparison.txt) dört üye akışı gözlemi, 16 temel işlev ve altı ortak tarayıcı gözlemini kapsadı.
+

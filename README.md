@@ -54,6 +54,11 @@ notes, reservations, exports and audit events. After capturing the evidence, the
 
 ## Pack A case register
 
+The [identity and access draft](report/identity-access.pdf) has an
+[editable version](report/identity-access.md) and a [test evidence index](tests/results/identity-access/README.md).
+Run `node tests/compare-identity-evidence.mjs` to compare archived observations offline.
+The draft distinguishes observed behavior from unverified historical impact.
+
 The [team tracker](notes/case-register.md) covers seven boundaries, 18 cases
 and four multi-step scenarios. Pack-specific case numbers are shuffled.
 Keep unassigned material in `evidence/drafts/` until the mapping is established.

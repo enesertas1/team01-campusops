@@ -17,6 +17,12 @@ Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir ke
 
 ## Numarası belirlenmemiş çalışmalar
 
+İlk kategori için [rapor taslağı](../report/identity-access.pdf) ve
+[kanıt dizini](../tests/results/identity-access/README.md) hazır.
+Önceki sürümdeki etkiyi belgeleyen kayıtlar ve Pack A eşleştirmesi eksik.
+Özel kayıt sahipliği ile iç notlara erişim kuralları ekip incelemesi bekliyor.
+Bu başlıklar ayrı bulgular olarak sayılmadı.
+
 [Kayıt yetkileri](record-access.md) için on farklı rol, kurum ve görünürlük
 birleşimi ile yeni bir kaydın paylaşımdan özele geçişi sınandı. [Sonuçlar](../evidence/drafts/record-access/regression.txt)
 veritabanı satırlarını ve iki farklı kullanıcıya ait dışa aktarma çıktılarını kapsıyor.
