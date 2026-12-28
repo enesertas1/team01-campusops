@@ -1,0 +1,18 @@
+▶ Team 01 member session and note persistence
+  ✔ anonymous note is rejected and leaves no row (195.5451ms)
+  ✔ login creates one active session for this tenant (296.4105ms)
+  ✔ member note persists once on the owned record (269.6202ms)
+  ✔ logout ends the session and preserves the note (323.1247ms)
+✔ Team 01 member session and note persistence (1590.2108ms)
+ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+ℹ PostgreSQL: active sessions 0 -> 1
+ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1666.0656

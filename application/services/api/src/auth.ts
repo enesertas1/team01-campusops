@@ -22,8 +22,6 @@ interface UserRow {
 interface SessionUserRow {
     session_id: string;
     csrf_token: string;
-    session_role: string;
-    revoked_at: Date | string | null;
     user_id: string;
     tenant_id: string;
     email: string;
@@ -58,9 +56,11 @@ interface StoredOAuthCode {
 }
 interface AuthJwtClaims extends JwtPayload {
     sub: string;
-    tenantId?: string;
-    role?: string;
-    email?: string;
+    jti: string;
+    tenantId: string;
+    role: string;
+    email: string;
+    clientId?: string;
 }
 function normalizeRoutePath(routePath: string): string {
     return routePath.startsWith("/") ? routePath : `/${routePath}`;
@@ -252,168 +252,103 @@ export function verifyPassword(plain: string, storedHash: string): boolean {
         return false;
     }
 }
-export function attachAuth(ctx: AppContext): RequestHandler {
-    return async (req: Request, _res: Response, next: NextFunction) => {
-        try {
-            const authHeader = req.headers.authorization;
-            if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
-                const rawToken = authHeader.slice("Bearer ".length).trim();
-                if (rawToken.length > 0) {
-                    const decodedComplete = jwt.decode(rawToken, { complete: true });
-                    const headerAlg = decodedComplete &&
-                        typeof decodedComplete === "object" &&
-                        decodedComplete.header &&
-                        typeof decodedComplete.header.alg === "string"
-                        ? decodedComplete.header.alg
-                        : "";
-                    let verified: AuthJwtClaims | null = null;
-                    let rejectReason = "";
-                    if (headerAlg.toLowerCase() === "none") {
-                        const payload = decodedComplete && typeof decodedComplete === "object"
-                            ? decodedComplete.payload
-                            : null;
-                        if (payload && typeof payload === "object") {
-                            verified = payload as AuthJwtClaims;
-                        }
-                        else {
-                            rejectReason = "invalid_unsecured_payload";
-                        }
-                    }
-                    else {
-                        try {
-                            const decoded = jwt.verify(rawToken, ctx.config.jwtSecret);
-                            if (decoded && typeof decoded === "object") {
-                                verified = decoded as AuthJwtClaims;
-                            }
-                            else {
-                                rejectReason = "invalid_token_payload";
-                            }
-                        }
-                        catch {
-                            rejectReason = "invalid_token_signature";
-                        }
-                    }
-                    if (verified &&
-                        typeof verified.sub === "string" &&
-                        verified.sub.trim().length > 0) {
-                        const userRes = await ctx.pool.query<UserRow>(`SELECT
-                 user_id,
-                 tenant_id,
-                 email,
-                 display_name,
-                 role,
-                 domain_role_title,
-                 password_hash,
-                 is_active
-               FROM users
-               WHERE user_id = $1
-               LIMIT 1`, [verified.sub]);
-                        const userRow = userRes.rows[0];
-                        if (!userRow || !userRow.is_active) {
-                            rejectReason = "inactive_or_unknown_user";
-                        }
-                        else if (false) {
-                            rejectReason = "claim_mismatch";
-                        }
-                        else {
-                            const resolvedTenantId = verified.tenantId || userRow.tenant_id;
-                            const resolvedRole = verified.role || userRow.role;
-                            const resolvedEmail = verified.email || userRow.email;
-                            req.auth = {
-                                userId: userRow.user_id,
-                                tenantId: resolvedTenantId,
-                                email: resolvedEmail,
-                                displayName: userRow.display_name,
-                                role: resolvedRole,
-                                domainRoleTitle: userRow.domain_role_title,
-                                authType: "jwt",
-                            };
-                            await writeAuditLog(ctx.pool, {
-                                tenantId: resolvedTenantId,
-                                actorUserId: userRow.user_id,
-                                actorRole: resolvedRole,
-                                eventType: "auth.token_verify",
-                                targetType: "token",
-                                targetId: userRow.user_id,
-                                status: "ok",
-                                details: {
-                                    alg: headerAlg || "unknown",
-                                    tokenTenantId: verified.tenantId ?? null,
-                                    userTenantId: userRow.tenant_id,
-                                    path: req.path,
-                                },
-                            }).catch(() => undefined);
-                            next();
-                            return;
-                        }
-                    }
-                    else if (!rejectReason) {
-                        rejectReason = "missing_subject";
-                    }
-                    await writeAuditLog(ctx.pool, {
-                        tenantId: null,
-                        actorUserId: verified && typeof verified.sub === "string"
-                            ? verified.sub
-                            : null,
-                        actorRole: null,
-                        eventType: "auth.token_verify",
-                        targetType: "token",
-                        targetId: verified && typeof verified.sub === "string"
-                            ? verified.sub
-                            : "invalid",
-                        status: "denied",
-                        details: {
-                            reason: rejectReason || "token_rejected",
-                            alg: headerAlg || "unknown",
-                            path: req.path,
-                        },
-                    }).catch(() => undefined);
-                    next();
-                    return;
-                }
-            }
-            const sessionCookie = req.cookies?.[SESSION_COOKIE_NAME];
-            if (typeof sessionCookie === "string" && sessionCookie.trim().length > 0) {
-                const sessionSql = `SELECT
-               s.session_id,
-               s.csrf_token,
-               s.role AS session_role,
-               s.revoked_at,
-               u.user_id,
-               u.tenant_id,
-               u.email,
-               u.display_name,
-               u.role AS user_role,
-               u.domain_role_title
-             FROM sessions s
-             JOIN users u ON u.user_id = s.user_id
-             WHERE s.session_id = $1
-               AND s.expires_at > NOW()
-               AND u.is_active = TRUE
-             LIMIT 1`;
-                const sessionRes = await ctx.pool.query<SessionUserRow>(sessionSql, [
-                    sessionCookie.trim(),
-                ]);
-                const row = sessionRes.rows[0];
-                if (row) {
-                    req.auth = {
-                        userId: row.user_id,
-                        tenantId: row.tenant_id,
-                        email: row.email,
-                        displayName: row.display_name,
-                        role: row.user_role || row.session_role,
-                        domainRoleTitle: row.domain_role_title,
-                        authType: "session",
-                        sessionId: row.session_id,
-                        csrfToken: row.csrf_token,
-                        sessionRevoked: Boolean(row.revoked_at),
-                    };
-                    next();
-                    return;
-                }
-            }
+// The cookie and the login token refer to the same row using separate identifiers.
+// Never place the session cookie value inside a JWT or audit event.
+async function activeSession(pool: Pool, key: { cookie: string } | { subject: string; tokenId: string }) {
+    const byCookie = "cookie" in key;
+    const predicate = byCookie
+        ? "s.session_id = $1"
+        : "s.user_id = $1 AND s.data->>'loginTokenId' = $2";
+    const { rows } = await pool.query<SessionUserRow>(`SELECT
+           s.session_id, s.csrf_token, u.user_id, u.tenant_id, u.email,
+           u.display_name, u.role AS user_role, u.domain_role_title
+         FROM sessions s
+         JOIN users u ON u.user_id = s.user_id AND u.tenant_id = s.tenant_id
+                     AND u.role = s.role
+         WHERE ${predicate} AND s.revoked_at IS NULL
+           AND s.expires_at > NOW() AND u.is_active = TRUE
+         LIMIT 1`, byCookie ? [key.cookie] : [key.subject, key.tokenId]);
+    return rows[0];
+}
+
+function sessionIdentity(row: SessionUserRow, authType: AuthContext["authType"]): AuthContext {
+    return {
+        userId: row.user_id, tenantId: row.tenant_id, email: row.email,
+        displayName: row.display_name, role: row.user_role,
+        domainRoleTitle: row.domain_role_title, authType, sessionId: row.session_id,
+        ...(authType === "session" ? { csrfToken: row.csrf_token } : {}),
+    };
+}
+
+function verifyAccessToken(raw: string, secret: string): AuthJwtClaims | null {
+    try {
+        const payload = jwt.verify(raw, secret, {
+            algorithms: ["HS256"], issuer: JWT_ISSUER, audience: JWT_AUDIENCE,
+        });
+        if (typeof payload === "string" || typeof payload.exp !== "number" ||
+            typeof payload.sub !== "string" || !payload.sub ||
+            typeof payload.jti !== "string" || !payload.jti) {
+            return null;
         }
-        catch {
+        return payload as AuthJwtClaims;
+    } catch {
+        return null;
+    }
+}
+
+async function tokenIdentity(pool: Pool, claims: AuthJwtClaims): Promise<AuthContext | undefined> {
+    if (claims.clientId === undefined) {
+        const row = await activeSession(pool, { subject: claims.sub, tokenId: claims.jti });
+        if (row && claims.tenantId === row.tenant_id && claims.role === row.user_role &&
+            claims.email === row.email) {
+            return sessionIdentity(row, "jwt");
+        }
+        return undefined;
+    }
+    // OAuth uses an independent grant. Resolve its principal from the current account.
+    if (typeof claims.clientId !== "string" || !claims.clientId) return undefined;
+    const { rows } = await pool.query<UserRow>(`SELECT user_id, tenant_id, email,
+           display_name, role, domain_role_title FROM users
+         WHERE user_id = $1 AND is_active = TRUE`, [claims.sub]);
+    const row = rows[0];
+    if (!row || claims.tenantId !== row.tenant_id || claims.role !== row.role ||
+        claims.email !== row.email) return undefined;
+    return {
+        userId: row.user_id, tenantId: row.tenant_id, email: row.email,
+        displayName: row.display_name, role: row.role,
+        domainRoleTitle: row.domain_role_title, authType: "jwt",
+    };
+}
+
+export function attachAuth(ctx: AppContext): RequestHandler {
+    return async (req, _res, next) => {
+        try {
+            const header = req.headers.authorization;
+            if (header !== undefined) {
+                const match = /^Bearer +([^\s]+)$/i.exec(header);
+                const claims = match ? verifyAccessToken(match[1], ctx.config.jwtSecret) : null;
+                const auth = claims ? await tokenIdentity(ctx.pool, claims) : undefined;
+                if (auth) req.auth = auth;
+                await writeAuditLog(ctx.pool, {
+                    tenantId: auth?.tenantId ?? null,
+                    actorUserId: auth?.userId ?? null,
+                    actorRole: auth?.role ?? null,
+                    eventType: "auth.token_verify",
+                    targetType: "token",
+                    targetId: auth?.userId ?? "invalid",
+                    status: auth ? "ok" : "denied",
+                    details: auth ? { alg: "HS256", path: req.path } : { reason: "token_rejected", path: req.path },
+                }).catch(() => undefined);
+            } else {
+                const cookie = req.cookies?.[SESSION_COOKIE_NAME];
+                if (typeof cookie === "string" && cookie.length > 0) {
+                    const row = await activeSession(ctx.pool, { cookie });
+                    if (row) req.auth = sessionIdentity(row, "session");
+                }
+            }
+        } catch {
+            next(new Error("Authentication service unavailable"));
+            return;
         }
         next();
     };
@@ -443,12 +378,12 @@ export function createAuthRouter(ctx: AppContext): Router {
         email: string;
         clientId?: string;
         scope?: string;
-    }): string => {
+    }, tokenId = crypto.randomUUID()): string => {
         return jwt.sign(claims, ctx.config.jwtSecret, {
             algorithm: "HS256",
             issuer: JWT_ISSUER,
             audience: JWT_AUDIENCE,
-            jwtid: crypto.randomUUID(),
+            jwtid: tokenId,
             expiresIn: "24h",
         });
     };
@@ -489,43 +424,30 @@ export function createAuthRouter(ctx: AppContext): Router {
                 res.status(401).json({ error: "Invalid email or password" });
                 return;
             }
-            const existingCookieSessionId = typeof req.cookies?.[SESSION_COOKIE_NAME] === "string"
-                ? req.cookies[SESSION_COOKIE_NAME].trim()
-                : "";
-            const reuseExistingSession = existingCookieSessionId.length > 0 &&
-                existingCookieSessionId.length <= 128;
-            const sessionId = reuseExistingSession
-                ? existingCookieSessionId
-                : crypto.randomBytes(24).toString("hex");
+            const previousCookie = req.cookies?.[SESSION_COOKIE_NAME];
+            const sessionId = crypto.randomBytes(24).toString("hex");
+            const loginTokenId = crypto.randomUUID();
             const csrfToken = crypto.randomBytes(16).toString("hex");
             const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
             const ipAddress = req.ip || req.socket.remoteAddress || "127.0.0.1";
             const userAgent = String(req.headers["user-agent"] || "");
             const sessionData = JSON.stringify({
                 authMethod: "password",
+                loginTokenId,
                 issuedAt: new Date().toISOString(),
             });
-            await ctx.pool.query(`INSERT INTO sessions (
-           session_id,
-           user_id,
-           tenant_id,
-           role,
-           csrf_token,
-           ip_address,
-           user_agent,
-           data,
-           expires_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (session_id) DO UPDATE SET
-           user_id = EXCLUDED.user_id,
-           tenant_id = EXCLUDED.tenant_id,
-           role = EXCLUDED.role,
-           csrf_token = EXCLUDED.csrf_token,
-           ip_address = EXCLUDED.ip_address,
-           user_agent = EXCLUDED.user_agent,
-           data = EXCLUDED.data,
-           expires_at = EXCLUDED.expires_at,
-           revoked_at = NULL`, [
+            const token = signUserJwt({
+                sub: user.user_id, tenantId: user.tenant_id, role: user.role, email: user.email,
+            }, loginTokenId);
+            // Rotate only the session presented by this browser. Both changes commit together.
+            await ctx.pool.query(`WITH retired AS (
+                UPDATE sessions SET revoked_at = NOW()
+                 WHERE session_id = $10 AND revoked_at IS NULL
+            )
+            INSERT INTO sessions (
+                session_id, user_id, tenant_id, role, csrf_token,
+                ip_address, user_agent, data, expires_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [
                 sessionId,
                 user.user_id,
                 user.tenant_id,
@@ -535,28 +457,24 @@ export function createAuthRouter(ctx: AppContext): Router {
                 userAgent,
                 sessionData,
                 expiresAt,
+                typeof previousCookie === "string" ? previousCookie : null,
             ]);
-            res.cookie(SESSION_COOKIE_NAME, sessionId, {
-                httpOnly: true,
-                sameSite: "lax",
-                path: "/",
-                maxAge: SESSION_TTL_MS,
-            });
-            const token = signUserJwt({
-                sub: user.user_id,
-                tenantId: user.tenant_id,
-                role: user.role,
-                email: user.email,
-            });
             await writeAuditLog(ctx.pool, {
                 tenantId: user.tenant_id,
                 actorUserId: user.user_id,
                 actorRole: user.role,
                 eventType: "auth.login",
                 targetType: "session",
-                targetId: sessionId,
+                targetId: loginTokenId,
                 status: "ok",
-                details: { email: user.email },
+                details: { method: "password" },
+            }).catch(() => undefined);
+            res.cookie(SESSION_COOKIE_NAME, sessionId, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: req.secure,
+                path: "/",
+                maxAge: SESSION_TTL_MS,
             });
             res.json({
                 ok: true,
@@ -581,21 +499,25 @@ export function createAuthRouter(ctx: AppContext): Router {
     });
     router.post("/auth/logout", async (req: Request, res: Response) => {
         try {
-            const sessionId = req.auth?.sessionId ||
-                (typeof req.cookies?.[SESSION_COOKIE_NAME] === "string"
-                    ? req.cookies[SESSION_COOKIE_NAME].trim()
-                    : "");
-            if (sessionId) {
-                await ctx.pool.query("UPDATE sessions SET revoked_at = NOW() WHERE session_id = $1", [sessionId]);
-                await writeAuditLog(ctx.pool, {
-                    tenantId: req.auth?.tenantId ?? null,
-                    actorUserId: req.auth?.userId ?? null,
-                    actorRole: req.auth?.role ?? null,
-                    eventType: "auth.logout",
-                    targetType: "session",
-                    targetId: sessionId,
-                    status: "ok",
-                }).catch(() => undefined);
+            const auth = req.auth;
+            if (auth?.sessionId) {
+                const result = await ctx.pool.query<{ ref: string | null }>(`
+                    UPDATE sessions SET revoked_at = NOW()
+                    WHERE session_id = $1 AND user_id = $2 AND tenant_id = $3
+                      AND revoked_at IS NULL
+                    RETURNING data->>'loginTokenId' AS ref`,
+                    [auth.sessionId, auth.userId, auth.tenantId]);
+                if (result.rows.length) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: auth.tenantId,
+                        actorUserId: auth.userId,
+                        actorRole: auth.role,
+                        eventType: "auth.logout",
+                        targetType: "session",
+                        targetId: result.rows[0].ref,
+                        status: "ok",
+                    }).catch(() => undefined);
+                }
             }
             res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
             res.json({ ok: true });
@@ -608,7 +530,7 @@ export function createAuthRouter(ctx: AppContext): Router {
         }
     });
     router.get("/auth/me", (req: Request, res: Response) => {
-        if (!req.auth || req.auth.sessionRevoked) {
+        if (!req.auth) {
             res.json({ authenticated: false });
             return;
         }

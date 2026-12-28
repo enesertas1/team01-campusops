@@ -17,3 +17,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - API ve web yeniden derlendi. `bash tests/smoke.sh` yerel verileri yeniledi ve [16 kontrol geçti](../evidence/drafts/report-filter/smoke.txt).
 - [14 istek ve denetim kaydı](../evidence/drafts/report-filter/after.txt) aynı üyenin kendi kaydı üzerinden doğrulandı. [Regresyon çıktısı](../evidence/drafts/report-filter/regression.txt) ham kimlik bilgilerini içermez.
 
+### 2026-12-29 00:30–00:35 UTC+03 | Codex | Kimlik ve oturum
+
+- `63b2e65` sürümündeki [ilk ölçüm](../evidence/drafts/identity/before.txt) normal üye ve anonim not kontrollerini kapsadı.
+- Yerel API yeniden derlendi. [Başlangıç testleri](../evidence/drafts/identity/smoke.txt) 16/16, [regresyon testleri](../evidence/drafts/identity/regression.txt) 18/18 geçti.
+- İki tarayıcı oturumu HTTP istemcisiyle taklit edildi. Üyelik değişikliklerinde geçici tablolar kullanıldı. Son sıfırlama sonrası PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
+

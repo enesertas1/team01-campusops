@@ -86,7 +86,6 @@ export interface AuthContext {
     authType: "session" | "jwt";
     sessionId?: string;
     csrfToken?: string;
-    sessionRevoked?: boolean;
 }
 export interface AppContext {
     config: ApiConfig;

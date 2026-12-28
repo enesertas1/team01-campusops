@@ -15,6 +15,22 @@ the PDF with `python architecture/diagram.py` using Python 3 and ReportLab.
 | Browser session to API | Member login increases the active session count by one. Logout returns it to the previous count, and the API reports the client as signed out. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 | API to PostgreSQL | An anonymous note request leaves zero rows with the test marker. A signed-in member creates one row on an owned record with the expected author and tenant. Logout preserves it. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 
+## Identity and session lifetime
+
+The [API](../application/services/api/src/auth.ts) generates a fresh session
+and a separate login reference on password authentication. The cookie and
+the signed login token use the same active session row. The account must still be
+active and its tenant and role must match. Reauthentication replaces the
+presented browser session. Logout records revocation without closing the
+member's independent browser session.
+
+The [identity tests](../tests/identity.test.mjs) exercise the two credentials
+separately and compare PostgreSQL counts. The [temporary fixture](../tests/fixtures/identity-policy.cjs)
+checks account changes with the compiled API middleware in an isolated
+transaction. See [results](../evidence/drafts/identity/regression.txt).
+Resource-specific permissions and the independent OAuth grant lifecycle
+require separate verification.
+
 ## Report filtering
 
 The [report filter checks](../tests/report-filter.test.mjs) compare the API result with the member's

@@ -19,7 +19,7 @@ cd application
 docker compose up -d --build --wait
 cd ..
 bash tests/smoke.sh
-node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs
+node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs tests/identity.test.mjs
 # Save the required traces and database readbacks before this last step.
 bash tests/smoke.sh --reset-only
 ```
@@ -61,7 +61,12 @@ The original report filter logs used F01 as a working label only.
 
 | Case | Scope | Local result | Evidence |
 |---|---|---|---|
+| [Identity controls](notes/identity.md) | Password login, account checks, session renewal and logout | Verified on a local member account and temporary database fixtures. Case mapping pending. | [Before](evidence/drafts/identity/before.txt), [after](evidence/drafts/identity/regression.txt), [tests](tests/identity.test.mjs) |
 | [Unassigned draft](notes/report-filter.md) | Report filter expression policy | Filter change verified. Security impact unconfirmed. | [Before](evidence/drafts/report-filter/negative-before.txt), [after](evidence/drafts/report-filter/after.txt), [regression](tests/report-filter.test.mjs) |
+
+For a focused identity run use `node --test --test-concurrency=1 tests/session.test.mjs tests/identity.test.mjs`.
+Sign in again after upgrading the API. Password login tokens issued before
+the session binding change no longer resolve to an active login.
 
 Run `node --test tests/report-filter.test.mjs` against the current local stack for the
 focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists only to

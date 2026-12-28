@@ -17,13 +17,14 @@ export function localClient() {
   const host = compose('port', 'proxy', '8080');
   assert.match(host, /^127\.0\.0\.1:\d+$/);
   const origin = 'http://' + host;
-  return async function request(path, { cookie, csrf, body } = {}) {
+  return async function request(path, { cookie, csrf, token, body } = {}) {
     const url = new URL(path, origin);
     assert.equal(url.origin, origin);
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET',
       headers: {
         ...(cookie && { cookie }),
+        ...(token && { authorization: 'Bearer ' + token }),
         ...(csrf && { 'x-csrf-token': csrf }),
         ...(body && { 'content-type': 'application/json' })
       },
