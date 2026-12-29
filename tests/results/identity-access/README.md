@@ -6,6 +6,8 @@
 
 ## Before Fix · Düzeltme öncesi kanıtlar
 
+**Yeni ölçüm.** [Orijinal ZIP denemesi](before-fix/remeasure/README.md) ayrı bir Docker ortamında yapıldı. Aynı üyeye ait iki bağımsız oturumu ve üç ayrı sahip çıktısını kapsıyor. Aşağıdaki tarihsel kayıtlar bu çalıştırmadan önce toplanmıştı.
+
 [Arşiv alıntıları](before-fix/excerpts.txt) ilk sürümün çalıştırma kaydıyla başlar. Her blokta incelenen uygulama sürümü ile kanıt dosyasının Git'e eklendiği sürüm ayrı gösterilir. Uygulama sürümleri için [test günlüğü](../../../notes/manual-test-log.md) ve Git geçmişi birlikte kullanıldı. Git tek başına hangi konteynerin hangi anda çalıştığını kanıtlamaz.
 
 | Dönem | Normal işlem ve kontrol | Durum kanıtı | Ölçülmemiş sonuç |

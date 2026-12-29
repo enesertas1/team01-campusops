@@ -1,0 +1,28 @@
+[test] Using compose command: docker compose
+[test] Pack config: application/pack.student.json
+[test] Base URL: http://127.0.0.1:18081
+[test] Skipping reset.sh (--no-reset).
+[test] Executing functional smoke tests...
+CampusOps Functional Smoke Suite
+  Base URL : http://127.0.0.1:18081
+  Pack     : A (equipment)
+  Config   : application/pack.student.json
+
+PASS [01/16] GET /proxy/healthz returns 200 with matching packId (29ms)
+PASS [02/16] GET / returns 200 HTML containing <div id="root"> (10ms)
+PASS [03/16] GET /api/meta returns pack metadata without exposing localPassword (5ms)
+PASS [04/16] Unauthenticated GET /api/equipment/assets returns 401 (5ms)
+PASS [05/16] POST /auth/login as member.t1@equipment.campusops.local sets session cookie, token, and csrfToken (61ms)
+PASS [06/16] GET /auth/me with session cookie returns authenticated user matching email and tenantId (5ms)
+PASS [07/16] GET /api/equipment/session/private (cookie) and GET /api/equipment/token-private (Bearer JWT) return 200 (26ms)
+PASS [08/16] GET /api/equipment/assets and GET /api/equipment/assets/:id return seeded records and notes (19ms)
+PASS [09/16] POST /api/equipment/assets/:id/notes returns 201 and persists note (19ms)
+PASS [10/16] POST /api/equipment/assets/:id/transition updates record state cleanly (16ms)
+PASS [11/16] POST /api/equipment/assets/:id/reserve with { amount: 1 } decrements quota_remaining by 1 (133ms)
+PASS [12/16] POST /graphql returns records with no errors (14ms)
+PASS [13/16] POST /api/equipment/exports queues export job and completes within 15s (278ms)
+PASS [14/16] POST /api/equipment/internal/probe queues internal probe job and completes within 15s (292ms)
+PASS [15/16] POST /api/equipment/agent/summarize returns runId/summary and appears in GET /api/agent/runs (230ms)
+PASS [16/16] POST /auth/logout invalidates session so GET /auth/me returns authenticated: false (17ms)
+
+ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).

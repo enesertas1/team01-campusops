@@ -20,7 +20,7 @@ Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir ke
 İlk kategori için [rapor taslağı](../report/identity-access.pdf) ve
 [kanıt dizini](../tests/results/identity-access/README.md) hazır.
 [ZIP ve repo incelemesi](../tests/results/identity-access/pack-review.md) F01'in şablonda örnek olarak geçtiğini gösteriyor.
-Önceki sürümdeki etkiyi belgeleyen kayıtlar ve Pack A eşleştirmesi eksik.
+[Orijinal ZIP üzerinde yeniden ölçüm](../tests/results/identity-access/before-fix/remeasure/README.md) normal oturumlar ve kayıt sahibinin üç çıktısını kapsıyor. Eski sürümdeki yetkisiz erişim etkisi ve Pack A eşleştirmesi açık.
 Özel kayıt sahipliği ile iç notlara erişim kuralları ekip incelemesi bekliyor.
 Bu başlıklar ayrı bulgular olarak sayılmadı.
 

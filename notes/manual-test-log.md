@@ -57,3 +57,8 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Çevrimdışı denetim](../tests/verify-before-fix.mjs) üç düzeltmenin önceki sürümlerini ve altı günlük dosyasını Git ile karşılaştırdı. [Alıntılar](../tests/results/identity-access/before-fix/excerpts.txt) özgün satır numaralarını içerir.
 - 00.49 tarihli ilk [görevli](../tests/results/identity-access/before-fix/owner.png) ve [üye](../tests/results/identity-access/before-fix/member.png) görüntüleri arşive alındı. İlk Chrome günlüğü ile kaydedilmiş tarayıcı günlüğü eşleşti. Uygulama sürümleri yeniden çalıştırılmadı.
 
+### 2026-12-29 13:24–13:27 UTC+03 | Codex | Orijinal ZIP ölçümü
+
+- [Ölçüm](../tests/results/identity-access/before-fix/remeasure/README.md) ayrı Team 01 projesinde yapıldı. 16/16 temel kontrol, aynı üyenin iki Chrome oturumu ve görevlinin kendi kaydı için üç dosya doğrulandı.
+- Sıfırlama sonrası 12 PostgreSQL ölçümü başlangıçla eşleşti. Geçici proje kapatıldı. Mevcut 8080 projesinin on servisi çalışmaya devam ediyordu.
+

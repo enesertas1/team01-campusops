@@ -1,0 +1,4 @@
+PostgreSQL owner export 1 {"visibility":"tenant","completed":true,"ownRecordMatches":1}
+PostgreSQL owner export 2 {"visibility":"private","completed":true,"ownRecordMatches":1}
+PostgreSQL owner export 3 {"visibility":"tenant","completed":true,"ownRecordMatches":1}
+PASS | operator-owned record | three fresh owner exports | signed out

@@ -30,7 +30,7 @@ ZIP'teki 103 dosya, original-pack ve main (afc9118) sürümlerindeki karşılık
 
 > [EVIDENCE NEEDED] İlk kategori için üç vaka bekleniyor. Pack A numaraları ile bu çalışmaların birebir eşleşmesi ve önceki sürümlerdeki olumsuz işlemlerin gerçek etkisi henüz belgelenmedi. İç notlar ve çıkış ekranı mevcut kontrolleri destekliyor.
 
-Uygulama sürümü f729c72. İlk ölçümler dc06366, sayfa 6'daki genişletilmiş testler 999e8ec sürümüne ait. Sayfa 7, her değişiklikten önceki kanıtları özetliyor. [ai-provenance/decisions.md](../ai-provenance/decisions.md)
+Uygulama sürümü f729c72. İlk ölçüm dc06366, genişletilmiş testler 999e8ec. Sayfa 7 arşiv kayıtlarını, sayfa 8 orijinal ZIP ile yapılan yeni ölçümü gösteriyor. [ai-provenance/decisions.md](../ai-provenance/decisions.md)
 
 # Oturumun geçerliliği
 
@@ -63,7 +63,7 @@ Geçici PostgreSQL tablolarında geçerli üyelik kabul edildi. Hesabın kapatı
 
 application/services/api/src/auth.ts içinde 63b2e65 sürümündeki giriş ve çıkış yolları 455 ve 582. satırlarda başlıyordu. f729c72 sürümünde sunucu hem çerez hem de giriş JWT'si için etkin oturumu doğruluyor (179-267). Yeniden giriş önceki satırı iptal edip yeni satır açıyor (351-390). Çıkış ilgili satırı iptal ediyor (422-430). [tests/identity.test.mjs](../tests/identity.test.mjs)
 
-> [EVIDENCE NEEDED] İlk ölçümde iki istemcide yeniden giriş ve değişen üyelik koşulları kayda alınmadı. Bağımsız OAuth izinleri bu testin dışında.
+> [EVIDENCE NEEDED] Sayfa 8'de orijinal ZIP üzerinde iki bağımsız oturum ölçüldü. Yeniden giriş ve değişen üyelik koşulları eski sürümde ölçülmedi. OAuth izinleri bu testin dışında.
 
 # Kayıt bazlı yetkilendirme
 
@@ -182,7 +182,7 @@ Başlangıç kontrolleri 16/16, regresyon paketi 20/20 geçti. Son sıfırlamada
 
 > [EVIDENCE NEEDED] Karşılaştırma güncel uygulamada yalnızca kayıt görünürlüğünü değiştirdi. İlk sürümde bu işlemlerin yetkisiz erişime neden olup olmadığı bu ölçümden anlaşılamaz.
 
-# Before Fix · Düzeltme öncesi
+# Before Fix · Arşiv kayıtları
 
 Her kontrol için ilgili değişiklikten hemen önceki sürümü esas aldık. İlk ekip günlüğünde 16 işlev testi geçti. Bu çalıştırmada sıfırlama atlandığı için sonraki veritabanı sayımlarını ilk çalıştırmaya mal etmedik.
 
@@ -209,3 +209,37 @@ Liste ve ayrıntı açıldı. Üye kendi kaydına bir not ekledi. Ayrı anonim d
 [tests/results/identity-access/before-fix/owner.png](../tests/results/identity-access/before-fix/owner.png) · [tests/results/identity-access/before-fix/member.png](../tests/results/identity-access/before-fix/member.png)
 
 > [EVIDENCE NEEDED] Önceki oturumun yeniden girişten sonraki durumu, düzeltme öncesi iki kullanıcıya ait özel kayıt çıktıları, iç not erişimi ve çıkış sonrası geri dönüş için tarihsel durum kaydı yok. Bu kayıtlardan yetkisiz erişim gerçekleştiği sonucu çıkarılamaz.
+
+# Before Fix · Orijinal ZIP ölçümü
+
+29 Aralık 2026, 13.24-13.27 (UTC+03). Orijinal Pack A arşivini ayrı bir dizine açtık. 103 dosya original-pack (d72c8fc) ile eşleşti. Testleri campusops-team01-before projesinde, 127.0.0.1:18081 üzerinde ayrı bir veritabanıyla çalıştırdık.
+
+[tests/results/identity-access/before-fix/remeasure/archive.txt](../tests/results/identity-access/before-fix/remeasure/archive.txt)
+
+## Başlangıç işlevleri ve kalıcı durum
+
+Önce paketin sıfırlama betiği çalıştı. Ardından 16 kontrolün tamamı geçti. İlk iki sütundaki sayılar bu kontrollerin hemen öncesinde ve sonrasında PostgreSQL'den okundu. Son sütun bütün denemeler bitince yapılan sıfırlamaya ait.
+
+| PostgreSQL | Önce | Sonra | Son sıfırlama |
+|---|---|---|---|
+| Etkin / iptal edilmiş oturum | 0 / 0 | 0 / 1 | 0 / 0 |
+| Ekipman / not | 12 / 14 | 12 / 15 | 12 / 14 |
+| Kota hareketi / durum geçişi | 12 / 10 | 13 / 11 | 12 / 10 |
+| Tamamlanmış iş / dosya | 0 / 3 | 2 / 4 | 0 / 3 |
+| Denetim olayı / asistan çalıştırması | 1 / 0 | 13 / 1 | 1 / 0 |
+
+[tests/results/identity-access/before-fix/remeasure/smoke.txt](../tests/results/identity-access/before-fix/remeasure/smoke.txt) · [tests/results/identity-access/before-fix/remeasure/postgres.json](../tests/results/identity-access/before-fix/remeasure/postgres.json)
+
+## Aynı üye, iki Chrome oturumu
+
+Yeni bir sıfırlamanın ardından üye iki bağımsız oturumda kendi A-ASSET-101 kaydını açtı. A'da normal bir not ekleyip çıkış yaptı. B'de sayfayı yenilediğinde not görünüyordu. Etkin oturum sayısı sırasıyla 0, 1, 2, 1 ve 0 oldu. Son durumda iki kapalı oturum ve doğru üyeye ait tek deneme notu vardı.
+
+[tests/results/identity-access/before-fix/remeasure/browser.txt](../tests/results/identity-access/before-fix/remeasure/browser.txt) · [tests/results/identity-access/before-fix/remeasure/browser.png](../tests/results/identity-access/before-fix/remeasure/browser.png)
+
+## Kayıt sahibinin dışa aktarma sonuçları
+
+Görevli, oluşturduğu kaydı paylaşılan, özel ve tekrar paylaşılan duruma getirdi. Üç tamamlanmış işin her birinde kaydın kimliği ve başlığı sahibin JSON çıktısında tam bir kez eşleşti. Sayfa 6'daki güncel sahip sonuçları da 1, 1 ve 1.
+
+[tests/results/identity-access/before-fix/remeasure/owner.txt](../tests/results/identity-access/before-fix/remeasure/owner.txt) · [tests/results/identity-access/impact/regression.txt](../tests/results/identity-access/impact/regression.txt) (58-65)
+
+> [EVIDENCE NEEDED] Bu ölçüm normal kullanıcı ve sahip işlemlerini doğrular. Eski sürümde başka bir kullanıcının özel kayda veya iç nota eriştiğini ya da iptal edilmiş bir oturumun çalıştığını kanıtlamaz.
