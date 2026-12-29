@@ -8,7 +8,7 @@ That work is now F15.
 | Case | Domain | Surface | Status |
 |---|---|---|---|
 | F01 | Identity, access, session | Record detail | Verified |
-| F02 | Identity, access, session | Record export | Fixed in code, evidence pending |
+| F02 | Identity, access, session | Record export | Verified |
 | F03 | Identity, access, session | Session and logout | Fixed in code, evidence pending |
 | F04 | API and query layer | OAuth login | Open |
 | F05 | API and query layer | JWT verification | Fixed in code, evidence pending |

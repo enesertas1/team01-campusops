@@ -1,0 +1,10 @@
+HTTP/1.1 404 Not Found
+content-type: application/json; charset=utf-8
+content-length: 28
+etag: W/"1c-Mo+r+Dn7h4OCCKXS7p/d/YerLW0"
+date: Tue, 29 Dec 2026 23:34:37 GMT
+x-proxy-cache: BYPASS
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Record not found"}

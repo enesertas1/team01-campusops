@@ -1,0 +1,13 @@
+▶ Background export respects the tenant boundary
+  ✔ negative: a member cannot export another tenant private record (207.5591ms)
+  ✔ positive: a member can export their own tenant records (524.4455ms)
+✔ Background export respects the tenant boundary (1188.9916ms)
+ℹ own export in PostgreSQL {"ownTenant":9,"otherTenant":0,"hasOwnRecord":true}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1258.0058
