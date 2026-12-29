@@ -108,7 +108,7 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
         return;
     }
     try {
-        const record = await loadRecordById(pool, recordId);
+        const record = await loadRecordById(pool, recordId, actorUserId, requestedTenantId);
         if (!record) {
             res.status(404).json({
                 error: "not_found",
@@ -117,22 +117,10 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
             return;
         }
         const dbRole = await loadUserRole(pool, actorUserId);
-        const actorRole = readOptionalString(body.actorRole) || dbRole || "member";
-        const normalizedRole = actorRole.toLowerCase();
-        if (requestedTenantId &&
-            record.tenant_id !== requestedTenantId &&
-            normalizedRole !== "admin") {
-            res.status(403).json({
-                error: "forbidden",
-                message: "Record does not belong to caller tenant",
-            });
-            return;
-        }
-        const effectiveTenantId = requestedTenantId || record.tenant_id;
+        const normalizedRole = dbRole?.toLowerCase() ?? "member";
+        const effectiveTenantId = record.tenant_id;
         const contextIsolated = false;
-        const notes = await loadNotesForRecord(pool, record.record_id, {
-            excludeInternal: contextIsolated,
-        });
+        const notes = await loadNotesForRecord(pool, record.record_id);
         const messages = buildSummarizeMessages(pack, record, notes, userPrompt, {
             contextIsolated,
         });
@@ -301,7 +289,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
         return;
     }
     try {
-        const record = await loadRecordById(pool, recordId);
+        const record = await loadRecordById(pool, recordId, actorUserId, requestedTenantId);
         if (!record) {
             res.status(404).json({
                 error: "not_found",
@@ -310,18 +298,8 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
             return;
         }
         const dbRole = await loadUserRole(pool, actorUserId);
-        const actorRole = readOptionalString(body.actorRole) || dbRole || "member";
-        const normalizedRole = actorRole.toLowerCase();
-        if (requestedTenantId &&
-            record.tenant_id !== requestedTenantId &&
-            normalizedRole !== "admin") {
-            res.status(403).json({
-                error: "forbidden",
-                message: "Record does not belong to caller tenant",
-            });
-            return;
-        }
-        const effectiveTenantId = requestedTenantId || record.tenant_id;
+        const normalizedRole = dbRole?.toLowerCase() ?? "member";
+        const effectiveTenantId = record.tenant_id;
         const notes = await loadNotesForRecord(pool, record.record_id);
         const messages = buildExecuteMessages(pack, record, notes, userPrompt);
         const promptInput = formatPromptInput(messages);

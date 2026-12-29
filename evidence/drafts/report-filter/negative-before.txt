@@ -1,0 +1,63 @@
+[
+  {
+    "label": "different-state",
+    "contract": "starter",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "draft"
+    },
+    "status": 200,
+    "returnedIds": [],
+    "audit": {
+      "id": 19,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "expression-enabled",
+      "evaluated": false,
+      "count": 0,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": "@campusops/equipment-filter-engine"
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "legacy-comparison",
+    "contract": "starter",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "expression": "state == draft"
+    },
+    "status": 200,
+    "returnedIds": [],
+    "audit": {
+      "id": 20,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "expression-enabled",
+      "evaluated": true,
+      "count": 0,
+      "reason": null,
+      "hasParsedClause": true,
+      "component": "@campusops/equipment-filter-engine"
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  }
+]

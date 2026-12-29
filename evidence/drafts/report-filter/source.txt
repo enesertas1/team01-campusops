@@ -1,0 +1,28 @@
+F01 | Selected source lines and Git blob IDs
+Before: f83432539f9a9ed14577edcbbdc57f1ce1d6b851
+application/services/api/src/routes/operations.ts  113deb361df2d438903495315390f6e0db66fd3b
+198  function evaluateTrainingFilterExpression(records: ReturnType<typeof serializeRecord>[], expression: string): {
+832  const expression = (getBodyString(body, "expression", "filterExpression", "expr") ?? "").trim();
+837  const rawFilterComponent = getPrimaryFilterComponent(pack.sbomFixture);
+885  const evalOutcome = evaluateTrainingFilterExpression(records, expression);
+890  const filterMode = "expression-enabled";
+
+After: files in this F01 revision
+application/services/api/src/routes/operations.ts  38aeb7c9400e54b9b51849b6d615be9438394588
+764  const filter = parseReportFilter(req.body);
+765  const filterMode = "structured-only";
+776  eventType: "report.filter.reject",
+813  const records = result.rows.map(serializeRecord);
+817  eventType: "report.filter.execute",
+834  filterComponent: null,
+application/services/api/src/reportFilter.ts  8612ca5667b8bf782e831c23648875afff3f6916
+2  const columns = new Map<string, string>([
+10  const lengths = new Map<string, number>([
+23  export function parseReportFilter(input: unknown): Filter | { reason: string } {
+36  return { reason: "invalid_limit" };
+39  return { reason: "invalid_limit" };
+44  if (!max) return { reason: "unsupported_parameter" };
+53  return { reason: "conflicting_aliases" };
+59  return { reason: "unsupported_field" };
+application/services/web/src/pages/OperationsPage.tsx  c563ebfa60e92676c4a3761dfdd3c226dc417c93
+808  <input id="report-filter-search" type="text" className="form-input" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} maxLength={256} placeholder="Search by keyword"/>

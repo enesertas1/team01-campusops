@@ -1,0 +1,5 @@
+[reset] OK: agent-service (http://agent-service:3008/healthz)
+[reset] OK: proxy (http://proxy:8080/proxy/healthz)
+[reset] CampusOps environment reset complete.
+sessions|domain_records|audit_logs|record_notes|artifacts|async_jobs
+0|12|1|14|3|0

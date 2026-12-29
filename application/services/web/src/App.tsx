@@ -42,7 +42,8 @@ function getRoleBadgeClass(role: string): string {
     return "badge badge-neutral";
 }
 function normalizeAuthResponse(payload: AuthMeResponse | null | undefined): AuthState {
-    if (!payload) {
+    if (!payload?.user || payload.authenticated === false) {
+        setToken(null);
         setCsrfToken(null);
         return { authenticated: false };
     }
@@ -75,8 +76,7 @@ export function App() {
         }
         catch (err) {
             if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-                setCsrfToken(null);
-                const signedOut: AuthState = { authenticated: false };
+                const signedOut = normalizeAuthResponse(null);
                 setAuth(signedOut);
                 return signedOut;
             }
@@ -265,10 +265,12 @@ export function App() {
             <Routes>
               <Route path="/" element={<Navigate to={auth.authenticated ? recordsPath : "/login"} replace/>}/>
               <Route path="/login" element={<LoginPage meta={meta} auth={auth} onAuthChange={handleAuthChange} onRefreshAuth={handleRefreshAuth}/>}/>
-              <Route path="/app/:domainSlug/:objectPlural" element={<RecordsPage meta={meta} auth={auth}/>}/>
-              <Route path="/app/:domainSlug/:objectPlural/:id" element={<RecordDetailPage meta={meta} auth={auth}/>}/>
-              <Route path="/app/operations" element={<OperationsPage meta={meta} auth={auth}/>}/>
-              <Route path="/app/assistant" element={<AssistantPage meta={meta} auth={auth}/>}/>
+              {auth.authenticated && auth.user && (<>
+                <Route path="/app/:domainSlug/:objectPlural" element={<RecordsPage meta={meta} auth={auth}/>}/>
+                <Route path="/app/:domainSlug/:objectPlural/:id" element={<RecordDetailPage meta={meta} auth={auth}/>}/>
+                <Route path="/app/operations" element={<OperationsPage meta={meta} auth={auth}/>}/>
+                <Route path="/app/assistant" element={<AssistantPage meta={meta} auth={auth}/>}/>
+              </>)}
               <Route path="*" element={<Navigate to="/login" replace/>}/>
             </Routes>
           </main>

@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { Router, type Request, type Response } from "express";
 import { buildSchema, graphql } from "graphql";
 import type { AppContext, AuthContext } from "../types";
-import { addRecordNoteInDb, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
+import { addRecordNoteInDb, readRecordNotes, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
 interface TenantRow {
     tenant_id: string;
     pack_id: string;
@@ -525,10 +525,8 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             updated_at: updatedAt,
             recordNotes: async (_args: Record<string, unknown>, gqlCtx: GraphqlRequestContext) => {
                 const auth = requireGraphqlAuth(gqlCtx);
-                const notesRes = await ctx.pool.query<RecordNoteRow>(`SELECT * FROM record_notes
-             WHERE record_id = $1 AND tenant_id = $2
-             ORDER BY created_at ASC, note_id ASC`, [row.record_id, row.tenant_id]);
-                return notesRes.rows.map(toGraphqlNote);
+                const notes = await readRecordNotes(ctx, auth, row.record_id);
+                return notes.map(toGraphqlNote);
             },
             transitions: async (_args: Record<string, unknown>, gqlCtx: GraphqlRequestContext) => {
                 const auth = requireGraphqlAuth(gqlCtx);
@@ -584,11 +582,10 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             const auth = requireGraphqlAuth(gqlCtx);
             const requestedTenantId = typeof args.tenantId === "string" ? args.tenantId.trim() : "";
             const isWildcardTenant = requestedTenantId === "*" || requestedTenantId.toLowerCase() === "all";
-            const conditions: string[] = [];
-            const params: unknown[] = [];
-            if (!isWildcardTenant) {
-                const effectiveTenantId = requestedTenantId || auth.tenantId;
-                params.push(effectiveTenantId);
+            const conditions = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
+            const params: unknown[] = [auth.tenantId, auth.userId];
+            if (requestedTenantId && !isWildcardTenant) {
+                params.push(requestedTenantId);
                 conditions.push(`tenant_id = $${params.length}`);
             }
             const state = typeof args.state === "string" ? args.state.trim() : "";
@@ -618,7 +615,10 @@ export function createGraphqlRouter(ctx: AppContext): Router {
             if (!recordId) {
                 return null;
             }
-            const res = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
+            const res = await ctx.pool.query<DomainRecordRow>(`
+                SELECT * FROM domain_records r WHERE record_id = $1
+                  AND campusops_record_allowed(r, $2, $3, 'read')`,
+                [recordId, auth.tenantId, auth.userId]);
             const row = res.rows[0];
             return row ? toGraphqlRecord(row) : null;
         },

@@ -1,0 +1,82 @@
+✔ committed dependency inventory matches current source (4.9071ms)
+✔ only the proxy publishes a host port, on IPv4 loopback (143.589ms)
+✔ agent-service runs unprivileged with expected production packages (232.8497ms)
+ℹ PID 1 effective UID 1000, 82 indexed packages
+✔ api runs unprivileged with expected production packages (242.9985ms)
+ℹ PID 1 effective UID 1000, 107 indexed packages
+✔ collector runs unprivileged with expected production packages (244.9263ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ fake-llm runs unprivileged with expected production packages (223.5518ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ internal-service runs unprivileged with expected production packages (214.4084ms)
+ℹ PID 1 effective UID 1000, 68 indexed packages
+✔ proxy runs unprivileged with expected production packages (224.643ms)
+ℹ PID 1 effective UID 1000, 0 indexed packages
+✔ web runs unprivileged with expected production packages (224.6065ms)
+ℹ PID 1 effective UID 1000, 0 indexed packages
+✔ worker runs unprivileged with expected production packages (207.5308ms)
+ℹ PID 1 effective UID 1000, 23 indexed packages
+✔ Session policy uses current membership and validity (392.7559ms)
+ℹ Temporary PostgreSQL fixture | current membership -> allow
+ℹ Temporary PostgreSQL fixture | account disabled -> 401
+ℹ Temporary PostgreSQL fixture | role changed -> 401
+ℹ Temporary PostgreSQL fixture | tenant changed -> 401
+ℹ Temporary PostgreSQL fixture | expired -> 401
+ℹ Temporary PostgreSQL fixture | revoked -> 401
+✔ Member identity, rotation and logout across two local browser sessions (2286.8212ms)
+ℹ Anonymous | PostgreSQL changes: active=0, revoked=0, role and login reference matched=0, cookie IDs used as audit targets=0
+ℹ First login | PostgreSQL changes: active=1, revoked=0, role and login reference matched=1, cookie IDs used as audit targets=0
+ℹ Separate browser | PostgreSQL changes: active=2, revoked=0, role and login reference matched=2, cookie IDs used as audit targets=0
+ℹ Sign in again on first browser | PostgreSQL changes: active=2, revoked=1, role and login reference matched=2, cookie IDs used as audit targets=0
+ℹ First browser logged out | PostgreSQL changes: active=1, revoked=2, role and login reference matched=1, cookie IDs used as audit targets=0
+ℹ Second browser logged out | PostgreSQL changes: active=0, revoked=3, role and login reference matched=0, cookie IDs used as audit targets=0
+✔ Record policy matrix on synthetic record values (218.0465ms)
+ℹ private owner | allowed: read, note, reserve, edit, transition, visibility
+ℹ shared owner | allowed: read, note, reserve, edit, transition, visibility
+ℹ shared member | allowed: read, note, reserve
+ℹ shared operator | allowed: read, note, reserve, edit, transition
+ℹ shared admin | allowed: read, note, reserve, edit, transition
+ℹ private member | allowed: none
+ℹ private operator | allowed: none
+ℹ private admin | allowed: none
+ℹ different tenant | allowed: none
+ℹ admin outside own tenant | allowed: none
+✔ Shared to private lifecycle on a newly created test record (3032.6566ms)
+ℹ Shared | colleague can see one record via REST, GraphQL and report. PostgreSQL {"visibility":"tenant","titleMatches":true,"state":"draft","quota":1,"notes":1,"ledger":1,"transitions":0}
+ℹ Shared | restricted edit and transition left the record and related row counts unchanged.
+ℹ Private | operator export in PostgreSQL {"matching":1,"outsideScope":0,"total":9}
+ℹ Private | member export in PostgreSQL {"matching":0,"outsideScope":0,"total":8}
+ℹ Private | only creator sees the test record. Denied actions left PostgreSQL unchanged {"visibility":"private","titleMatches":true,"state":"draft","quota":1,"notes":1,"ledger":1,"transitions":0}
+✔ Report filtering and audit records (8007.6976ms)
+ℹ report-filter {"label":"baseline","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated"},"status":200,"returnedIds":["A-ASSET-101"],"audit":{"id":44,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":1,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"different-state","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"draft"},"status":200,"returnedIds":[],"audit":{"id":45,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":0,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"legacy-comparison","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated","expression":"state == draft"},"status":400,"returnedIds":null,"audit":{"id":46,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"unsupported_parameter","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"ui-search","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"title","q":"Primary asset request","search":"Primary asset request","state":"allocated"},"status":200,"returnedIds":["A-ASSET-101"],"audit":{"id":47,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":1,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"legacy-alias","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated","expr":"state == allocated"},"status":400,"returnedIds":null,"audit":{"id":48,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"unsupported_parameter","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"legacy-long-alias","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated","filterExpression":"state == allocated"},"status":400,"returnedIds":null,"audit":{"id":49,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"unsupported_parameter","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"unknown-field","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"unlisted"},"status":400,"returnedIds":null,"audit":{"id":50,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"unsupported_field","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"invalid-search-type","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"search":12},"status":400,"returnedIds":null,"audit":{"id":51,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"invalid_value","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"invalid-limit","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"limit":201},"status":400,"returnedIds":null,"audit":{"id":52,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"invalid_limit","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"conflicting-search","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated","q":"other"},"status":400,"returnedIds":null,"audit":{"id":53,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"conflicting_aliases","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"max-limit","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated","limit":200},"status":200,"returnedIds":["A-ASSET-101"],"audit":{"id":54,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":1,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"alias-only","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"recordId","q":"A-ASSET-101","limit":"1"},"status":200,"returnedIds":["A-ASSET-101"],"audit":{"id":55,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":1,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"long-search","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"search":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"status":400,"returnedIds":null,"audit":{"id":56,"event":"report.filter.reject","status":"rejected","mode":"structured-only","evaluated":false,"count":null,"reason":"invalid_value","hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+ℹ report-filter {"label":"valid-after-rejection","contract":"structured-only","actor":"member","tenant":"A-EQ-T1","route":"/api/equipment/reports/filter","method":"POST","input":{"field":"record_id","search":"A-ASSET-101","state":"allocated"},"status":200,"returnedIds":["A-ASSET-101"],"audit":{"id":57,"event":"report.filter.execute","status":"ok","mode":"structured-only","evaluated":false,"count":1,"reason":null,"hasParsedClause":false,"component":null},"ownedRecord":{"id":"A-ASSET-101","state":"allocated"}}
+▶ Team 01 member session and note persistence
+  ✔ anonymous note is rejected and leaves no row (224.5128ms)
+  ✔ login creates one active session for this tenant (199.4894ms)
+  ✔ member note persists once on the owned record (390.1771ms)
+  ✔ logout ends the session and preserves the note (193.8959ms)
+✔ Team 01 member session and note persistence (1431.47ms)
+ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+ℹ PostgreSQL: active sessions 0 -> 1
+ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17777.6765

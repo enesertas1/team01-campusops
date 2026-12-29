@@ -1,0 +1,9 @@
+Browser 159.0.8154.113 | Pack A | A-ASSET-110 | http://127.0.0.1:8080
+PASS owner open | transition form visible | reservation and note enabled | internal checkbox and note visible | PostgreSQL internal rows 1
+PASS owner reload | transition form visible | reservation and note enabled | internal checkbox and note visible | PostgreSQL internal rows 1
+PASS owner | sign out, Back and detail link show login with no record form
+PASS owner | PostgreSQL active sessions 0 -> 1 -> 0
+PASS member open | transition form absent | reservation and note enabled | internal checkbox and note absent | PostgreSQL internal rows 1
+PASS member reload | transition form absent | reservation and note enabled | internal checkbox and note absent | PostgreSQL internal rows 1
+PASS member | sign out, Back and detail link show login with no record form
+PASS member | PostgreSQL active sessions 0 -> 1 -> 0

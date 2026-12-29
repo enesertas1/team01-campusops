@@ -1,0 +1,430 @@
+[
+  {
+    "label": "baseline",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated"
+    },
+    "status": 200,
+    "returnedIds": [
+      "A-ASSET-101"
+    ],
+    "audit": {
+      "id": 15,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 1,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "different-state",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "draft"
+    },
+    "status": 200,
+    "returnedIds": [],
+    "audit": {
+      "id": 16,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 0,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "legacy-comparison",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "expression": "state == draft"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 17,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "unsupported_parameter",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "ui-search",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "title",
+      "q": "Primary asset request",
+      "search": "Primary asset request",
+      "state": "allocated"
+    },
+    "status": 200,
+    "returnedIds": [
+      "A-ASSET-101"
+    ],
+    "audit": {
+      "id": 18,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 1,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "legacy-alias",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "expr": "state == allocated"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 19,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "unsupported_parameter",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "legacy-long-alias",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "filterExpression": "state == allocated"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 20,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "unsupported_parameter",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "unknown-field",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "unlisted"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 21,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "unsupported_field",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "invalid-search-type",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "search": 12
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 22,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "invalid_value",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "invalid-limit",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "limit": 201
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 23,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "invalid_limit",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "conflicting-search",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "q": "other"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 24,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "conflicting_aliases",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "max-limit",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated",
+      "limit": 200
+    },
+    "status": 200,
+    "returnedIds": [
+      "A-ASSET-101"
+    ],
+    "audit": {
+      "id": 25,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 1,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "alias-only",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "recordId",
+      "q": "A-ASSET-101",
+      "limit": "1"
+    },
+    "status": 200,
+    "returnedIds": [
+      "A-ASSET-101"
+    ],
+    "audit": {
+      "id": 26,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 1,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "long-search",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "search": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "status": 400,
+    "returnedIds": null,
+    "audit": {
+      "id": 27,
+      "event": "report.filter.reject",
+      "status": "rejected",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": null,
+      "reason": "invalid_value",
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  },
+  {
+    "label": "valid-after-rejection",
+    "contract": "structured-only",
+    "actor": "member",
+    "tenant": "A-EQ-T1",
+    "route": "/api/equipment/reports/filter",
+    "method": "POST",
+    "input": {
+      "field": "record_id",
+      "search": "A-ASSET-101",
+      "state": "allocated"
+    },
+    "status": 200,
+    "returnedIds": [
+      "A-ASSET-101"
+    ],
+    "audit": {
+      "id": 28,
+      "event": "report.filter.execute",
+      "status": "ok",
+      "mode": "structured-only",
+      "evaluated": false,
+      "count": 1,
+      "reason": null,
+      "hasParsedClause": false,
+      "component": null
+    },
+    "ownedRecord": {
+      "id": "A-ASSET-101",
+      "state": "allocated"
+    }
+  }
+]

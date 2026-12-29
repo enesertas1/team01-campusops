@@ -207,3 +207,40 @@ CREATE TABLE IF NOT EXISTS artifacts (
 
 CREATE INDEX IF NOT EXISTS idx_artifacts_tenant_record ON artifacts(tenant_id, record_id);
 CREATE INDEX IF NOT EXISTS idx_artifacts_file_name ON artifacts(file_name);
+
+-- Use the authenticated principal, or the persisted job creator, for every check.
+-- Shared records support collaboration. Only an owner may change visibility.
+CREATE OR REPLACE FUNCTION campusops_record_allowed(
+  item domain_records, actor_tenant TEXT, actor_id TEXT, action_name TEXT
+) RETURNS BOOLEAN LANGUAGE SQL STABLE STRICT AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.user_id = actor_id AND u.is_active
+      AND u.tenant_id = actor_tenant AND u.tenant_id = (item).tenant_id
+      AND ((item).owner_user_id = actor_id OR (item).visibility = 'tenant')
+      AND CASE action_name
+        WHEN 'read' THEN TRUE
+        WHEN 'note' THEN TRUE
+        WHEN 'internal_note' THEN u.role IN ('operator', 'admin')
+        WHEN 'reserve' THEN TRUE
+        WHEN 'edit' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')
+        WHEN 'transition' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')
+        WHEN 'visibility' THEN (item).owner_user_id = actor_id
+        ELSE FALSE
+      END
+  )
+$$;
+
+-- A snapshot without a parent row (e.g. a bulk export) is personal to its creator.
+CREATE OR REPLACE FUNCTION campusops_artifact_allowed(
+  item artifacts, actor_tenant TEXT, actor_id TEXT
+) RETURNS BOOLEAN LANGUAGE SQL STABLE STRICT AS $$
+  SELECT (item).tenant_id = actor_tenant AND CASE
+    WHEN (item).record_id IS NULL THEN (item).owner_user_id = actor_id
+    ELSE EXISTS (
+      SELECT 1 FROM domain_records r
+      WHERE r.record_id = (item).record_id
+        AND campusops_record_allowed(r, actor_tenant, actor_id, 'read')
+    )
+  END
+$$;

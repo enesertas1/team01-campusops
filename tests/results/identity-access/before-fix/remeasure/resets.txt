@@ -1,0 +1,9 @@
+reset
+[reset] Detected Docker network: campusops-team01-before_campusops_net
+[reset] CampusOps environment reset complete.
+preui
+[reset] Detected Docker network: campusops-team01-before_campusops_net
+[reset] CampusOps environment reset complete.
+clean
+[reset] Detected Docker network: campusops-team01-before_campusops_net
+[reset] CampusOps environment reset complete.

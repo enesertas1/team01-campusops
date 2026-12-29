@@ -1,0 +1,9 @@
+Team01 | Pack A | http://127.0.0.1:18081 | Chrome 159.0.8154.113 | member owner of A-ASSET-101
+Initial {"active":0,"closed":0,"notes":0}
+A signed in {"active":1,"closed":0,"notes":0}
+A and B signed in {"active":2,"closed":0,"notes":0}
+A posted a normal note {"active":2,"closed":0,"notes":1}
+A signed out {"active":1,"closed":1,"notes":1}
+B reloaded owned record and saw note {"active":1,"closed":1,"notes":1}
+B signed out {"active":0,"closed":2,"notes":1}
+PASS | normal two-context session and note persistence

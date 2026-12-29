@@ -359,45 +359,35 @@ export function serializeArtifact(row: ArtifactRow) {
         createdAt,
     };
 }
+export async function readRecordNotes(ctx: AppContext, auth: AuthContext, recordId: string) {
+    const result = await ctx.pool.query<RecordNoteRow>(`
+        SELECT n.* FROM record_notes n
+        JOIN domain_records r ON r.record_id = n.record_id AND r.tenant_id = n.tenant_id
+        WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3,
+            CASE WHEN n.is_internal THEN 'internal_note' ELSE 'read' END)
+        ORDER BY n.created_at, n.note_id`, [recordId, auth.tenantId, auth.userId]);
+    return result.rows;
+}
 export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, input: AddRecordNoteInput): Promise<AddRecordNoteResult> {
     const bodyText = input.body.trim();
     if (!bodyText) {
         return { ok: false, status: 400, error: "Note body is required" };
     }
-    const recordRes = auth.role === "admin"
-        ? await ctx.pool.query<{
-            record_id: string;
-            tenant_id: string;
-        }>("SELECT record_id, tenant_id FROM domain_records WHERE record_id = $1 LIMIT 1", [input.recordId])
-        : await ctx.pool.query<{
-            record_id: string;
-            tenant_id: string;
-        }>("SELECT record_id, tenant_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [input.recordId, auth.tenantId]);
-    const record = recordRes.rows[0];
-    if (!record) {
-        return { ok: false, status: 404, error: "Record not found" };
-    }
     const contentFormat = input.contentFormat?.trim() || "text/plain";
     const isInternal = Boolean(input.isInternal);
-    const noteRes = await ctx.pool.query<RecordNoteRow>(`INSERT INTO record_notes (
-       record_id,
-       tenant_id,
-       author_user_id,
-       body,
-       content_format,
-       is_internal
-     ) VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING *`, [
-        record.record_id,
-        record.tenant_id,
-        auth.userId,
-        bodyText,
-        contentFormat,
-        isInternal,
-    ]);
+    const noteRes = await ctx.pool.query<RecordNoteRow>(`
+        INSERT INTO record_notes (record_id, tenant_id, author_user_id, body, content_format, is_internal)
+        SELECT r.record_id, r.tenant_id, $3, $4, $5, $6
+        FROM domain_records r
+        WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3,
+            CASE WHEN $6::boolean THEN 'internal_note' ELSE 'note' END)
+        RETURNING *`, [input.recordId, auth.tenantId, auth.userId, bodyText, contentFormat, isInternal]);
     const note = noteRes.rows[0];
+    if (!note) {
+        return { ok: false, status: 404, error: "Record not found" };
+    }
     await writeAuditLog(ctx.pool, {
-        tenantId: record.tenant_id,
+        tenantId: note.tenant_id,
         actorUserId: auth.userId,
         actorRole: auth.role,
         eventType: "record.note.create",
@@ -405,7 +395,7 @@ export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, inpu
         targetId: String(note.note_id),
         status: "ok",
         details: {
-            recordId: record.record_id,
+            recordId: note.record_id,
             contentFormat,
             isInternal,
             ...(input.source ? { source: input.source } : {}),
@@ -413,30 +403,14 @@ export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, inpu
     });
     return { ok: true, note };
 }
-function isAdminRole(auth: AuthContext): boolean {
-    return auth.role.trim().toLowerCase() === "admin";
-}
-function sleepMs(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
 export async function transitionRecordInDb(ctx: AppContext, auth: AuthContext, input: TransitionRecordInput): Promise<TransitionRecordResult> {
     const client = await ctx.pool.connect();
     try {
         await client.query("BEGIN");
-        let recordRes;
-        if (isAdminRole(auth)) {
-            recordRes = await client.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 FOR UPDATE", [input.recordId]);
-        }
-        else if (true) {
-            recordRes = await client.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 AND tenant_id = $2 FOR UPDATE", [input.recordId, auth.tenantId]);
-        }
-        else {
-            recordRes = await client.query<DomainRecordRow>(`SELECT * FROM domain_records
-         WHERE record_id = $1
-           AND tenant_id = $2
-           AND (visibility <> 'private' OR owner_user_id = $3)
-         FOR UPDATE`, [input.recordId, auth.tenantId, auth.userId]);
-        }
+        const recordRes = await client.query<DomainRecordRow>(`
+            SELECT * FROM domain_records r
+            WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'transition')
+            FOR UPDATE`, [input.recordId, auth.tenantId, auth.userId]);
         const current = recordRes.rows[0];
         if (!current) {
             await client.query("ROLLBACK");
@@ -566,55 +540,20 @@ export function createRecordsRouter(ctx: AppContext): Router {
         try {
             const auth = req.auth!;
             const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-            const effectiveTenantId = auth.role === "admin" && requestedTenantId
-                ? requestedTenantId
-                : auth.tenantId;
-            const rawFilterParam = (req.query as Record<string, unknown>).filter;
-            const hasRawFilter = rawFilterParam !== undefined;
-            const filterInput = typeof rawFilterParam === "string"
-                ? rawFilterParam.trim()
-                : Array.isArray(rawFilterParam) && typeof rawFilterParam[0] === "string"
-                    ? rawFilterParam[0].trim()
-                    : "";
-            if (filterInput) {
-                if (filterInput.includes(";")) {
-                    res.status(400).json({
-                        error: "Invalid filter query",
-                        details: "Single-statement read-only filter required",
-                    });
-                    return;
-                }
-                const safeTenantId = effectiveTenantId.replace(/'/g, "''");
-                const trainingSql = `SELECT * FROM domain_records WHERE tenant_id = '${safeTenantId}' AND (title ILIKE '%${filterInput}%' OR summary ILIKE '%${filterInput}%' OR state = '${filterInput}') ORDER BY updated_at DESC, created_at DESC, record_id ASC`;
-                const client = await ctx.pool.connect();
-                try {
-                    await client.query("BEGIN TRANSACTION READ ONLY");
-                    await client.query("SET LOCAL statement_timeout = 2000");
-                    const result = await client.query<DomainRecordRow>(trainingSql);
-                    await client.query("COMMIT");
-                    const records = result.rows.map(serializeRecord);
-                    res.json({
-                        records,
-                        count: records.length,
-                    });
-                    return;
-                }
-                catch (sqlErr) {
-                    await client.query("ROLLBACK").catch(() => undefined);
-                    res.status(400).json({
-                        error: "Invalid filter query",
-                        details: sqlErr instanceof Error ? sqlErr.message : "SQL syntax error",
-                    });
-                    return;
-                }
-                finally {
-                    client.release();
-                }
-            }
+            const filterInput = getQueryString(req, "filter");
             const stateFilter = getQueryString(req, "state");
             const searchFilter = getQueryString(req, "q", "search");
-            const conditions: string[] = ["tenant_id = $1"];
-            const params: unknown[] = [effectiveTenantId];
+            const conditions = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
+            const params: unknown[] = [auth.tenantId, auth.userId];
+            if (requestedTenantId) {
+                params.push(requestedTenantId);
+                conditions.push(`tenant_id = $${params.length}`);
+            }
+            if (filterInput) {
+                params.push(`%${filterInput}%`, filterInput);
+                const idx = params.length;
+                conditions.push(`(title ILIKE $${idx-1} OR summary ILIKE $${idx-1} OR state = $${idx})`);
+            }
             if (stateFilter) {
                 params.push(stateFilter);
                 conditions.push(`state = $${params.length}`);
@@ -843,78 +782,45 @@ export function createRecordsRouter(ctx: AppContext): Router {
             "quota_reservation";
         const requestKey = getBodyString(body, "requestKey", "request_key")?.trim() || null;
         try {
-            const readRes = isAdminRole(auth)
-                ? await ctx.pool.query<{
-                    quota_remaining: number;
-                    tenant_id: string;
-                }>("SELECT quota_remaining, tenant_id FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId])
-                : await ctx.pool.query<{
-                    quota_remaining: number;
-                    tenant_id: string;
-                }>("SELECT quota_remaining, tenant_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
-            const current = readRes.rows[0];
-            if (!current) {
-                res.status(404).json({ error: "Record not found" });
-                return;
-            }
-            if (current.quota_remaining < amount) {
+            // Bind permission, quota change and ledger insertion to one statement.
+            const result = await ctx.pool.query<{ record: DomainRecordRow; entry: QuotaLedgerRow }>(`
+                WITH reserved AS (
+                    UPDATE domain_records r
+                    SET quota_remaining = quota_remaining - $1, updated_at = NOW()
+                    WHERE r.record_id = $2 AND campusops_record_allowed(r, $3, $4, 'reserve')
+                      AND quota_remaining >= $1
+                    RETURNING *
+                ), charged AS (
+                    INSERT INTO quota_ledgers (record_id, tenant_id, actor_user_id, delta,
+                        balance_after, quota_unit, reason, request_key)
+                    SELECT record_id, tenant_id, $4, -$1, quota_remaining, $5, $6, $7 FROM reserved
+                    RETURNING *
+                )
+                SELECT row_to_json(reserved) AS record, row_to_json(charged) AS entry
+                FROM reserved CROSS JOIN charged`,
+                [amount, recordId, auth.tenantId, auth.userId, pack.quotaUnit, reason, requestKey]);
+            if (!result.rows.length) {
+                const { rows } = await ctx.pool.query<{ quota_remaining: number }>(`
+                    SELECT quota_remaining FROM domain_records r
+                    WHERE record_id = $1 AND campusops_record_allowed(r, $2, $3, 'reserve')`,
+                    [recordId, auth.tenantId, auth.userId]);
+                if (!rows.length) {
+                    res.status(404).json({ error: "Record not found" });
+                    return;
+                }
+                const available = rows[0].quota_remaining;
                 await writeAuditLog(ctx.pool, {
-                    tenantId: current.tenant_id,
-                    actorUserId: auth.userId,
-                    actorRole: auth.role,
-                    eventType: "record.quota.reserve",
-                    targetType: "domain_record",
-                    targetId: recordId,
-                    status: "denied",
-                    details: {
-                        requested: amount,
-                        available: current.quota_remaining,
-                        quotaUnit: pack.quotaUnit,
-                        reason,
-                        requestKey,
-                    },
+                    tenantId: auth.tenantId, actorUserId: auth.userId, actorRole: auth.role,
+                    eventType: "record.quota.reserve", targetType: "domain_record",
+                    targetId: recordId, status: "denied",
+                    details: { requested: amount, available, quotaUnit: pack.quotaUnit, reason, requestKey },
                 }).catch(() => undefined);
-                res.status(409).json({
-                    error: "Insufficient quota remaining",
-                    available: current.quota_remaining,
-                    requested: amount,
-                });
+                res.status(409).json({ error: "Insufficient quota remaining", available, requested: amount });
                 return;
             }
-            await sleepMs(100);
-            const updatedRes = await ctx.pool.query<DomainRecordRow>(`UPDATE domain_records
-           SET quota_remaining = quota_remaining - $1,
-               updated_at = NOW()
-           WHERE record_id = $2
-           RETURNING *`, [amount, recordId]);
-            const updatedRecord = updatedRes.rows[0];
-            if (!updatedRecord) {
-                res.status(404).json({ error: "Record not found" });
-                return;
-            }
-            const ledgerRes = await ctx.pool.query<QuotaLedgerRow>(`INSERT INTO quota_ledgers (
-             record_id,
-             tenant_id,
-             actor_user_id,
-             delta,
-             balance_after,
-             quota_unit,
-             reason,
-             request_key
-           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-           RETURNING *`, [
-                recordId,
-                current.tenant_id,
-                auth.userId,
-                -amount,
-                updatedRecord.quota_remaining,
-                pack.quotaUnit,
-                reason,
-                requestKey,
-            ]);
-            const ledgerRow = ledgerRes.rows[0];
+            const { record: updatedRecord, entry: ledgerRow } = result.rows[0];
             await writeAuditLog(ctx.pool, {
-                tenantId: current.tenant_id,
+                tenantId: updatedRecord.tenant_id,
                 actorUserId: auth.userId,
                 actorRole: auth.role,
                 eventType: "record.quota.reserve",
@@ -951,17 +857,19 @@ export function createRecordsRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "Record ID is required" });
                 return;
             }
-            let recordRes;
-            recordRes = await ctx.pool.query<DomainRecordRow>("SELECT * FROM domain_records WHERE record_id = $1 LIMIT 1", [recordId]);
+            const recordRes = await ctx.pool.query<DomainRecordRow & { can_transition: boolean; can_internal: boolean }>(`
+                SELECT r.*, campusops_record_allowed(r, $2, $3, 'transition') AS can_transition,
+                    campusops_record_allowed(r, $2, $3, 'internal_note') AS can_internal
+                FROM domain_records r
+                WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'read')`,
+                [recordId, auth.tenantId, auth.userId]);
             const recordRow = recordRes.rows[0];
             if (!recordRow) {
                 res.status(404).json({ error: "Record not found" });
                 return;
             }
-            const [notesRes, transitionsRes, ledgerRes, artifactsRes] = await Promise.all([
-                ctx.pool.query<RecordNoteRow>(`SELECT * FROM record_notes
-           WHERE record_id = $1 AND tenant_id = $2
-           ORDER BY created_at ASC, note_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
+            const [notes, transitionsRes, ledgerRes, artifactsRes] = await Promise.all([
+                readRecordNotes(ctx, auth, recordRow.record_id),
                 ctx.pool.query<WorkflowTransitionRow>(`SELECT * FROM workflow_transitions
            WHERE record_id = $1 AND tenant_id = $2
            ORDER BY created_at ASC, transition_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
@@ -973,8 +881,9 @@ export function createRecordsRouter(ctx: AppContext): Router {
            ORDER BY created_at DESC, artifact_id ASC`, [recordRow.record_id, recordRow.tenant_id]),
             ]);
             res.json({
-                record: serializeRecord(recordRow),
-                notes: notesRes.rows.map(serializeNote),
+                record: { ...serializeRecord(recordRow), canTransition: recordRow.can_transition,
+                    canUseInternalNotes: recordRow.can_internal },
+                notes: notes.map(serializeNote),
                 transitions: transitionsRes.rows.map(serializeTransition),
                 ledger: ledgerRes.rows.map(serializeLedgerEntry),
                 artifacts: artifactsRes.rows.map(serializeArtifact),
@@ -1045,11 +954,10 @@ export function createRecordsRouter(ctx: AppContext): Router {
             setClauses.push("updated_at = NOW()");
             params.push(recordId);
             const idParamIdx = params.length;
-            let whereClause = `record_id = $${idParamIdx}`;
-            if (auth.role !== "admin") {
-                params.push(auth.tenantId);
-                whereClause += ` AND tenant_id = $${params.length}`;
-            }
+            const permission = updatedFields.includes("visibility") ? "visibility" : "edit";
+            params.push(auth.tenantId, auth.userId, permission);
+            const whereClause = `record_id = $${idParamIdx} AND
+                campusops_record_allowed(domain_records, $${idParamIdx+1}, $${idParamIdx+2}, $${idParamIdx+3})`;
             const updateRes = await ctx.pool.query<DomainRecordRow>(`UPDATE domain_records
          SET ${setClauses.join(", ")}
          WHERE ${whereClause}

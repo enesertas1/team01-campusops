@@ -1,0 +1,44 @@
+{
+  "start": {
+    "sessions": 0,
+    "active": 0,
+    "revoked": 0,
+    "records": 12,
+    "notes": 14,
+    "smokeNotes": 0,
+    "quotaMovements": 12,
+    "transitions": 10,
+    "completedJobs": 0,
+    "artifacts": 3,
+    "auditRows": 1,
+    "agentRuns": 0
+  },
+  "after": {
+    "sessions": 1,
+    "active": 0,
+    "revoked": 1,
+    "records": 12,
+    "notes": 15,
+    "smokeNotes": 1,
+    "quotaMovements": 13,
+    "transitions": 11,
+    "completedJobs": 2,
+    "artifacts": 4,
+    "auditRows": 13,
+    "agentRuns": 1
+  },
+  "clean": {
+    "sessions": 0,
+    "active": 0,
+    "revoked": 0,
+    "records": 12,
+    "notes": 14,
+    "smokeNotes": 0,
+    "quotaMovements": 12,
+    "transitions": 10,
+    "completedJobs": 0,
+    "artifacts": 3,
+    "auditRows": 1,
+    "agentRuns": 0
+  }
+}

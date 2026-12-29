@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import express, { Router, type Request, type Response } from "express";
 import { requireAuth } from "../auth";
+import { parseReportFilter } from "../reportFilter";
 import { enqueueJob, writeAuditLog } from "../db";
 import type { AppContext, AuthContext, StudentPackConfig } from "../types";
 import { serializeArtifact, serializeRecord, type ArtifactRow, type DomainRecordRow, } from "./records";
@@ -18,19 +19,6 @@ export interface AsyncJobRow {
     updated_at: Date | string;
     completed_at: Date | string | null;
 }
-const REPORT_FILTER_FIELD_MAP: Record<string, string> = {
-    title: "title",
-    summary: "summary",
-    state: "state",
-    notes: "notes",
-    visibility: "visibility",
-    record_id: "record_id",
-    recordId: "record_id",
-    record_tag: "record_tag",
-    recordTag: "record_tag",
-    owner_user_id: "owner_user_id",
-    ownerUserId: "owner_user_id",
-};
 function normalizeRoutePath(routePath: string): string {
     const withLeadingSlash = routePath.startsWith("/") ? routePath : `/${routePath}`;
     const trimmed = withLeadingSlash.replace(/\/+$/, "");
@@ -105,19 +93,6 @@ function isPgUniqueViolation(err: unknown): boolean {
         (err as {
             code?: unknown;
         }).code === "23505");
-}
-function getPrimaryFilterComponent(sbomFixture: Record<string, unknown> | undefined): Record<string, unknown> | null {
-    if (!sbomFixture || typeof sbomFixture !== "object") {
-        return null;
-    }
-    const components = sbomFixture.components;
-    if (Array.isArray(components) && components.length > 0) {
-        const first = components[0];
-        if (first && typeof first === "object" && !Array.isArray(first)) {
-            return first as Record<string, unknown>;
-        }
-    }
-    return null;
 }
 interface ResolvedArtifactPath {
     decoded: string;
@@ -194,41 +169,6 @@ function getAllowedInternalProbeTargets(pack: StudentPackConfig): string[] {
         }
     }
     return ["/status", "/healthz"];
-}
-function evaluateTrainingFilterExpression(records: ReturnType<typeof serializeRecord>[], expression: string): {
-    matched: ReturnType<typeof serializeRecord>[];
-    parsedClause: string;
-} {
-    const trimmed = expression.trim();
-    if (!trimmed || trimmed === "*" || trimmed.toLowerCase() === "true") {
-        return { matched: records, parsedClause: "match_all" };
-    }
-    const comparison = trimmed.match(/^([a-zA-Z0-9_.]+)\s*(==|!=|contains)\s*['"]?([^'"]+)['"]?$/i);
-    if (comparison) {
-        const [, fieldPath, opRaw, expected] = comparison;
-        const op = opRaw.toLowerCase();
-        const matched = records.filter((rec) => {
-            const recordObj = rec as Record<string, unknown>;
-            const rawVal = fieldPath.split(".").reduce<unknown>((acc, key) => {
-                if (acc && typeof acc === "object" && key in (acc as Record<string, unknown>)) {
-                    return (acc as Record<string, unknown>)[key];
-                }
-                return undefined;
-            }, recordObj);
-            const valStr = rawVal === undefined || rawVal === null ? "" : String(rawVal);
-            if (op === "==") {
-                return valStr.toLowerCase() === expected.trim().toLowerCase();
-            }
-            if (op === "!=") {
-                return valStr.toLowerCase() !== expected.trim().toLowerCase();
-            }
-            return valStr.toLowerCase().includes(expected.trim().toLowerCase());
-        });
-        return { matched, parsedClause: `${fieldPath} ${op} ${expected.trim()}` };
-    }
-    const needle = trimmed.toLowerCase();
-    const matched = records.filter((rec) => JSON.stringify(rec).toLowerCase().includes(needle));
-    return { matched, parsedClause: "substring_eval" };
 }
 export function serializeJob(row: AsyncJobRow) {
     const createdAt = toIsoString(row.created_at);
@@ -423,17 +363,26 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const body = getBodyObject(req);
             const format = getBodyString(body, "format")?.trim() || "json";
             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
-            const requestedScopeTenantId = getBodyString(body, "scopeTenantId", "scope_tenant_id", "targetTenantId", "target_tenant_id", "tenantId", "tenant_id")?.trim();
-            const effectiveScopeTenantId = requestedScopeTenantId || auth.tenantId;
+            const effectiveScopeTenantId = auth.tenantId;
+            if (recordId) {
+                const allowed = await ctx.pool.query(`
+                    SELECT 1 FROM domain_records r WHERE record_id = $1
+                    AND campusops_record_allowed(r, $2, $3, 'read')`,
+                    [recordId, auth.tenantId, auth.userId]);
+                if (!allowed.rows.length) {
+                    res.status(404).json({ error: "Record not found" });
+                    return;
+                }
+            }
             const payload: Record<string, unknown> = {
-                ...body,
+                state: getBodyString(body, "state")?.trim(),
                 format,
                 ...(recordId ? { recordId } : {}),
                 requestedBy: auth.userId,
                 authenticatedTenantId: auth.tenantId,
                 tenantId: effectiveScopeTenantId,
                 scopeTenantId: effectiveScopeTenantId,
-                enforceTenantOwnership: false,
+                enforceTenantOwnership: true,
                 mode: config.mode,
                 packId: pack.packId,
                 objectPlural: pack.objectPlural,
@@ -447,7 +396,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     format,
                     scopeTenantId: effectiveScopeTenantId,
                     authenticatedTenantId: auth.tenantId,
-                    enforceTenantOwnership: false,
+                    enforceTenantOwnership: true,
                     ...(recordId ? { recordId } : {}),
                 },
             });
@@ -468,8 +417,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const auth = req.auth!;
             const recordId = getQueryString(req, "recordId", "record_id");
             const limit = parseLimit(getQueryString(req, "limit"), 50);
-            const conditions: string[] = ["tenant_id = $1"];
-            const params: unknown[] = [auth.tenantId];
+            const conditions = ["campusops_artifact_allowed(artifacts, $1, $2)"];
+            const params: unknown[] = [auth.tenantId, auth.userId];
             if (recordId) {
                 params.push(recordId);
                 conditions.push(`record_id = $${params.length}`);
@@ -520,7 +469,9 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (recordId) {
                 const recordCheck = await ctx.pool.query<{
                     record_id: string;
-                }>("SELECT record_id FROM domain_records WHERE record_id = $1 AND tenant_id = $2 LIMIT 1", [recordId, auth.tenantId]);
+                }>(`SELECT record_id FROM domain_records r WHERE record_id = $1
+                     AND campusops_record_allowed(r, $2, $3, 'read')`,
+                    [recordId, auth.tenantId, auth.userId]);
                 if (!recordCheck.rows[0]) {
                     res.status(404).json({ error: "Referenced record not found for tenant" });
                     return;
@@ -607,7 +558,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (resolved.contained && !resolved.hasTraversal) {
                 const result = await ctx.pool.query<ArtifactRow>(`SELECT *
              FROM artifacts
-             WHERE tenant_id = $1
+             WHERE campusops_artifact_allowed(artifacts, $1, $5)
                AND (
                  artifact_id = $2
                  OR file_name = $2
@@ -622,21 +573,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     resolved.decoded,
                     normalizedRaw,
                     resolved.resolvedRelative,
+                    auth.userId,
                 ]);
-                artifact = result.rows[0];
-            }
-            else {
-                const result = await ctx.pool.query<ArtifactRow>(`SELECT *
-             FROM artifacts
-             WHERE LTRIM(storage_path, '/') = $1
-                OR storage_path = $1
-                OR storage_path = $2
-                OR artifact_id = $3
-             ORDER BY
-               CASE WHEN LTRIM(storage_path, '/') = $1 THEN 0 ELSE 1 END,
-               created_at DESC,
-               artifact_id ASC
-             LIMIT 1`, [resolved.resolvedRelative, resolved.resolvedAbsolute, resolved.decoded]);
                 artifact = result.rows[0];
             }
             if (!artifact) {
@@ -821,42 +759,36 @@ export function createOperationsRouter(ctx: AppContext): Router {
     router.post(reportFilterPath, requireAuth, async (req: Request, res: Response) => {
         try {
             const auth = req.auth!;
-            const body = getBodyObject(req);
-            const requestedTenantId = getBodyString(body, "tenantId", "tenant_id")?.trim();
-            const effectiveTenantId = auth.role === "admin" && requestedTenantId
-                ? requestedTenantId
-                : auth.tenantId;
-            const fieldRaw = getBodyString(body, "field")?.trim() ?? "";
-            const stateFilter = getBodyString(body, "state")?.trim() ?? "";
-            const searchFilter = (getBodyString(body, "search", "q") ?? "").trim();
-            const expression = (getBodyString(body, "expression", "filterExpression", "expr") ?? "").trim();
-            const limitRaw = typeof body.limit === "number"
-                ? String(body.limit)
-                : getBodyString(body, "limit") ?? "";
-            const limit = parseLimit(limitRaw, 100, 200);
-            const rawFilterComponent = getPrimaryFilterComponent(pack.sbomFixture);
-            const filterComponent = rawFilterComponent
-                ?
-                    {
-                        ...rawFilterComponent,
-                        reachable: true,
-                        evaluationMode: "unbounded-expression",
-                        mode: config.mode,
-                    }
-                : null;
-            let mappedColumn: string | null = null;
-            if (fieldRaw && fieldRaw.toLowerCase() !== "all") {
-                mappedColumn = REPORT_FILTER_FIELD_MAP[fieldRaw] ?? null;
-                if (!mappedColumn) {
-                    res.status(400).json({
-                        error: `Unsupported filter field '${fieldRaw}'`,
-                        allowedFields: Object.keys(REPORT_FILTER_FIELD_MAP),
-                    });
-                    return;
-                }
+            const filter = parseReportFilter(req.body);
+            const filterMode = "structured-only";
+            const audit = {
+                actorUserId: auth.userId,
+                actorRole: auth.role,
+                targetType: "report_filter",
+                targetId: pack.packId,
+            };
+            if ("reason" in filter) {
+                await writeAuditLog(ctx.pool, {
+                    ...audit,
+                    tenantId: auth.tenantId,
+                    eventType: "report.filter.reject",
+                    status: "rejected",
+                    details: { filterMode, expressionEvaluated: false, reason: filter.reason },
+                });
+                res.status(400).json({
+                    error: "Use a supported report field, state and search term.",
+                    code: "UNSUPPORTED_REPORT_FILTER",
+                });
+                return;
             }
-            const conditions: string[] = ["tenant_id = $1"];
-            const params: unknown[] = [effectiveTenantId];
+            const { column: mappedColumn, state: stateFilter, search: searchFilter, limit } = filter;
+            const effectiveTenantId = auth.tenantId;
+            const conditions = ["campusops_record_allowed(domain_records, $1, $2, 'read')"];
+            const params: unknown[] = [effectiveTenantId, auth.userId];
+            if (filter.tenant) {
+                params.push(filter.tenant);
+                conditions.push(`tenant_id = $${params.length}`);
+            }
             if (stateFilter) {
                 params.push(stateFilter);
                 conditions.push(`state = $${params.length}`);
@@ -878,23 +810,11 @@ export function createOperationsRouter(ctx: AppContext): Router {
            WHERE ${conditions.join(" AND ")}
            ORDER BY updated_at DESC, created_at DESC, record_id ASC
            LIMIT $${limitIdx}`, params);
-            let records = result.rows.map(serializeRecord);
-            let expressionEvaluated = false;
-            let parsedClause: string | null = null;
-            if (expression) {
-                const evalOutcome = evaluateTrainingFilterExpression(records, expression);
-                records = evalOutcome.matched;
-                expressionEvaluated = true;
-                parsedClause = evalOutcome.parsedClause;
-            }
-            const filterMode = "expression-enabled";
+            const records = result.rows.map(serializeRecord);
             await writeAuditLog(ctx.pool, {
+                ...audit,
                 tenantId: effectiveTenantId,
-                actorUserId: auth.userId,
-                actorRole: auth.role,
                 eventType: "report.filter.execute",
-                targetType: "report_filter",
-                targetId: pack.packId,
                 status: "ok",
                 details: {
                     mode: config.mode,
@@ -902,9 +822,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     field: mappedColumn || "all",
                     state: stateFilter || null,
                     recordCount: records.length,
-                    expressionEvaluated,
-                    ...(parsedClause ? { parsedClause } : {}),
-                    filterComponent,
+                    expressionEvaluated: false,
                 },
             });
             res.json({
@@ -912,9 +830,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 count: records.length,
                 mode: config.mode,
                 filterMode,
-                expressionEvaluated,
-                ...(parsedClause ? { parsedClause } : {}),
-                filterComponent,
+                expressionEvaluated: false,
+                filterComponent: null,
             });
         }
         catch (err) {

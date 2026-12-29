@@ -1,0 +1,54 @@
+PASS | 63b2e65 to dc06366 | member flow and anonymous note | PostgreSQL | 4 matching observations
+  ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+  ℹ PostgreSQL: active sessions 0 -> 1
+  ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+  ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+PASS | 5fcb3f2 to dc06366 | functional smoke checks, timings omitted | 16 matching observations
+  PASS [01/16] GET /proxy/healthz returns 200 with matching packId
+  PASS [02/16] GET / returns 200 HTML containing <div id="root">
+  PASS [03/16] GET /api/meta returns pack metadata without exposing localPassword
+  PASS [04/16] Unauthenticated GET /api/equipment/assets returns 401
+  PASS [05/16] POST /auth/login as member.t1@equipment.campusops.local sets session cookie, token, and csrfToken
+  PASS [06/16] GET /auth/me with session cookie returns authenticated user matching email and tenantId
+  PASS [07/16] GET /api/equipment/session/private (cookie) and GET /api/equipment/token-private (Bearer JWT) return 200
+  PASS [08/16] GET /api/equipment/assets and GET /api/equipment/assets/:id return seeded records and notes
+  PASS [09/16] POST /api/equipment/assets/:id/notes returns 201 and persists note
+  PASS [10/16] POST /api/equipment/assets/:id/transition updates record state cleanly
+  PASS [11/16] POST /api/equipment/assets/:id/reserve with { amount: 1 } decrements quota_remaining by 1
+  PASS [12/16] POST /graphql returns records with no errors
+  PASS [13/16] POST /api/equipment/exports queues export job and completes within 15s
+  PASS [14/16] POST /api/equipment/internal/probe queues internal probe job and completes within 15s
+  PASS [15/16] POST /api/equipment/agent/summarize returns runId/summary and appears in GET /api/agent/runs
+  PASS [16/16] POST /auth/logout invalidates session so GET /auth/me returns authenticated: false
+PASS | b3cffd8 to dc06366 | shared browser checks only | Browser 159.0.8154.113 | Pack A | A-ASSET-110 | http://127.0.0.1:8080 | 6 matching observations
+  PASS owner open | transition form visible | reservation and note enabled
+  PASS owner reload | transition form visible | reservation and note enabled
+  PASS owner | PostgreSQL active sessions 0 -> 1 -> 0
+  PASS member open | transition form absent | reservation and note enabled
+  PASS member reload | transition form absent | reservation and note enabled
+  PASS member | PostgreSQL active sessions 0 -> 1 -> 0
+Scope: archived observations only. Earlier impact of later negative checks is unmeasured.
+PASS | 5fcb3f2 after session change | session lifecycle | 6 matching observations
+  ℹ Anonymous | PostgreSQL changes: active=0, revoked=0, role and login reference matched=0, cookie IDs used as audit targets=0
+  ℹ First login | PostgreSQL changes: active=1, revoked=0, role and login reference matched=1, cookie IDs used as audit targets=0
+  ℹ Separate browser | PostgreSQL changes: active=2, revoked=0, role and login reference matched=2, cookie IDs used as audit targets=0
+  ℹ Sign in again on first browser | PostgreSQL changes: active=2, revoked=1, role and login reference matched=2, cookie IDs used as audit targets=0
+  ℹ First browser logged out | PostgreSQL changes: active=1, revoked=2, role and login reference matched=1, cookie IDs used as audit targets=0
+  ℹ Second browser logged out | PostgreSQL changes: active=0, revoked=3, role and login reference matched=0, cookie IDs used as audit targets=0
+PASS | b3cffd8 after record change | persisted export counts | 2 matching observations
+  ℹ Private | operator export in PostgreSQL {"matching":1,"outsideScope":0,"total":9}
+  ℹ Private | member export in PostgreSQL {"matching":0,"outsideScope":0,"total":8}
+PASS | b3cffd8 | six existing actions only, excluding the newly introduced internal_note action | 10 matching observations
+  ℹ private owner | allowed: read, note, reserve, edit, transition, visibility
+  ℹ shared owner | allowed: read, note, reserve, edit, transition, visibility
+  ℹ shared member | allowed: read, note, reserve
+  ℹ shared operator | allowed: read, note, reserve, edit, transition
+  ℹ shared admin | allowed: read, note, reserve, edit, transition
+  ℹ private member | allowed: none
+  ℹ private operator | allowed: none
+  ℹ private admin | allowed: none
+  ℹ different tenant | allowed: none
+  ℹ admin outside own tenant | allowed: none
+PASS | Repeat run | 37 state observations, 16 smoke checks and Chrome log matched.
+PASS | Repeat run | 20/20 regression suite | reset verified: 0 sessions, 12 records, 1 audit event.
+PASS | original-pack to dc06366 | 16/16 functional checks matched. Original run skipped reset.
