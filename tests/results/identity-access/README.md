@@ -4,6 +4,20 @@
 
 [Kategori raporu](../../../report/identity-access.md) · [PDF](../../../report/identity-access.pdf) · [Vaka takibi](../../../notes/case-register.md)
 
+## Before Fix · Düzeltme öncesi kanıtlar
+
+[Arşiv alıntıları](before-fix/excerpts.txt) ilk sürümün çalıştırma kaydıyla başlar. Her blokta incelenen uygulama sürümü ile kanıt dosyasının Git'e eklendiği sürüm ayrı gösterilir. Uygulama sürümleri için [test günlüğü](../../../notes/manual-test-log.md) ve Git geçmişi birlikte kullanıldı. Git tek başına hangi konteynerin hangi anda çalıştığını kanıtlamaz.
+
+| Dönem | Normal işlem ve kontrol | Durum kanıtı | Ölçülmemiş sonuç |
+|---|---|---|---|
+| Oturum değişikliği öncesi, 63b2e65 | Üyenin notu saklandı. Anonim istek satır oluşturmadı. | [Oturum ve not sayıları](before-fix/excerpts.txt#L6-L15) | İki istemci ve yeniden giriş |
+| Kayıt değişikliği öncesi, 5fcb3f2 | Üye not ekledi. Anonim istek satır oluşturmadı. Dışa aktarma tamamlandı. | [Temel test ve PostgreSQL](before-fix/excerpts.txt#L17-L32) | Aynı özel kaydın iki kullanıcıya ait JSON dosyalarındaki görünürlüğü |
+| İç not ve çıkış değişikliği öncesi, b3cffd8 | Aynı kayıtta görevli ve üye için farklı form görünürlüğü vardı. Her ikisi çıkış yaptı. | [Chrome ve PostgreSQL](before-fix/excerpts.txt#L34-L42) · [Görevli](before-fix/owner.png) · [Üye](before-fix/member.png) | İç not görünürlüğü ve çıkış sonrası Geri işlemi |
+
+İlk ekranlar 29 Aralık 2026 saat 00.49'da (UTC+03) kaydedildi. Ekranlardaki tek not normal bir nottur. [İki dışa aktarma sonucu](before-fix/excerpts.txt#L43-L48) aynı sürüme aittir. Kayıt yetkisi düzeltmesi o sırada yürürlükteydi.
+
+Git geçmişi bulunan yerel kopyada depo kökünden `node tests/verify-before-fix.mjs` çalıştırılabilir. Komut üç değişikliğin üst sürümlerini, altı günlük dosyasının Git'teki içeriğini ve yerel kopyalarını denetleyip kaynak satırlarını yazdırır. Önceki uygulama sürümlerini çalıştırmaz. Teslim ZIP'inde Git geçmişi bulunmadığı için alıntılar ve ham günlükler de saklandı.
+
 ## Güncel sürümde erişimin etkisi
 
 29 Aralık 2026 saat 13.13-13.15 (UTC+03). [Başlangıç](impact/smoke.txt) 16/16 ve [regresyon](impact/regression.txt#L92-L99) 20/20 geçti. Önceki ölçümlerin günlükleri korundu.

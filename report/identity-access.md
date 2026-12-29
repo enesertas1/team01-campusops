@@ -30,7 +30,7 @@ ZIP'teki 103 dosya, original-pack ve main (afc9118) sürümlerindeki karşılık
 
 > [EVIDENCE NEEDED] İlk kategori için üç vaka bekleniyor. Pack A numaraları ile bu çalışmaların birebir eşleşmesi ve önceki sürümlerdeki olumsuz işlemlerin gerçek etkisi henüz belgelenmedi. İç notlar ve çıkış ekranı mevcut kontrolleri destekliyor.
 
-Uygulama sürümü f729c72. İlk ölçümler dc06366, sayfa 6'daki genişletilmiş testler 999e8ec sürümüne ait. İzin varsayımları ve yapay zekâ katkıları [ai-provenance/decisions.md](../ai-provenance/decisions.md) dosyasında kayıtlı.
+Uygulama sürümü f729c72. İlk ölçümler dc06366, sayfa 6'daki genişletilmiş testler 999e8ec sürümüne ait. Sayfa 7, her değişiklikten önceki kanıtları özetliyor. [ai-provenance/decisions.md](../ai-provenance/decisions.md)
 
 # Oturumun geçerliliği
 
@@ -181,3 +181,31 @@ Ayrı oturum testinde üç giriş, üç oturum satırındaki giriş referanslar�
 Başlangıç kontrolleri 16/16, regresyon paketi 20/20 geçti. Son sıfırlamada başlangıçtaki altı tablo sayımı yeniden elde edildi. [tests/results/identity-access/impact/smoke.txt](../tests/results/identity-access/impact/smoke.txt) · [tests/results/identity-access/impact/reset.txt](../tests/results/identity-access/impact/reset.txt)
 
 > [EVIDENCE NEEDED] Karşılaştırma güncel uygulamada yalnızca kayıt görünürlüğünü değiştirdi. İlk sürümde bu işlemlerin yetkisiz erişime neden olup olmadığı bu ölçümden anlaşılamaz.
+
+# Before Fix · Düzeltme öncesi
+
+Her kontrol için ilgili değişiklikten hemen önceki sürümü esas aldık. İlk ekip günlüğünde 16 işlev testi geçti. Bu çalıştırmada sıfırlama atlandığı için sonraki veritabanı sayımlarını ilk çalıştırmaya mal etmedik.
+
+| Kontrol | Önceki sürüm | Değişiklik | Kanıt satırları |
+|---|---|---|---|
+| Oturum | 63b2e65 | 5fcb3f2 | 6-15 |
+| Kayıt yetkisi | 5fcb3f2 | b3cffd8 | 17-32 |
+| İç not ve çıkış ekranı | b3cffd8 | f729c72 | 34-48 |
+
+[tests/results/identity-access/before-fix/excerpts.txt](../tests/results/identity-access/before-fix/excerpts.txt) · [tests/verify-before-fix.mjs](../tests/verify-before-fix.mjs)
+
+## Oturum ve anonim not kontrolü
+
+Oturum açmadan yapılan not isteğinden önce ve sonra PostgreSQL'de işaretli not sayısı sıfırdı. Üye giriş yaptığında etkin oturum sayısı 0'dan 1'e çıktı. Kendi kaydına eklediği tek not doğru yazar ve kurumla saklandı. Çıkışta etkin oturum sayısı sıfıra döndü, not korundu. Anonim not denemesi bu sürümde zaten engelleniyordu.
+
+## Kayıt yetkisi ve dışa aktarma
+
+Liste ve ayrıntı açıldı. Üye kendi kaydına bir not ekledi. Ayrı anonim denemede satır oluşmadı. Dışa aktarma işi 15 saniye içinde tamamlandı. Günlük dosyanın içeriğini göstermiyor. Sahip ve üye için ilk iki JSON ölçümü b3cffd8 sürümünde, kayıt yetkisi değiştikten sonra alındı.
+
+## İç not ve çıkış ekranı
+
+İki hesap aynı paylaşılan A-ASSET-110 kaydını açtı. Görevli durum formunu, üye yetki açıklamasını gördü. Sayfa yenilenince sonuç değişmedi. Her iki hesapta da etkin oturum sayısı 0, 1 ve 0 olarak ölçüldü. Ekranlarda bir normal not görünüyor. İç notun kimlere gösterildiği bu denemede ölçülmedi.
+
+[tests/results/identity-access/before-fix/owner.png](../tests/results/identity-access/before-fix/owner.png) · [tests/results/identity-access/before-fix/member.png](../tests/results/identity-access/before-fix/member.png)
+
+> [EVIDENCE NEEDED] Önceki oturumun yeniden girişten sonraki durumu, düzeltme öncesi iki kullanıcıya ait özel kayıt çıktıları, iç not erişimi ve çıkış sonrası geri dönüş için tarihsel durum kaydı yok. Bu kayıtlardan yetkisiz erişim gerçekleştiği sonucu çıkarılamaz.

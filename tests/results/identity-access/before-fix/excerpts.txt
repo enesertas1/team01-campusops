@@ -1,0 +1,50 @@
+BEFORE FIX | Team 01 / Pack A | Historical excerpts, no runtime replay
+Archive d72c8fc | evidence/baseline/test-before-fixes.txt
+L4 [test] Skipping reset.sh (--no-reset).
+L28 ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).
+
+Session | baseline 63b2e65 | change 5fcb3f2
+Archive 5fcb3f2 | evidence/drafts/identity/before.txt
+L2   ✔ anonymous note is rejected and leaves no row (195.5451ms)
+L3   ✔ login creates one active session for this tenant (296.4105ms)
+L4   ✔ member note persists once on the owned record (269.6202ms)
+L5   ✔ logout ends the session and preserves the note (323.1247ms)
+L7 ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+L8 ℹ PostgreSQL: active sessions 0 -> 1
+L9 ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+L10 ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+
+Record policy | baseline 5fcb3f2 | change b3cffd8
+Archive b3cffd8 | evidence/drafts/record-access/before.txt
+L9 PASS [04/16] Unauthenticated GET /api/equipment/assets returns 401 (4ms)
+L13 PASS [08/16] GET /api/equipment/assets and GET /api/equipment/assets/:id return seeded records and notes (20ms)
+L14 PASS [09/16] POST /api/equipment/assets/:id/notes returns 201 and persists note (23ms)
+L18 PASS [13/16] POST /api/equipment/exports queues export job and completes within 15s (289ms)
+L23 ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).
+Archive 5fcb3f2 | evidence/drafts/identity/regression.txt
+L49   ✔ anonymous note is rejected and leaves no row (192.1652ms)
+L50   ✔ login creates one active session for this tenant (337.3695ms)
+L51   ✔ member note persists once on the owned record (290.6993ms)
+L52   ✔ logout ends the session and preserves the note (193.5388ms)
+L54 ℹ PostgreSQL: 0 rows with the test marker before and after the request.
+L55 ℹ PostgreSQL: active sessions 0 -> 1
+L56 ℹ PostgreSQL: 1 matching row with expected author, tenant and record.
+L57 ℹ PostgreSQL: active sessions back to 0, 1 note retained.
+
+Internal notes and web sign-out | baseline b3cffd8 | change f729c72
+Archive f729c72 | evidence/drafts/record-ui/before.txt
+L1 Browser 159.0.8154.113 | Pack A | A-ASSET-110 | http://127.0.0.1:8080
+L2 PASS owner open | transition form visible | reservation and note enabled
+L3 PASS owner reload | transition form visible | reservation and note enabled
+L4 PASS owner | PostgreSQL active sessions 0 -> 1 -> 0
+L5 PASS member open | transition form absent | reservation and note enabled
+L6 PASS member reload | transition form absent | reservation and note enabled
+L7 PASS member | PostgreSQL active sessions 0 -> 1 -> 0
+Archive b3cffd8 | evidence/drafts/record-access/regression.txt
+L45 ℹ Shared | colleague can see one record via REST, GraphQL and report. PostgreSQL {"visibility":"tenant","titleMatches":true,"state":"draft","quota":1,"notes":1,"ledger":1,"transitions":0}
+L46 ℹ Shared | restricted edit and transition left the record and related row counts unchanged.
+L47 ℹ Private | operator export in PostgreSQL {"matching":1,"outsideScope":0,"total":9}
+L48 ℹ Private | member export in PostgreSQL {"matching":0,"outsideScope":0,"total":8}
+L49 ℹ Private | only creator sees the test record. Denied actions left PostgreSQL unchanged {"visibility":"private","titleMatches":true,"state":"draft","quota":1,"notes":1,"ledger":1,"transitions":0}
+
+The last export pair already used the record policy. No older export impact is inferred.

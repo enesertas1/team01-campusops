@@ -52,3 +52,8 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Başlangıç](../tests/results/identity-access/impact/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/impact/regression.txt) 20/20, [Chrome](../tests/results/identity-access/impact/browser.txt) iki hesapta geçti. Test sürümü `999e8ec` ve uygulama sürümü `f729c72`.
 - Paylaşılan, özel ve yeniden paylaşılan kayıt için altı dosya ve ilgili işler PostgreSQL'de doğrulandı. [Sıfırlama](../tests/results/identity-access/impact/reset.txt) sonrası altı tablo sayımı ilk ölçümle eşleşti.
 
+### 2026-12-29 13:18–13:21 UTC+03 | Codex | Düzeltme öncesi arşiv kontrolü
+
+- [Çevrimdışı denetim](../tests/verify-before-fix.mjs) üç düzeltmenin önceki sürümlerini ve altı günlük dosyasını Git ile karşılaştırdı. [Alıntılar](../tests/results/identity-access/before-fix/excerpts.txt) özgün satır numaralarını içerir.
+- 00.49 tarihli ilk [görevli](../tests/results/identity-access/before-fix/owner.png) ve [üye](../tests/results/identity-access/before-fix/member.png) görüntüleri arşive alındı. İlk Chrome günlüğü ile kaydedilmiş tarayıcı günlüğü eşleşti. Uygulama sürümleri yeniden çalıştırılmadı.
+
