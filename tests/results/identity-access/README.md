@@ -16,6 +16,19 @@
 
 [Karşılaştırma](comparison.txt) sadece iki sürümde de bulunan gözlemleri içerir. Tarayıcı için aynı sürüm, ortam ve kayıt doğrulanır. Yeni eklenen iç not ve geri dönüş kontrolleri ile işlev testi süreleri karşılaştırma dışında kalır. Önceki sürüm etkisi için [EVIDENCE NEEDED].
 
+## Düzeltme sonrası arşiv ve tekrar ölçümü
+
+29 Aralık 2026 günü saat 13.00-13.01 (UTC+03) arasında yerel ortamda `f8337e4` üzerindeki uygulama ve testler tekrar çalıştırıldı. Uygulama ağacı `f729c72`, çalıştırılan beş test dosyası ve tarayıcı testi `dc06366` ile aynıydı. İlk çalıştırmanın dosyaları korundu.
+
+| Gözlem | Kaynak | Karşılaştırmanın sınırı |
+|---|---|---|
+| İki istemcinin altı oturum aşaması | [5fcb3f2 sonrası](../../../evidence/drafts/identity/regression.txt) | Oturum düzeltmesinden sonraki sonuçlar eşleşti. |
+| İki JSON çıktısı ve on izin satırı | [b3cffd8 sonrası](../../../evidence/drafts/record-access/regression.txt) | Kayıt düzeltmesi zaten uygulanmıştı. Sonradan eklenen iç not izni altı ortak işlemin dışında tutuldu. |
+| 16 temel kontrol ve 20 regresyon testi | [Tekrar günlüğü](repeat/smoke.txt), [regresyon](repeat/regression.txt) | 37 gözlem eşleşti. Bunlar 6 üyelik koşulu, 6 oturum aşaması, 10 izin satırı, 11 kayıt ve not gözlemi ile 4 üye akışı ölçümüdür. |
+| İki tarayıcı oturumu ve son durum | [Chrome](repeat/browser.txt), [sıfırlama](repeat/reset.txt) | Tarayıcı günlükleri eşleşti. Ekran görüntüleri ilk çalıştırmaya aittir. |
+
+[Otomatik karşılaştırma](comparison.txt#L31-L53) süreleri, oturuma özgü değerleri ve ayrı rapor filtresi vakasının değişken denetim kimliklerini kıyaslamaz. Bu sonuçlar aynı davranışın tekrarlandığını doğrular.
+
 ## Yeniden üretme
 
 [Kurulum ve komutlar](../../../README.md) bölümündeki sırayla önce `bash tests/smoke.sh`, ardından beş Node test dosyası ve son sıfırlamadan önce `node tests/browser/record-ui.mjs` çalıştırılır. Yeni ölçümleri ayrı bir dizine kaydedin. `bash tests/smoke.sh --reset-only` takımın test verilerini başlangıca döndürür. [Sıfırlama kaydı](reset.txt) son üç servis satırını ve şu salt okunur sorgunun sonucu için eklenen sütun başlıklarını içerir.

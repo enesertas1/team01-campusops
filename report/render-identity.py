@@ -74,7 +74,8 @@ def page(index, content, scale, draw):
             cols = [v.strip() for v in lines[0].strip('|').split('|')]
             sizes = {'Ölçüm': [0.25, 0.32, 0.43], 'Başlangıç': [0.22, 0.53, 0.25],
                      'İşlem': [0.51, 0.20, 0.29], 'PostgreSQL ölçümü': [0.40, 0.10, 0.10, 0.20, 0.20],
-                     'Tarayıcı gözlemi': [0.41, 0.27, 0.32]}[cols[0]]
+                     'Tarayıcı gözlemi': [0.41, 0.27, 0.32],
+                     'Sayfa ve sınır': [0.22, 0.39, 0.39]}[cols[0]]
             for j, line in enumerate([lines[0]] + lines[2:]):
                 row = [v.strip() for v in line.strip('|').split('|')]
                 assert len(row) == len(sizes)

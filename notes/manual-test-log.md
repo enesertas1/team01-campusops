@@ -41,3 +41,9 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Ders testleri](../tests/results/identity-access/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/browser.txt) iki hesabı doğruladı. [Sıfırlama](../tests/results/identity-access/reset.txt) sonrası sayımlar 0 oturum, 12 kayıt ve 1 denetim olayı gösterdi.
 - [Karşılaştırma](../tests/results/identity-access/comparison.txt) dört üye akışı gözlemi, 16 temel işlev ve altı ortak tarayıcı gözlemini kapsadı.
 
+### 2026-12-29 13:00–13:01 UTC+03 | Codex | İlk kategori tekrar ölçümü
+
+- Mevcut on servisi Team 01 ortamında başlattık. Uygulama ve test kodu önceki çalıştırmayla aynıydı. Sıfırlama öncesinde 0 oturum, 12 kayıt ve 1 denetim olayı vardı.
+- [Temel kontroller](../tests/results/identity-access/repeat/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/repeat/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/repeat/browser.txt) iki hesapta aynı sonucu verdi. [Son sayımlar](../tests/results/identity-access/repeat/reset.txt) başlangıçla eşleşti.
+- [Arşiv karşılaştırması](../tests/results/identity-access/comparison.txt) düzeltme sonrası sürümlerdeki oturum ve çıktı sonuçlarını da kapsıyor. Yeni çalıştırmanın 37 gözlemi önceki çalıştırmayla eşleşti. Eski sürümlerdeki güvenlik etkisi açık kaldı.
+

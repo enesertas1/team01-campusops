@@ -28,3 +28,26 @@ PASS | b3cffd8 to dc06366 | shared browser checks only | Browser 159.0.8154.113 
   PASS member reload | transition form absent | reservation and note enabled
   PASS member | PostgreSQL active sessions 0 -> 1 -> 0
 Scope: archived observations only. Earlier impact of later negative checks is unmeasured.
+PASS | 5fcb3f2 after session change | session lifecycle | 6 matching observations
+  ℹ Anonymous | PostgreSQL changes: active=0, revoked=0, role and login reference matched=0, cookie IDs used as audit targets=0
+  ℹ First login | PostgreSQL changes: active=1, revoked=0, role and login reference matched=1, cookie IDs used as audit targets=0
+  ℹ Separate browser | PostgreSQL changes: active=2, revoked=0, role and login reference matched=2, cookie IDs used as audit targets=0
+  ℹ Sign in again on first browser | PostgreSQL changes: active=2, revoked=1, role and login reference matched=2, cookie IDs used as audit targets=0
+  ℹ First browser logged out | PostgreSQL changes: active=1, revoked=2, role and login reference matched=1, cookie IDs used as audit targets=0
+  ℹ Second browser logged out | PostgreSQL changes: active=0, revoked=3, role and login reference matched=0, cookie IDs used as audit targets=0
+PASS | b3cffd8 after record change | persisted export counts | 2 matching observations
+  ℹ Private | operator export in PostgreSQL {"matching":1,"outsideScope":0,"total":9}
+  ℹ Private | member export in PostgreSQL {"matching":0,"outsideScope":0,"total":8}
+PASS | b3cffd8 | six existing actions only, excluding the newly introduced internal_note action | 10 matching observations
+  ℹ private owner | allowed: read, note, reserve, edit, transition, visibility
+  ℹ shared owner | allowed: read, note, reserve, edit, transition, visibility
+  ℹ shared member | allowed: read, note, reserve
+  ℹ shared operator | allowed: read, note, reserve, edit, transition
+  ℹ shared admin | allowed: read, note, reserve, edit, transition
+  ℹ private member | allowed: none
+  ℹ private operator | allowed: none
+  ℹ private admin | allowed: none
+  ℹ different tenant | allowed: none
+  ℹ admin outside own tenant | allowed: none
+PASS | Repeat run | 37 state observations, 16 smoke checks and Chrome log matched.
+PASS | Repeat run | 20/20 regression suite | reset verified: 0 sessions, 12 records, 1 audit event.

@@ -33,7 +33,7 @@ Uygulama sürümü f729c72, ölçüm sürümü dc06366. Ekip onayı bekleyen izi
 
 Bir üye iki ayrı istemcide oturum açıyor. A istemcisinde yeniden giriş veya çıkış yapıldığında B oturumu çalışmaya devam etmeli. A'nın önceki oturumuna ait çerez ve parola girişinde verilen JWT geçerliliğini birlikte kaybetmeli.
 
-## Başlangıç ve karşılaştırma
+## İlk ölçüm ve oturum sınırı
 
 63b2e65 sürümünde anonim not isteği veritabanına satır eklemedi. Üye girişinde etkin oturum sayısı bir arttı. Üyenin kendi kaydına yazdığı tek not çıkıştan sonra korundu. Aynı test son sürümde de geçti. [tests/session.test.mjs](../tests/session.test.mjs) · [tests/results/identity-access/comparison.txt](../tests/results/identity-access/comparison.txt) (1-5)
 
@@ -52,13 +52,13 @@ Bir üye iki ayrı istemcide oturum açıyor. A istemcisinde yeniden giriş veya
 
 [tests/identity.test.mjs](../tests/identity.test.mjs) · [tests/results/identity-access/regression.txt](../tests/results/identity-access/regression.txt) (26-32)
 
-## Üyelik değişince
+## Olumsuz testler ve üyelik durumu
 
 Geçici PostgreSQL tablolarında geçerli üyelik kabul edildi. Hesabın kapatılması, rol veya kurum değişikliği, sürenin dolması ve iptal ayrı ayrı sınandı. Her seferinde tek koşul değişti ve uygulama kullanıcıyı oturum açmış saymadı. [tests/fixtures/identity-policy.cjs](../tests/fixtures/identity-policy.cjs) · [tests/results/identity-access/regression.txt](../tests/results/identity-access/regression.txt) (20-25)
 
 ## Kod değişikliği ve sınır
 
-application/services/api/src/auth.ts dosyasında giriş ve çıkış yolları 63b2e65 sürümünde 455 ve 582. satırlarda başlıyordu. f729c72 sürümünde çerez ve giriş JWT'si aynı etkin oturumla doğrulanıyor (179-267). Yenileme ve iptal aynı oturum kaydını esas alıyor (351-390, 422-430). [tests/identity.test.mjs](../tests/identity.test.mjs)
+application/services/api/src/auth.ts içinde 63b2e65 sürümündeki giriş ve çıkış yolları 455 ve 582. satırlarda başlıyordu. f729c72 sürümünde sunucu hem çerez hem de giriş JWT'si için etkin oturumu doğruluyor (179-267). Yeniden giriş önceki satırı iptal edip yeni satır açıyor (351-390). Çıkış ilgili satırı iptal ediyor (422-430). [tests/identity.test.mjs](../tests/identity.test.mjs)
 
 > [EVIDENCE NEEDED] İlk ölçümde iki istemcide yeniden giriş ve değişen üyelik koşulları kayda alınmadı. Bağımsız OAuth izinleri bu testin dışında.
 
@@ -66,9 +66,9 @@ application/services/api/src/auth.ts dosyasında giriş ve çıkış yolları 63
 
 Bir görevli yeni bir ekipman kaydı oluşturuyor. Aynı kurumdan bir üye paylaşılan kayda not ekleyip bir birim ayırtabiliyor. Kayıt sahibi görünürlüğü özel yaptığında yalnızca kendisinin erişebilmesi, ekibin kullandığı çalışma kuralı. [tests/record-access.test.mjs](../tests/record-access.test.mjs)
 
-## İşlem öncesi ve sonrası
+## Görünürlük ve kontrollü işlem karşılaştırması
 
-5fcb3f2 sürümündeki temel kontroller güncel sürümle eşleşti. Aşağıdaki satırlar güncel sürümdeki tek bir geçici kayda ait. Reddedilen işlemlerden sonra başlık korundu ve iş akışının durumu draft olarak kaldı.
+5fcb3f2 sürümündeki temel kontroller güncel sürümle eşleşti. Güncel testte aynı üye, aynı kayda erişirken yalnızca kaydın görünürlüğü değişti. Üye önce not yazıp rezervasyon yaptı. Kayıt özel olduktan sonra iki işlem de reddedildi. Başlık ve draft durumu korundu.
 
 | PostgreSQL ölçümü | Kota | Not | Kota hareketi | Durum geçişi |
 |---|---|---|---|---|
@@ -109,12 +109,40 @@ Chrome'da A-ASSET-110 kaydını önce sahibi olan görevli, sonra aynı kurumdan
 
 [tests/results/identity-access/owner.png](../tests/results/identity-access/owner.png) · [tests/results/identity-access/member.png](../tests/results/identity-access/member.png)
 
-## Sunucuda ayrı kontrol
+## Aynı yetkinin sunucuda sınanması
 
-Geçici kayıt üzerinde iki yazma kabul edildi, üçüncüsü reddedildi. PostgreSQL'de bir normal ve bir iç not vardı. REST ve GraphQL görevliye iki, üyeye bir not döndürdü. Yerel asistanın saklanan girdisi ve önizlemenin iki biçimi yalnızca normal notu içerdi. Önizleme doğrudan worker işlevinde sınandı. [tests/fixtures/note-preview.cjs](../tests/fixtures/note-preview.cjs) · [tests/results/identity-access/regression.txt](../tests/results/identity-access/regression.txt) (45-49)
+Üye normal not, görevli iç not ekledi. Üyenin iç not ekleme isteği reddedildi. PostgreSQL'de aynı iki satır kaldı. REST ve GraphQL görevliye iki, üyeye bir not döndürdü. Yerel asistanın saklanan girdisi ve önizlemenin iki biçimi yalnızca normal notu içerdi. Önizleme doğrudan worker işlevinde sınandı. [tests/fixtures/note-preview.cjs](../tests/fixtures/note-preview.cjs) · [tests/results/identity-access/regression.txt](../tests/results/identity-access/regression.txt) (45-49)
 
 ## Kod değişikliği ve sınır
 
-b3cffd8 sürümünde not ekleme ve okuma aynı kayıt iznine dayanıyordu (application/services/api/src/routes/records.ts, 370-374 ve 861-863). f729c72 sürümünde not türü de denetleniyor (362-383). application/services/web/src/App.tsx içinde oturum kapanınca korunan sayfalar kaldırılıyor (268-273). [tests/record-access.test.mjs](../tests/record-access.test.mjs) · [tests/browser/record-ui.mjs](../tests/browser/record-ui.mjs)
+b3cffd8 sürümünde uygulama not türünü yetki kararına katmıyordu (application/services/api/src/routes/records.ts, 370-374 ve 861-863). f729c72 sürümünde okuma ve yazma sırasında not türü de denetleniyor (362-383). application/services/web/src/App.tsx içinde oturum kapanınca korunan sayfalar kaldırılıyor (268-273). [tests/record-access.test.mjs](../tests/record-access.test.mjs) · [tests/browser/record-ui.mjs](../tests/browser/record-ui.mjs)
 
 > [EVIDENCE NEEDED] İlk Chrome ölçümü iç notu veya çıkış sonrası geri dönüşü sınamadı. Görevli aynı zamanda kayıt sahibi. Rolü sahiplikten ayıran ölçüm, yapay satırlarla yapılan karar testinde bulunuyor. [tests/results/identity-access/regression.txt](../tests/results/identity-access/regression.txt) (33-43)
+
+# Kanıtların kapsamı
+
+Rapor şablonunun 4. bölümünde her bulgu için önceki davranış, kontrollü olumsuz test, kalıcı durum, kök neden, düzeltme ve regresyon sonuçları isteniyor. Aşağıdaki tablo hangi sorunun hangi sayfada yanıtlandığını gösteriyor. Satırlar ekibin çalışma başlıklarıdır.
+
+| Sayfa ve sınır | Doğrulanan davranış | İlk sürümde eksik ölçüm |
+|---|---|---|
+| 2 · Oturum | Üyenin A oturumu kapanınca B çalışıyor. | Önceki girişin yeniden giriş ve çıkış sonrasındaki durumu |
+| 3 · Kayıt | Üye özel kayda yazamıyor. Kayıt üyenin yeni çıktısında yok. | Aynı kaydın iki kullanıcının saklanan çıktılarına yansıması |
+| 4 · İç not ve ekran | Üye normal notu görüyor. Çıkış sonrası kayıt ekranı kapanıyor. | İç not için rol karşılaştırması ve çıkış sonrası tarayıcı görünümü |
+
+[tests/identity.test.mjs](../tests/identity.test.mjs) · [tests/record-access.test.mjs](../tests/record-access.test.mjs) · [tests/browser/record-ui.mjs](../tests/browser/record-ui.mjs)
+
+## Eski kayıtlar hangi tarihe ait?
+
+29 Aralık günü 5fcb3f2 sürümünde oturum düzeltmesi zaten vardı. Bu sürümdeki altı oturum ölçümü güncel sonuçlarla eşleşti. b3cffd8 sürümünde kayıt yetkileri uygulanmıştı. Bu sürümde iki dışa aktarma sonucu ve altı ortak işlem için on izin satırı güncel sonuçlarla eşleşti. Yeni iç not izni bu karşılaştırmaya katılmadı.
+
+[tests/results/identity-access/comparison.txt](../tests/results/identity-access/comparison.txt) (31-51)
+
+## Bağımsız tekrar
+
+Saat 13.00'te aynı uygulama ve test koduyla ikinci kez çalıştırılan pakette 16 temel kontrol ve 20 regresyon testi geçti. Önceki çalıştırmayla 37 durum gözlemi ve Chrome günlüğü eşleşti. Sıfırlama sonrasında 0 oturum, 12 ekipman kaydı ve 1 denetim olayı vardı.
+
+[tests/results/identity-access/comparison.txt](../tests/results/identity-access/comparison.txt) (52-53) · [tests/results/identity-access/README.md](../tests/results/identity-access/README.md)
+
+> [EVIDENCE NEEDED] İlk ölçümde anonim not reddedildi. Bu gözlem başka kontrollerin geçmişteki etkisini açıklamıyor. İlgili eski sürümlerdeki etki ve Pack A eşleştirmesi belgelendikten sonra her doğrulanan vaka için ayrı kök neden ve kanıt kaydı açılabilir.
+
+Ekip kararları ve yapay zekâ katkısı · [ai-provenance/decisions.md](../ai-provenance/decisions.md) · [ai-provenance/prompts.md](../ai-provenance/prompts.md)
