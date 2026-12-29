@@ -47,3 +47,8 @@ Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci taraf
 - [Temel kontroller](../tests/results/identity-access/repeat/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/repeat/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/repeat/browser.txt) iki hesapta aynı sonucu verdi. [Son sayımlar](../tests/results/identity-access/repeat/reset.txt) başlangıçla eşleşti.
 - [Arşiv karşılaştırması](../tests/results/identity-access/comparison.txt) düzeltme sonrası sürümlerdeki oturum ve çıktı sonuçlarını da kapsıyor. Yeni çalıştırmanın 37 gözlemi önceki çalıştırmayla eşleşti. Eski sürümlerdeki güvenlik etkisi açık kaldı.
 
+### 2026-12-29 13:13–13:15 UTC+03 | Codex | Görünürlük ve denetim olayları
+
+- [Başlangıç](../tests/results/identity-access/impact/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/impact/regression.txt) 20/20, [Chrome](../tests/results/identity-access/impact/browser.txt) iki hesapta geçti. Test sürümü `999e8ec` ve uygulama sürümü `f729c72`.
+- Paylaşılan, özel ve yeniden paylaşılan kayıt için altı dosya ve ilgili işler PostgreSQL'de doğrulandı. [Sıfırlama](../tests/results/identity-access/impact/reset.txt) sonrası altı tablo sayımı ilk ölçümle eşleşti.
+

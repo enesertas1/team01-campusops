@@ -60,7 +60,8 @@ def page(index, content, scale, draw):
         text(width-x, 46, 'ÇALIŞMA TASLAĞI    /    29.12.2026', 9, cool, 'Strong', True)
         text(x, 84, title, 24, navy, 'Strong')
         rect(x, height-45, span, 0.7, '#ACC4C9')
-        text(x, height-26, 'TEAM 01     /     YEREL DOĞRULAMA                                      dc06366', 8.5, cool, 'Strong')
+        version = '999e8ec' if title == 'Görünürlük değişince erişim' else 'dc06366'
+        text(x, height-26, 'TEAM 01     /     YEREL DOĞRULAMA                                      ' + version, 8.5, cool, 'Strong')
         text(width-x, height-26, f'{index:02}   /   {len(pages):02}', 9, teal, 'Strong', True)
     for b in blocks:
         if b.startswith('## '):
@@ -75,7 +76,8 @@ def page(index, content, scale, draw):
             sizes = {'Ölçüm': [0.25, 0.32, 0.43], 'Başlangıç': [0.22, 0.53, 0.25],
                      'İşlem': [0.51, 0.20, 0.29], 'PostgreSQL ölçümü': [0.40, 0.10, 0.10, 0.20, 0.20],
                      'Tarayıcı gözlemi': [0.41, 0.27, 0.32],
-                     'Sayfa ve sınır': [0.22, 0.39, 0.39]}[cols[0]]
+                     'Sayfa ve sınır': [0.22, 0.39, 0.39],
+                     'Görünürlük': [0.32, 0.34, 0.34]}[cols[0]]
             for j, line in enumerate([lines[0]] + lines[2:]):
                 row = [v.strip() for v in line.strip('|').split('|')]
                 assert len(row) == len(sizes)

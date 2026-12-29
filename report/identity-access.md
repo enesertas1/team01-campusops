@@ -30,7 +30,7 @@ ZIP'teki 103 dosya, original-pack ve main (afc9118) sürümlerindeki karşılık
 
 > [EVIDENCE NEEDED] İlk kategori için üç vaka bekleniyor. Pack A numaraları ile bu çalışmaların birebir eşleşmesi ve önceki sürümlerdeki olumsuz işlemlerin gerçek etkisi henüz belgelenmedi. İç notlar ve çıkış ekranı mevcut kontrolleri destekliyor.
 
-Uygulama sürümü f729c72, ölçüm sürümü dc06366. Ekip onayı bekleyen izin varsayımları ve yapay zekâ katkıları [ai-provenance/decisions.md](../ai-provenance/decisions.md) dosyasında kayıtlı.
+Uygulama sürümü f729c72. İlk ölçümler dc06366, sayfa 6'daki genişletilmiş testler 999e8ec sürümüne ait. İzin varsayımları ve yapay zekâ katkıları [ai-provenance/decisions.md](../ai-provenance/decisions.md) dosyasında kayıtlı.
 
 # Oturumun geçerliliği
 
@@ -149,3 +149,35 @@ Saat 13.00'te aynı uygulama ve test koduyla ikinci kez çalıştırılan pakett
 > [EVIDENCE NEEDED] İlk ölçümde anonim not reddedildi. Bu gözlem başka kontrollerin geçmişteki etkisini açıklamıyor. İlgili eski sürümlerdeki etki ve Pack A eşleştirmesi belgelendikten sonra her doğrulanan vaka için ayrı kök neden ve kanıt kaydı açılabilir.
 
 Ekip kararları ve yapay zekâ katkısı · [ai-provenance/decisions.md](../ai-provenance/decisions.md) · [ai-provenance/prompts.md](../ai-provenance/prompts.md)
+
+# Görünürlük değişince erişim
+
+Aynı ekipman kaydının sahibi ve bir üye, oturumlarını değiştirmeden üç aşamaya katıldı. Sahibi kaydı özel yaptı ve sonra tekrar paylaştı. Her aşamada iki yeni JSON çıktısı üretildi. Test, altı ayrı tamamlanmış işi PostgreSQL'deki dosya kayıtlarıyla eşleştirdi.
+
+## Yeni çıktılardaki test kaydı
+
+| Görünürlük | Sahibin çıktısı | Üyenin çıktısı |
+|---|---|---|
+| Paylaşılan | 9 kayıt içinde 1 kez | 9 kayıt içinde 1 kez |
+| Özel | 9 kayıt içinde 1 kez | 8 kayıt içinde yok |
+| Yeniden paylaşılan | 9 kayıt içinde 1 kez | 9 kayıt içinde 1 kez |
+
+Üyenin çıktısındaki değişim yalnızca kayıt özelken görüldü. Sahibin erişimi sürdü. REST, GraphQL, rapor ve denetim özeti de üç aşamadaki beklenen görünürlüğü doğruladı. Daha önce oluşturulmuş dosyaların geri alınması bu testin dışında.
+
+[tests/record-access.test.mjs](../tests/record-access.test.mjs) · [tests/results/identity-access/impact/regression.txt](../tests/results/identity-access/impact/regression.txt) (51-66)
+
+## Kayıt ve oturum bütünlüğü
+
+Üyenin özel kayda not ekleme ve rezervasyon işlemleri reddedildi. PostgreSQL'de kota 1, not sayısı 2, kota hareketi 1 ve durum geçişi 0 olarak kaldı. Normal not ile iç not için birer satır vardı. Chrome'da görevli iç notu gördü, üye görmedi.
+
+[tests/results/identity-access/impact/regression.txt](../tests/results/identity-access/impact/regression.txt) (52-66) · [tests/results/identity-access/impact/browser.txt](../tests/results/identity-access/impact/browser.txt)
+
+Ayrı oturum testinde üç giriş, üç oturum satırındaki giriş referanslarıyla eşleşti. Yeniden giriş önceki oturumu kapattı. İki kullanıcı çıkışı iki iptal satırındaki denetim kaydıyla eşleşti. Sonunda testten kalan etkin oturum yoktu.
+
+[tests/identity.test.mjs](../tests/identity.test.mjs) · [tests/results/identity-access/impact/regression.txt](../tests/results/identity-access/impact/regression.txt) (26-38)
+
+## Test sonucu
+
+Başlangıç kontrolleri 16/16, regresyon paketi 20/20 geçti. Son sıfırlamada başlangıçtaki altı tablo sayımı yeniden elde edildi. [tests/results/identity-access/impact/smoke.txt](../tests/results/identity-access/impact/smoke.txt) · [tests/results/identity-access/impact/reset.txt](../tests/results/identity-access/impact/reset.txt)
+
+> [EVIDENCE NEEDED] Karşılaştırma güncel uygulamada yalnızca kayıt görünürlüğünü değiştirdi. İlk sürümde bu işlemlerin yetkisiz erişime neden olup olmadığı bu ölçümden anlaşılamaz.

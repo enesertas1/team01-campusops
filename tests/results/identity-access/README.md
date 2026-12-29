@@ -1,8 +1,19 @@
 # İlk kategori için kanıt dizini
 
-29 Aralık 2026, Team 01, Pack A. Çalıştırılan test kodu `dc06366`, son uygulama değişikliği `f729c72`. Kullanılan Docker Compose projesi `campusops-team01`. Bütün uygulama istekleri yerel proxy üzerinden gitti. Geçici tablo, önizleme ve veritabanı okumaları yerel servislerde çalıştı.
+29 Aralık 2026, Team 01, Pack A. İlk test kodu `dc06366`, genişletilmiş ölçüm `999e8ec`, son uygulama değişikliği `f729c72`. Kullanılan Docker Compose projesi `campusops-team01`. Bütün uygulama istekleri yerel proxy üzerinden gitti. Geçici tablo, önizleme ve veritabanı okumaları yerel servislerde çalıştı.
 
 [Kategori raporu](../../../report/identity-access.md) · [PDF](../../../report/identity-access.pdf) · [Vaka takibi](../../../notes/case-register.md)
+
+## Güncel sürümde erişimin etkisi
+
+29 Aralık 2026 saat 13.13-13.15 (UTC+03). [Başlangıç](impact/smoke.txt) 16/16 ve [regresyon](impact/regression.txt#L92-L99) 20/20 geçti. Önceki ölçümlerin günlükleri korundu.
+
+- [Oturum satırları ve denetim olayları](impact/regression.txt#L26-L38) kullanıcı, kurum ve giriş referansı üzerinden eşleşti. Aynı üyenin üç girişinden biri yeniden girişti. İki açık çıkış ayrıca doğrulandı.
+- [Altı çıktı](impact/regression.txt#L51-L66) aynı kaydın paylaşılan, özel ve yeniden paylaşılan durumlarını gösteriyor. Her çıktı ayrı bir tamamlanmış işle ilişkilendirildi. Sırasıyla üye için 1, 0, 1 ve sahibi için 1, 1, 1 eşleşme bulundu.
+- [Chrome günlüğü](impact/browser.txt) · [Görevli](impact/owner.png) · [Üye](impact/member.png). Bu ekranlar iç not kontrolünde kullanılan A-ASSET-110 kaydına ait. Dışa aktarma testi ayrı bir geçici kayıt oluşturdu.
+- [Son sıfırlama](impact/reset.txt) sonrasında sırasıyla 0 oturum, 12 kayıt, 1 denetim olayı, 14 not, 3 dosya ve 0 iş sayıldı. Bu sayımlar ilk çalıştırma öncesi değerlerle eşleşti.
+
+Bu ölçüm aynı uygulamada izin değişikliğini sınadı. İlk sürümdeki güvenlik etkisi için ayrı kanıt gerekiyor.
 
 ## Hangi ölçüm nerede?
 
