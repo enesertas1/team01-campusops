@@ -1,0 +1,2 @@
+# DB readback: what A-ASSET-102 really is
+A-ASSET-102|A-EQ-T2|private|A-EQ-T2-MEMBER

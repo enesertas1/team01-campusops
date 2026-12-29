@@ -1,0 +1,4 @@
+# Baseline: T1 member reads own record A-ASSET-101
+HTTP/1.1 200 OK
+# Negative: same T1 member requests T2 private record A-ASSET-102
+HTTP/1.1 200 OK

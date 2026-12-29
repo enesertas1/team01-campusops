@@ -1,5 +1,31 @@
 # Team 01 · Pack A | Vaka takibi
 
+## Cases
+
+Earlier report filter logs under `evidence/drafts/` use "F01" as an old working label.
+That work is now F15.
+
+| Case | Domain | Surface | Status |
+|---|---|---|---|
+| F01 | Identity, access, session | Record detail | Verified |
+| F02 | Identity, access, session | Record export | Fixed in code, evidence pending |
+| F03 | Identity, access, session | Session and logout | Fixed in code, evidence pending |
+| F04 | API and query layer | OAuth login | Open |
+| F05 | API and query layer | JWT verification | Fixed in code, evidence pending |
+| F06 | API and query layer | GraphQL permissions | Fixed in code, evidence pending |
+| F07 | API and query layer | Record list filter | Fixed in code, evidence pending |
+| F08 | Workflow and concurrency | State transition | Partly fixed |
+| F09 | Workflow and concurrency | Quota reservation | Fixed in code, evidence pending |
+| F10 | Client and HTTP | Note rendering and CSP | Open |
+| F11 | Client and HTTP | Recovery link host and cache | Open |
+| F12 | Files, XML, fetch | Artifact download path | Fixed in code, evidence pending |
+| F13 | Files, XML, fetch | XML import | Open |
+| F14 | Files, XML, fetch | URL preview fetch | Open |
+| F15 | Components and workload | Report filter component | Fixed in code, evidence pending |
+| F16 | Components and workload | Internal service token | Open |
+| F17 | AI assistant | Summarize | Open |
+| F18 | AI assistant | Execute | Open |
+
 Kaynak, ekibin 29 Aralık 2026 tarihinde paylaştığı “Authorized Local Scope” ve
 “Frozen Scope” metnidir. Vaka numaraları pakete göre karıştırılmıştır.
 Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir kez sayılır.
