@@ -9,7 +9,7 @@ That work is now F15.
 |---|---|---|---|
 | F01 | Identity, access, session | Record detail | Verified |
 | F02 | Identity, access, session | Record export | Verified |
-| F03 | Identity, access, session | Session and logout | Fixed in code, evidence pending |
+| F03 | Identity, access, session | Session and logout | Verified |
 | F04 | API and query layer | OAuth login | Open |
 | F05 | API and query layer | JWT verification | Fixed in code, evidence pending |
 | F06 | API and query layer | GraphQL permissions | Fixed in code, evidence pending |

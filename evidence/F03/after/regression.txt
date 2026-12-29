@@ -1,0 +1,14 @@
+▶ Logout ends the server-side session
+  ✔ positive: an active session opens the private profile (211.9322ms)
+  ✔ negative: the same session is refused after logout (208.3313ms)
+✔ Logout ends the server-side session (654.0208ms)
+ℹ Before logout | HTTP 200 | PostgreSQL {"user":"A-EQ-T1-MEMBER","revoked":false}
+ℹ After logout | HTTP 401 | PostgreSQL {"user":"A-EQ-T1-MEMBER","revoked":true}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 721.9475

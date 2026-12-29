@@ -30,7 +30,7 @@ if [ -n "${JOB:-}" ]; then
     echo "  poll $i: $st" >> "$TR"
     [ "$st" = "completed" ] && break; sleep 0.5
   done
-  echo "# DB readback: artifact ART-EXP-$JOB (owner, and does it leak $FOREIGN?)" | tee -a "$OUT/db.txt"
+  echo "# DB readback: artifact ART-EXP-$JOB (owner, and does it leak $FOREIGN?)" | tee "$OUT/db.txt"
   docker compose -p "$PROJECT" exec -T postgres psql -XAtq -U campusops -d campusops -c \
     "SELECT artifact_id, owner_user_id, tenant_id,
        (content_text LIKE '%$FOREIGN%') AS leaks_foreign_record
