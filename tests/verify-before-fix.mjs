@@ -5,15 +5,19 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+// Logs retain their original run labels. Resolve the corresponding commits in the review branch.
+const review = JSON.parse(readFileSync(new URL('./review-revisions.json', import.meta.url), 'utf8'));
+const revision = label => review[label] ?? label;
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trimEnd();
 const section = (title, before, change) => {
-  assert.equal(git('rev-parse', change + '^'), git('rev-parse', before));
+  assert.equal(git('rev-parse', revision(change) + '^'), git('rev-parse', revision(before)));
   console.log('\n' + title + ' | baseline ' + before + ' | change ' + change);
 };
 function excerpt(commit, path, ranges) {
-  const blob = git('rev-parse', commit + ':' + path);
+  const source = revision(commit) + ':' + path;
+  const blob = git('rev-parse', source);
   assert.equal(git('rev-parse', 'HEAD:' + path), blob);
-  const archived = git('show', commit + ':' + path);
+  const archived = git('show', source);
   const local = readFileSync(new URL('../' + path, import.meta.url), 'utf8').replaceAll('\r\n','\n').trimEnd();
   assert.equal(local, archived, path + ' changed since archive');
   const rows = archived.split('\n');

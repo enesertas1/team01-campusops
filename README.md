@@ -59,6 +59,12 @@ The [identity and access draft](report/identity-access.pdf) has an
 Run `node tests/compare-identity-evidence.mjs` to compare archived observations offline.
 The draft distinguishes observed behavior from unverified historical impact.
 
+The archived logs retain their original revision labels. Use the
+[revision map](tests/review-revisions.json) to locate the corresponding commits
+on this branch. With full Git history, run `node tests/verify-before-fix.mjs`
+to reproduce the cited excerpts. The review branch keeps the original
+`ai-provenance/prompts.md` template and the [decision log](ai-provenance/decisions.md).
+
 The [team tracker](notes/case-register.md) covers seven boundaries, 18 cases
 and four multi-step scenarios. Pack-specific case numbers are shuffled.
 Keep unassigned material in `evidence/drafts/` until the mapping is established.
@@ -87,7 +93,8 @@ earlier runs. This check adds one internal note to a seeded shared record.
 
 Run `node --test tests/report-filter.test.mjs` against the current local stack for the
 focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists only to
-replay the pre-change contract against a local stack built from `f834325`.
+replay the pre-change contract against a local stack built from `9ebe94a`
+(archived as `f834325`).
 Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
