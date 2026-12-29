@@ -51,3 +51,4 @@ PASS | b3cffd8 | six existing actions only, excluding the newly introduced inter
   ℹ admin outside own tenant | allowed: none
 PASS | Repeat run | 37 state observations, 16 smoke checks and Chrome log matched.
 PASS | Repeat run | 20/20 regression suite | reset verified: 0 sessions, 12 records, 1 audit event.
+PASS | original-pack to dc06366 | 16/16 functional checks matched. Original run skipped reset.

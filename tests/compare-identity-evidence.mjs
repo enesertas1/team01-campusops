@@ -59,3 +59,10 @@ assert.deepEqual(repeat('browser'), browser);
 assert.deepEqual(repeat('reset').slice(-3), ['sessions|domain_records|audit_logs', '0|12|1', '']);
 console.log('PASS | Repeat run | 37 state observations, 16 smoke checks and Chrome log matched.');
 console.log('PASS | Repeat run | 20/20 regression suite | reset verified: 0 sessions, 12 records, 1 audit event.');
+
+// The original team log skipped reset. Compare only the ordered functional checks.
+const initial = read('../evidence/baseline/test-before-fixes.txt');
+assert.ok(initial.includes('[test] Skipping reset.sh (--no-reset).'));
+assert.ok(initial.includes('ALL 16/16 SMOKE CHECKS PASSED for pack A (equipment).'));
+assert.deepEqual(smoke(initial), smoke(read(out + 'smoke.txt')));
+console.log('PASS | original-pack to dc06366 | 16/16 functional checks matched. Original run skipped reset.');

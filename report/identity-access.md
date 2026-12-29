@@ -13,17 +13,20 @@ Team 01, Pack A ekipman uygulamasında aynı kullanıcının iki oturumunu ve ik
 
 ## Önceki sürümlerle karşılaştırma
 
-Sadece her iki sürümde de kaydedilen gözlemler karşılaştırıldı. Sonuçlar mevcut işlevlerin sürdüğünü gösteriyor. İlk ölçümler farklı geliştirme aşamalarından geliyor.
+İlk ekip günlüğünde sıfırlama atlanmıştı. Bu nedenle o günlük için yalnızca 16 işlev kontrolünün sırasını ve sonucunu karşılaştırdık. Sonraki sürümlerde de her iki tarafta kayıtlı gözlemleri kullandık.
 
 | Başlangıç | Ortak ölçüm | Sonuç |
 |---|---|---|
+| original-pack | İlk ekip günlüğündeki işlev kontrolleri | 16/16 eşleşti |
 | 63b2e65 | Üye oturumu, normal not ve anonim istek | 4/4 eşleşti |
 | 5fcb3f2 | Temel uygulama kontrolleri | 16/16 eşleşti |
 | b3cffd8 | Formlar, yenileme ve oturum sayıları | 6/6 eşleşti |
 
-[tests/compare-identity-evidence.mjs](../tests/compare-identity-evidence.mjs) · [tests/results/identity-access/comparison.txt](../tests/results/identity-access/comparison.txt) (1-30)
+[tests/compare-identity-evidence.mjs](../tests/compare-identity-evidence.mjs) · [tests/results/identity-access/comparison.txt](../tests/results/identity-access/comparison.txt) (1-30, 54)
 
 ## Teslim durumu
+
+ZIP'teki 103 dosya, original-pack ve main (afc9118) sürümlerindeki karşılıklarıyla birebir eşleşti. F01 şablonda örnek olarak geçiyor. [tests/results/identity-access/pack-review.md](../tests/results/identity-access/pack-review.md)
 
 > [EVIDENCE NEEDED] İlk kategori için üç vaka bekleniyor. Pack A numaraları ile bu çalışmaların birebir eşleşmesi ve önceki sürümlerdeki olumsuz işlemlerin gerçek etkisi henüz belgelenmedi. İç notlar ve çıkış ekranı mevcut kontrolleri destekliyor.
 

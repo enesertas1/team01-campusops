@@ -6,6 +6,8 @@
 
 ## Hangi ölçüm nerede?
 
+[ZIP ve Git sürümleri](pack-review.md) hangi belgelerin başlangıç paketinden geldiğini ve ilk işlev testinin sınırlarını gösteriyor.
+
 | Konu | İlk kayıt | Yeni ölçüm | Kanıt sınırı |
 |---|---|---|---|
 | Üye girişi, anonim not, üyenin kendi notu ve çıkış | [63b2e65](../../../evidence/drafts/identity/before.txt) | [PostgreSQL 77-80](regression.txt#L77-L80) | Dört gözlem iki sürümde de aynı |
