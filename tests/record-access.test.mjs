@@ -109,11 +109,14 @@ test('Shared to private lifecycle on a newly created test record', async t => {
       assert.equal(summary.status, 200);
       assert.deepEqual((await summary.json()).items.map(r => r.record_id), expected);
     }
-    async function checkExport(session, actor, visible) {
+    const seenJobs = new Set();
+    async function checkExport(session, actor, visible, phase) {
       const queued = await request(pack.routes.exports, { ...session, body: { format: 'json' } });
       assert.equal(queued.status, 202);
       const { job } = await queued.json();
       const jobId = job.jobId ?? job.job_id;
+      assert.ok(jobId && !seenJobs.has(jobId), 'Each observation must use a new export');
+      seenJobs.add(jobId);
       const deadline = Date.now() + 15000;
       let completed = false;
       while (Date.now() < deadline) {
@@ -130,13 +133,26 @@ test('Shared to private lifecycle on a newly created test record', async t => {
           'outsideScope', count(*) FILTER (WHERE item->>'tenantId' <> :'tenant'
             OR (item->>'visibility' = 'private' AND item->>'ownerUserId' <> :'actor')),
           'total',count(*))
-        FROM artifacts a CROSS JOIN LATERAL jsonb_array_elements(a.content_text::jsonb->'records') item
+        FROM artifacts a
+        JOIN async_jobs j ON j.job_id=:'job' AND j.status='completed'
+          AND j.tenant_id=a.tenant_id AND j.created_by_user_id=a.owner_user_id
+        CROSS JOIN LATERAL jsonb_array_elements(a.content_text::jsonb->'records') item
         WHERE a.artifact_id = 'ART-EXP-' || :'job' AND a.owner_user_id = :'actor'
           AND a.tenant_id = :'tenant'`, { job: jobId, id, tenant: actor.tenantId, actor: actor.userId });
       assert.ok(saved.total > 0, 'Expected a persisted JSON export with records');
       assert.equal(saved.outsideScope, 0);
       assert.equal(saved.matching, visible ? 1 : 0);
-      t.diagnostic('Private | ' + actor.role + ' export in PostgreSQL ' + JSON.stringify(saved));
+      t.diagnostic(phase + ' | ' + actor.role + ' export in PostgreSQL ' + JSON.stringify(saved));
+      return saved;
+    }
+    async function capturePhase(phase, expectedState, memberCanRead) {
+      assert.deepEqual(state(), expectedState);
+      await lists(creator, true);
+      await lists(colleague, memberCanRead);
+      const ownerExport = await checkExport(creator, owner, true, phase);
+      const memberExport = await checkExport(colleague, member, memberCanRead, phase);
+      assert.deepEqual(state(), expectedState);
+      return { ownerExport, memberExport };
     }
     const start = state();
     assert.deepEqual(start, { visibility: 'tenant', titleMatches: true, state: 'draft',
@@ -211,15 +227,15 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     assert.deepEqual(afterDenial, sharedState);
     t.diagnostic('Shared | PostgreSQL after denied edit and transition ' + JSON.stringify(afterDenial));
 
+    const shared = await capturePhase('Shared', sharedState, true);
     const update = await request(detail, { ...creator, method: 'PATCH', body: { visibility: 'private' } });
     assert.equal(update.status, 200);
     const privateState = state();
     assert.deepEqual(privateState, { ...sharedState, visibility: 'private' });
     t.diagnostic('Private | PostgreSQL after owner update ' + JSON.stringify(privateState));
-    await lists(creator, true);
-    await lists(colleague, false);
-    await checkExport(creator, owner, true);
-    await checkExport(colleague, member, false);
+    const hidden = await capturePhase('Private', privateState, false);
+    assert.deepEqual(hidden.ownerExport, shared.ownerExport);
+    assert.equal(hidden.memberExport.total, shared.memberExport.total - 1);
     assert.equal((await request(detail, creator)).status, 200);
     assert.equal((await request(detail, colleague)).status, 404);
     assert.equal((await request(detail + '/notes', { ...colleague, body: { body: 'Test note' } })).status, 404);
@@ -227,6 +243,14 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     assert.equal((await request(route(pack.routes.reserve), { ...colleague, body: { amount: 1 } })).status, 404);
     assert.deepEqual(state(), privateState);
     t.diagnostic('Private | only creator sees the test record. Denied actions left PostgreSQL unchanged ' + JSON.stringify(privateState));
+
+    // Restore the original sharing setting on this disposable record. Both sessions stay the same.
+    const restore = await request(detail, { ...creator, method: 'PATCH', body: { visibility: 'tenant' } });
+    assert.equal(restore.status, 200);
+    const restored = await capturePhase('Restored', sharedState, true);
+    assert.deepEqual(restored, shared);
+    assert.equal(seenJobs.size, 6);
+    t.diagnostic('Restored | six distinct completed jobs and stored exports verified. PostgreSQL ' + JSON.stringify(state()));
   } finally {
     for (const session of sessions) {
       const res = await request('/auth/logout', { ...session, body: {} });

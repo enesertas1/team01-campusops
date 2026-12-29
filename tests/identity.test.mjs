@@ -30,6 +30,16 @@ function snapshot() {
   return readState(`SELECT json_build_object(
     'active', count(*) FILTER (WHERE s.revoked_at IS NULL AND s.expires_at > now()),
     'revoked', count(*) FILTER (WHERE s.revoked_at IS NOT NULL),
+    'loginEvents', count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM audit_logs a WHERE a.target_type = 'session' AND a.status = 'ok'
+          AND a.event_type = 'auth.login' AND a.target_id = s.data->>'loginTokenId'
+          AND a.actor_user_id = s.user_id AND a.tenant_id = s.tenant_id
+    )),
+    'logoutEvents', count(*) FILTER (WHERE s.revoked_at IS NOT NULL AND EXISTS (
+        SELECT 1 FROM audit_logs a WHERE a.target_type = 'session' AND a.status = 'ok'
+          AND a.event_type = 'auth.logout' AND a.target_id = s.data->>'loginTokenId'
+          AND a.actor_user_id = s.user_id AND a.tenant_id = s.tenant_id
+    )),
     'bound', count(*) FILTER (WHERE s.revoked_at IS NULL AND s.expires_at > now()
         AND s.data->>'loginTokenId' IS NOT NULL AND s.role = u.role AND u.is_active),
     'auditLeaks', count(*) FILTER (WHERE EXISTS (
@@ -88,14 +98,19 @@ test('Member identity, rotation and logout across two local browser sessions', a
   assert.equal(health.packId, pack.packId);
   assert.equal(health.domainSlug, pack.domainSlug);
   const start = snapshot();
-  function verify(label, active, revoked) {
+  function verify(label, active, revoked, explicitLogouts = 0) {
     const current = snapshot();
     assert.deepEqual(current, {
       active: start.active + active, revoked: start.revoked + revoked,
+      loginEvents: start.loginEvents + active + revoked,
+      logoutEvents: start.logoutEvents + explicitLogouts,
       bound: start.bound + active, auditLeaks: start.auditLeaks
     });
     t.diagnostic(label + ' | PostgreSQL changes: active=' + active + ', revoked=' + revoked +
       ', role and login reference matched=' + active + ', cookie IDs used as audit targets=0');
+    t.diagnostic('Session rows matched to audit | ' + label +
+      ' | login=' + (current.loginEvents - start.loginEvents) +
+      ', explicit logout=' + (current.logoutEvents - start.logoutEvents));
   }
 
   let first, second, rotated;
@@ -121,11 +136,11 @@ test('Member identity, rotation and logout across two local browser sessions', a
     await signOut(rotated);
     await checkBoth(rotated, false);
     await checkBoth(second, true);
-    verify('First browser logged out', 1, 2);
+    verify('First browser logged out', 1, 2, 1);
 
     await signOut({ cookie: second.cookie, csrf: second.csrf });
     await checkBoth(second, false);
-    verify('Second browser logged out', 0, 3);
+    verify('Second browser logged out', 0, 3, 2);
   } finally {
     // A failed assertion must not leave a test login active.
     for (const session of [first, second, rotated]) {
