@@ -37,7 +37,13 @@ if [ -n "${JOB:-}" ]; then
      FROM artifacts WHERE artifact_id='ART-EXP-$JOB';" | tee -a "$OUT/db.txt"
 else
   echo "# No job was created (request was refused)." | tee -a "$TR"
-  echo "no-artifact (export refused before a job was queued)" | tee "$OUT/db.txt"
+  echo "# DB readback: jobs and artifacts of A-EQ-T1-MEMBER that hold $FOREIGN" | tee "$OUT/db.txt"
+  docker compose -p "$PROJECT" exec -T postgres psql -XAtq -U campusops -d campusops -c \
+    "SELECT 'export_jobs_for_foreign_record', count(*) FROM async_jobs
+       WHERE created_by_user_id='A-EQ-T1-MEMBER' AND payload::text LIKE '%$FOREIGN%'
+     UNION ALL
+     SELECT 'artifacts_with_foreign_record', count(*) FROM artifacts
+       WHERE owner_user_id='A-EQ-T1-MEMBER' AND content_text LIKE '%$FOREIGN%';" | tee -a "$OUT/db.txt"
 fi
 rm -f "$JAR"
 echo "---- saved to $OUT"
