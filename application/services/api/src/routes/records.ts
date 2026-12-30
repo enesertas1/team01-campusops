@@ -443,6 +443,25 @@ export async function transitionRecordInDb(ctx: AppContext, auth: AuthContext, i
         };
         let nextState: string;
         if (explicitToState) {
+            // The workflow only defines two legal edges: draft -> interim and
+            // interim -> terminal. explicitToState used to be accepted verbatim,
+            // letting any caller who passes the base campusops_record_allowed(...,
+            // 'transition') check jump straight to an arbitrary state string
+            // (including the terminal state from draft, or back out of terminal).
+            const legalNextState: Record<string, string> = {
+                draft: ctx.pack.interimState,
+                [ctx.pack.interimState]: ctx.pack.terminalState,
+            };
+            const allowedToState = legalNextState[fromState];
+            if (!allowedToState || explicitToState !== allowedToState) {
+                await logDeniedTransition("invalid_explicit_target_state", explicitToState);
+                await client.query("ROLLBACK");
+                return {
+                    ok: false,
+                    status: 409,
+                    error: `Cannot transition from '${fromState}' to '${explicitToState}'`,
+                };
+            }
             nextState = explicitToState;
         }
         else if (fromState === "draft") {
