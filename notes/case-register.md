@@ -113,3 +113,30 @@ Hiçbiri henüz "doğrulanmış" sayılmıyor — canlı kanıt takımın kendi 
 Bu dört taslak da toplam sayıma (0/18) henüz eklenmedi; resmi F/C numarası ve
 canlı kanıt olmadan eklenmemeli. Eklendiğinde "API, OAuth/JWT, GraphQL ve
 sorgu katmanı" satırının "Gereken 4 / Doğrulanan 0" durumu değişecek.
+
+## Üçüncü AI oturumu — Ege hariç kalan boşluklar (30-31 Aralık 2026)
+
+Proje genelinde "eksik kalan ne?" sorusuna cevaben yapılan kategori bazlı
+analizde, aşağıdaki üç kategorinin her birinde gerekenin yalnızca 1/2'sinin
+tamamlandığı görüldü: İş akışı ve eşzamanlılık, İstemci tarafında gösterim/
+HTTP yönlendirme/önbellek, Yerel model ve ajan yönetimi. Ekibin açık isteği
+üzerine, Ege'nin sorumlu olduğu alanlara (kimlik/erişim/oturum, kayıt
+erişimi, SBOM/rapor filtresi) dokunulmadan bu üç kategorideki eksik ikinci
+bulgular dolduruldu.
+
+| Taslak | Alan | Durum | Kanıt/test |
+|---|---|---|---|
+| [quota-reserve-idempotency-bypass](../evidence/drafts/quota-reserve-idempotency-bypass/README.md) | İş akışı ve eşzamanlılık | Düzeltildi + test | [tests/quota-reserve-idempotency.test.mjs](../tests/quota-reserve-idempotency.test.mjs) |
+| [record-notes-stored-xss](../evidence/drafts/record-notes-stored-xss/README.md) | İstemci tarafında gösterim/önbellek | Düzeltildi + statik regresyon testi (canlı tarayıcı kanıtı bekleniyor) | [tests/record-notes-xss-static.test.mjs](../tests/record-notes-xss-static.test.mjs) |
+| [agent-prompt-injection-isolation](../evidence/drafts/agent-prompt-injection-isolation/README.md) | Yerel model ve ajan yönetimi | Düzeltildi + test | [tests/agent-prompt-isolation.test.mjs](../tests/agent-prompt-isolation.test.mjs) |
+
+Bu üç taslak da toplam sayıma (0/18) henüz eklenmedi; resmi F/C numarası ve
+canlı kanıt olmadan eklenmemeli. Eklendiğinde ilgili üç kategorinin
+"Gereken 2 / Doğrulanan 1" durumu "Doğrulanan 2"ye çıkacak (XSS için canlı
+kanıt — tarayıcı ekran görüntüsü — hâlâ gerekli).
+
+Bu oturumda **hiç dokunulmayanlar** (kasıtlı olarak, Ege'nin sorumluluğu):
+kimlik/erişim/oturum alanı, kayıt erişimi (record-access) alanı, SBOM/rapor
+filtresi alanı, ve `notes/case-register.md`'nin üst özet tablosu/resmi
+F0x-Cx numaralandırması (bu, takımın/Ege'nin kararı — AI tarafından
+atanmadı). C1-C4 senaryoları da bu oturumda formalize edilmedi.

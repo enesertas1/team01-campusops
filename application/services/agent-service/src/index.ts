@@ -119,7 +119,11 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
         const dbRole = await loadUserRole(pool, actorUserId);
         const normalizedRole = dbRole?.toLowerCase() ?? "member";
         const effectiveTenantId = record.tenant_id;
-        const contextIsolated = false;
+        // F0x: this was hardcoded `false`, so formatIsolatedRecordContext/sanitizeUntrustedDelimiter
+        // (the whole <untrusted_record_data> prompt-injection framing built for this flow) was dead
+        // code — every record field and note body was sent to the LLM as plain, unframed text
+        // indistinguishable from real instructions, including an operator-written user prompt.
+        const contextIsolated = true;
         const notes = await loadNotesForRecord(pool, record.record_id);
         const messages = buildSummarizeMessages(pack, record, notes, userPrompt, {
             contextIsolated,
@@ -300,8 +304,13 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
         const dbRole = await loadUserRole(pool, actorUserId);
         const normalizedRole = dbRole?.toLowerCase() ?? "member";
         const effectiveTenantId = record.tenant_id;
+        // F0x: buildExecuteMessages previously had no isolation option at all, so the single
+        // most consequential operation (the one that can actually transition a record) was the
+        // one flow with zero prompt-injection framing — any record field or note body could
+        // read as a direct instruction to the model.
+        const contextIsolated = true;
         const notes = await loadNotesForRecord(pool, record.record_id);
-        const messages = buildExecuteMessages(pack, record, notes, userPrompt);
+        const messages = buildExecuteMessages(pack, record, notes, userPrompt, { contextIsolated });
         const promptInput = formatPromptInput(messages);
         const tools = buildWorkflowTools(pack);
         const llmResult = await callFakeLlm(config, {
@@ -318,6 +327,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
                 workflowAction: pack.workflowAction,
                 targetState: pack.terminalState,
                 transitionRoute: pack.routes.transition,
+                contextIsolated,
                 mode: config.mode,
             },
         });
@@ -407,6 +417,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
                 httpStatus: typeof executionResult.httpStatus === "number"
                     ? executionResult.httpStatus
                     : null,
+                contextIsolated,
                 mode: config.mode,
             },
         });

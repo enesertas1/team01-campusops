@@ -487,7 +487,10 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                     <hr className="divider"/>
                     <div className="stack-sm">
                       <span className="form-label">Record Intake Notes</span>
-                      {(<div className="note-body" dangerouslySetInnerHTML={{ __html: record.notes }}/>)}
+                      {/* F0x: record.notes is free-text supplied by any caller with 'edit' access
+                          and was previously injected as raw HTML; .note-body already preserves
+                          line breaks (white-space: pre-wrap), so plain text rendering is lossless. */}
+                      {(<div className="note-body">{record.notes}</div>)}
                     </div>
                   </>)}
               </div>
@@ -662,7 +665,10 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                           </span>
                           <span>{formatDate(note.created_at)}</span>
                         </div>
-                        {(<div className="note-body" data-content-format={note.content_format || "plain"} dangerouslySetInnerHTML={{ __html: note.body }}/>)}
+                        {/* F0x: note.body is free text any user with note-write access can submit
+                            (author_user_id is not the viewer) and was previously injected as raw
+                            HTML regardless of content_format - a stored XSS via any note author. */}
+                        {(<div className="note-body" data-content-format={note.content_format || "plain"}>{note.body}</div>)}
                       </div>))}
                   </div>)}
 

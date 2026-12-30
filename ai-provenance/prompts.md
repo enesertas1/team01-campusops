@@ -42,3 +42,37 @@ kontrol olduğunu gösteriyor). Dördü için de kod düzeltmesi uygulandı ve t
 bir regresyon test dosyasında (`tests/oauth-graphql-hardening.test.mjs`)
 pozitif/negatif kontrollerle test edildi. Docker bu AI oturumunda da
 çalıştırılamadığı için canlı kanıt yine takımın kendi ortamında üretilmeli.
+
+## Üçüncü AI oturumu (aynı branch, Ege hariç kalan boşluklar)
+
+İstek: ekip, proje genelinde test edilmesi gerekenlerin bitip bitmediğini
+sordu. `notes/case-register.md`'nin üst tablosu hâlâ 0/18 gösteriyordu;
+kategori bazında yapılan analizde İş akışı ve eşzamanlılık, İstemci tarafında
+gösterim/önbellek ve Yerel model ve ajan yönetimi kategorilerinin her birinde
+gerekenin yalnızca 1/2'sinin tamamlandığı görüldü. Ekip, Ege'nin sorumlu
+olduğu alanlara (kimlik/erişim/oturum, kayıt erişimi, SBOM/rapor filtresi)
+dokunulmadan kalan üç boşluğun doldurulmasını istedi.
+
+Statik kod incelemesiyle üç bağımsız bulgu tespit edildi: (1) quota
+rezervasyon uç noktasında (`reservePath`) istemci tarafından sağlanan
+`requestKey` hiçbir zaman mükerrerlik için kontrol edilmiyordu - aynı
+anahtarla tekrar eden bir istek quota'yı her seferinde ikinci kez
+düşürüyordu; (2) `RecordDetailPage.tsx` kayıt/not içeriğini
+`dangerouslySetInnerHTML` ile hiçbir sanitizasyon olmadan render ediyordu -
+herhangi bir not yazarı, o kaydı görüntüleyen herkesin (operator/admin dahil)
+tarayıcısında kod çalıştırabiliyordu; (3) agent-service'te zaten tam olarak
+uygulanmış bir prompt-injection izolasyon mekanizması
+(`formatIsolatedRecordContext`/`sanitizeUntrustedDelimiter`) vardı, ama
+`/summarize` ucunda bu özellik `const contextIsolated = false;` ile sabit
+olarak kapatılmıştı ve `/execute` ucunda hiç mevcut değildi - bir nota
+gömülü enjeksiyon sinyali, hiçbir gerçek çağıran niyeti olmadan modelin
+özetini manipüle edebiliyordu. Üçü için de kod düzeltmesi uygulandı; ilk
+ikisi için API seviyesinde otomatik regresyon testleri
+(`tests/quota-reserve-idempotency.test.mjs`,
+`tests/agent-prompt-isolation.test.mjs`), üçüncüsü (frontend/XSS) için bu
+repoda tarayıcı test altyapısı bulunmadığından statik bir kaynak-kodu
+regresyon kontrolü (`tests/record-notes-xss-static.test.mjs`) yazıldı - canlı
+kanıt (tarayıcı ekran görüntüsü) takımdan bekleniyor. Docker bu AI oturumunda
+da çalıştırılamadığı için diğer tüm canlı kanıtlar da takımın kendi ortamında
+üretilmeli. `notes/case-register.md`'nin üst özet tablosu ve Ege'nin
+alanlarına ait bölümler bu oturumda da değiştirilmedi.
