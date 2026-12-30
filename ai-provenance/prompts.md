@@ -22,3 +22,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check on both versions whether a session still works after logout.
   **Output used:** `tests/F03-session-logout.test.mjs`, which reads the session row from PostgreSQL before and after logout, and the case section in `report/cases/F03.md`.
+
+## F05 — Bearer token accepted without a valid signature
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether a forged `alg=none` Bearer token is accepted, using the audit log as the authoritative readback.
+  **Output used:** `tests/F05-jwt-signature.test.mjs`, which forges an unsigned admin token and counts accepted `auth.token_verify` rows before and after, and the case section in `report/cases/F05.md`.

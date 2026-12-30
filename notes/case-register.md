@@ -11,7 +11,7 @@ That work is now F15.
 | F02 | Identity, access, session | Record export | Verified |
 | F03 | Identity, access, session | Session and logout | Verified |
 | F04 | API and query layer | OAuth login | Open |
-| F05 | API and query layer | JWT verification | Fixed in code, evidence pending |
+| F05 | API and query layer | JWT verification | Verified |
 | F06 | API and query layer | GraphQL permissions | Fixed in code, evidence pending |
 | F07 | API and query layer | Record list filter | Fixed in code, evidence pending |
 | F08 | Workflow and concurrency | State transition | Partly fixed |
