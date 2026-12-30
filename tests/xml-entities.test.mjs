@@ -15,7 +15,8 @@ const route = pack.routes.xmlImport;
 async function pollJob(jobId) {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
-    const [row] = readState(`SELECT status, result FROM async_jobs WHERE job_id = :'job'`, { job: jobId });
+    const row = readState(`SELECT coalesce(json_agg(json_build_object('status', status, 'result', result)), '[]'::json)
+      FROM async_jobs WHERE job_id = :'job'`, { job: jobId })[0];
     if (row && row.status !== 'queued' && row.status !== 'running') return row;
     await delay(200);
   }

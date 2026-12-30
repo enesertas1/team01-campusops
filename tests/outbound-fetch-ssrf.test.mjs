@@ -24,7 +24,7 @@ function denialEvents(since) {
     { since, tenant: user.tenantId, actor: user.userId });
 }
 function jobCount() {
-  return readState(`SELECT count(*) FROM async_jobs
+  return readState(`SELECT count(*)::int FROM async_jobs
     WHERE job_type = 'outbound_fetch' AND tenant_id = :'tenant' AND created_by_user_id = :'actor'`,
     { tenant: user.tenantId, actor: user.userId });
 }
@@ -62,7 +62,7 @@ test('Outbound fetch host policy (API fast-fail, request never reaches the worke
       assert.equal(audit[0].url, url);
       // Authoritative readback: no async job was ever created for this attempt, so
       // the worker never had a chance to perform the fetch.
-      assert.equal(jobCount().count, jobsBefore.count, 'no outbound_fetch job row should have been inserted');
+      assert.equal(jobCount(), jobsBefore, 'no outbound_fetch job row should have been inserted');
     });
   }
 });

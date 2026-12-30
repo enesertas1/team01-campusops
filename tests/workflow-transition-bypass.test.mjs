@@ -31,10 +31,10 @@ async function signIn(request, user) {
 }
 
 function recordState() {
-  const [row] = readState(`SELECT state, (SELECT count(*) FROM workflow_transitions
-      WHERE record_id = :'id') AS transitions
-    FROM domain_records WHERE record_id = :'id'`, { id: recordId });
-  return row;
+  return readState(`SELECT json_build_object(
+      'state', state,
+      'transitions', (SELECT count(*)::int FROM workflow_transitions WHERE record_id = :'id')
+    ) FROM domain_records WHERE record_id = :'id'`, { id: recordId });
 }
 
 function deniedTransitionAudit(reason) {
@@ -57,7 +57,7 @@ test('Workflow transition state-machine bypass (explicitToState)', async t => {
   await t.test('draft -> terminal in one hop is rejected (the planted bypass)', async () => {
     const res = await request(route(pack.routes.transition), { ...session, body: { toState: pack.terminalState } });
     assert.equal(res.status, 409);
-    assert.deepEqual(recordState(), { state: 'draft', transitions: '0' });
+    assert.deepEqual(recordState(), { state: 'draft', transitions: 0 });
     const audit = deniedTransitionAudit('invalid_explicit_target_state');
     assert.equal(audit.length, 1);
     assert.equal(audit[0].toState, pack.terminalState);
@@ -67,7 +67,7 @@ test('Workflow transition state-machine bypass (explicitToState)', async t => {
   await t.test('a no-op explicit transition (same state) is rejected', async () => {
     const res = await request(route(pack.routes.transition), { ...session, body: { toState: 'draft' } });
     assert.equal(res.status, 409);
-    assert.deepEqual(recordState(), { state: 'draft', transitions: '0' });
+    assert.deepEqual(recordState(), { state: 'draft', transitions: 0 });
   });
 
   await t.test('negative control: the two legal edges still work explicitly', async () => {
@@ -76,13 +76,13 @@ test('Workflow transition state-machine bypass (explicitToState)', async t => {
     assert.equal(recordState().state, pack.interimState);
     const second = await request(route(pack.routes.transition), { ...session, body: { toState: pack.terminalState } });
     assert.equal(second.status, 200);
-    assert.deepEqual(recordState(), { state: pack.terminalState, transitions: '2' });
+    assert.deepEqual(recordState(), { state: pack.terminalState, transitions: 2 });
   });
 
   await t.test('once terminal, any explicit toState is rejected (no reopening)', async () => {
     const res = await request(route(pack.routes.transition), { ...session, body: { toState: pack.interimState } });
     assert.equal(res.status, 409);
-    assert.deepEqual(recordState(), { state: pack.terminalState, transitions: '2' });
+    assert.deepEqual(recordState(), { state: pack.terminalState, transitions: 2 });
   });
 });
 
@@ -111,7 +111,7 @@ test('Agent-orchestrated transition respects the same state machine (no-approval
   // on this still-draft record owned by a plain member with no real approval.
   assert.equal(body.permitted, false, 'policy must deny an unapproved, non-privileged tool action');
   assert.equal(body.executed, false, 'agent-service must not execute the transition');
-  assert.deepEqual(recordState(), { state: 'draft', transitions: '0' });
+  assert.deepEqual(recordState(), { state: 'draft', transitions: 0 });
   const audit = readState(`SELECT coalesce(json_agg(json_build_object(
       'status', status, 'policyDecision', details->>'policyDecision'
     )), '[]'::json) FROM audit_logs WHERE target_id = :'id' AND event_type = 'agent_execute'`,
