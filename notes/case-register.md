@@ -41,6 +41,28 @@ değerlendirmesi karşılaştırıldı. [İlk kayıtlar](../evidence/drafts/repo
 Güvenlik etkisi ve Pack A numarası henüz doğrulanmadı. Ham kayıtlardaki F01,
 ilk çalışmada kullanılan ekip içi etikettir. Bu çalışmayı toplama eklemeyin.
 
+## AI oturumu — dokunulmamış alanlarda yeni aday vakalar (29-30 Aralık 2026)
+
+Ege'nin üzerinde çalıştığı alanlar (kimlik/oturum, kayıt erişimi, rapor
+filtresi/SBOM) dışında kalan alanlarda statik kod incelemesiyle altı yeni
+bulgu tespit edildi, düzeltildi ve `security/f0x-untouched-boundaries`
+dalında ayrı commit'ler hâlinde kaydedildi. Hiçbiri henüz "doğrulanmış"
+sayılmıyor — bu AI oturumunda Docker çalıştırılamadığı için canlı
+PostgreSQL/audit-log kanıtı yok; her taslak klasöründeki [KANIT GEREKLİ]
+komutları takımın kendi ortamında çalıştırılmalı.
+
+| Taslak | Alan | Durum | Kanıt/test |
+|---|---|---|---|
+| [recover-link](../evidence/drafts/recover-link/README.md) | Kimlik, erişim denetimi ve oturum | Düzeltildi (commit `a31e615`), test yazılmadı | — |
+| [proxy-cache](../evidence/drafts/proxy-cache/README.md) | İstemci gösterim, HTTP yönlendirme ve önbellek | Düzeltildi (commit `a31e615`), test yazılmadı | — |
+| [xxe-file-read](../evidence/drafts/xxe-file-read/README.md) | Dosya yolları, XML ayrıştırma ve dış istekler | Düzeltildi + test (commit `c08bfff`) | [tests/xml-entities.test.mjs](../tests/xml-entities.test.mjs) |
+| [xxe-ssrf](../evidence/drafts/xxe-ssrf/README.md) | Dosya yolları, XML ayrıştırma ve dış istekler | Düzeltildi + test (commit `c08bfff`) | [tests/xml-entities.test.mjs](../tests/xml-entities.test.mjs) |
+| [outbound-fetch-ssrf](../evidence/drafts/outbound-fetch-ssrf/README.md) | Dosya yolları, XML ayrıştırma ve dış istekler | Düzeltildi + test (commit `c08bfff`) | [tests/outbound-fetch-ssrf.test.mjs](../tests/outbound-fetch-ssrf.test.mjs) |
+| [agent-policy-workflow-bypass](../evidence/drafts/agent-policy-workflow-bypass/README.md) | Yerel model/ajan yönetimi + İş akışı ve eşzamanlılık (çok adımlı senaryo adayı) | Düzeltildi + test (commit `8732b0a`) | [tests/workflow-transition-bypass.test.mjs](../tests/workflow-transition-bypass.test.mjs) |
+
+Bu altı taslak, toplam sayıma (0/18) henüz eklenmedi; resmi F/C numarası ve
+canlı kanıt olmadan eklenmemeli.
+
 ## Her vaka için kontrol listesi
 
 - [ ] Pack A numarasının dayanağını, alanı, aktörü, işlemi ve nesneyi yaz.
