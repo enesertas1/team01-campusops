@@ -57,3 +57,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check on both versions whether parallel reservations can exceed the remaining quota, and compare the fix with the approach shown in Week 12.
   **Output used:** `tests/F09-quota-race.test.mjs`, the quota constraint in `application/db/schema.sql`, and the case section in `report/cases/F09.md`.
+
+## F12 — Artifact download escapes the tenant folder
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether a crafted download path can read another tenant's file, and review the rest of the artifact feature (upload, list, record detail, GraphQL) for the same gap.
+  **Output used:** `tests/F12-artifact-path.test.mjs` and the case section in `report/cases/F12.md`. The review found the other artifact paths already scope by tenant, so only the download handler needed the fix that was in place.
