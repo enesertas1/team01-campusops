@@ -12,7 +12,7 @@ That work is now F15.
 | F03 | Identity, access, session | Session and logout | Verified |
 | F04 | API and query layer | OAuth login | Open |
 | F05 | API and query layer | JWT verification | Verified |
-| F06 | API and query layer | GraphQL permissions | Fixed in code, evidence pending |
+| F06 | API and query layer | GraphQL permissions | Verified |
 | F07 | API and query layer | Record list filter | Fixed in code, evidence pending |
 | F08 | Workflow and concurrency | State transition | Partly fixed |
 | F09 | Workflow and concurrency | Quota reservation | Fixed in code, evidence pending |

@@ -1,0 +1,15 @@
+▶ GraphQL respects the tenant boundary
+  ✔ positive: a member reads their own tenant record over GraphQL (26.7465ms)
+  ✔ negative: record(id) does not return another tenant private record (10.6346ms)
+  ✔ negative: records(tenantId "*") does not list other tenants (12.2265ms)
+✔ GraphQL respects the tenant boundary (458.1978ms)
+ℹ record(id A-ASSET-102) -> null
+ℹ records(tenantId "*") returned 9 rows, of which 0 from other tenants (T2 total in DB: 4)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 564.923

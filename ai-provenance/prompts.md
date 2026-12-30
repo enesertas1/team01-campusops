@@ -29,3 +29,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check on both versions whether a forged `alg=none` Bearer token is accepted, using the audit log as the authoritative readback.
   **Output used:** `tests/F05-jwt-signature.test.mjs`, which forges an unsigned admin token and counts accepted `auth.token_verify` rows before and after, and the case section in `report/cases/F05.md`.
+
+## F06 — GraphQL returns records across the tenant boundary
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether GraphQL discloses another tenant's records, by single-record query and by wildcard tenant.
+  **Output used:** `tests/F06-graphql-tenant.test.mjs`, which compares the query results against the PostgreSQL count of T2 records, and the case section in `report/cases/F06.md`.

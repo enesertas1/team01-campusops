@@ -1,0 +1,83 @@
+▶ GraphQL respects the tenant boundary
+  ✔ positive: a member reads their own tenant record over GraphQL (27.9451ms)
+  ✖ negative: record(id) does not return another tenant private record (10.1071ms)
+  ✖ negative: records(tenantId "*") does not list other tenants (14.113ms)
+✖ GraphQL respects the tenant boundary (512.2565ms)
+ℹ record(id A-ASSET-102) -> {"recordId":"A-ASSET-102","tenantId":"A-EQ-T2","title":"Partner asset schedule","recordTag":"RTAG-A-EQ-102"}
+ℹ records(tenantId "*") returned 12 rows, of which 4 from other tenants (T2 total in DB: 4)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 582.0005
+
+✖ failing tests:
+
+test at tests\F06-graphql-tenant.test.mjs:36:13
+✖ negative: record(id) does not return another tenant private record (10.1071ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   recordId: 'A-ASSET-102',
+  +   recordTag: 'RTAG-A-EQ-102',
+  +   tenantId: 'A-EQ-T2',
+  +   title: 'Partner asset schedule'
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F06-graphql-tenant.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F06-graphql-tenant.test.mjs:36:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { recordId: 'A-ASSET-102', tenantId: 'A-EQ-T2', title: 'Partner asset schedule', recordTag: 'RTAG-A-EQ-102' },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F06-graphql-tenant.test.mjs:43:13
+✖ negative: records(tenantId "*") does not list other tenants (14.113ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     recordId: 'A-ASSET-102',
+  +     tenantId: 'A-EQ-T2'
+  +   },
+  +   {
+  +     recordId: 'A-ASSET-103',
+  +     tenantId: 'A-EQ-T2'
+  +   },
+  +   {
+  +     recordId: 'A-ASSET-104',
+  +     tenantId: 'A-EQ-T2'
+  +   },
+  +   {
+  +     recordId: 'A-ASSET-105',
+  +     tenantId: 'A-EQ-T2'
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F06-graphql-tenant.test.mjs:49:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F06-graphql-tenant.test.mjs:43:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { recordId: 'A-ASSET-102', tenantId: 'A-EQ-T2' }, { recordId: 'A-ASSET-103', tenantId: 'A-EQ-T2' }, { recordId: 'A-ASSET-104', tenantId: 'A-EQ-T2' }, { recordId: 'A-ASSET-105', tenantId: 'A-EQ-T2' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
