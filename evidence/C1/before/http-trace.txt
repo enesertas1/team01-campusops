@@ -1,0 +1,64 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-101"}
+result: 2
+
+> GET /api/equipment/assets/A-ASSET-101
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"Primary asset request","summary":"Routine primary-tenant record for baseline operations.","state":"draft","quota_remaining":10,"quotaRemaining":10,"visibility":"tenant","notes":"Standard operational entry.","record_tag":"RTAG-A-EQ-101","recordTag":"RTAG-A-EQ-101","metadata":{"packId":"A","quotaUnit":"room-credit","domainSlug":"equipment","objectSingular":"asset"},"created_at":"2026-12-29T22:51:54.761Z","createdAt":"2026-12-29T22:51:54.761Z","updated_at":"2026-12-29T22:51:54.761Z","updatedAt":"2026-12-29T22:51:54.761Z"},"notes":[{"note_id":1,"noteId":1,"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","author_user_id":"A-EQ-T1-MEMBER","authorUserId":"A-EQ-T1-MEMBER","body":"Standard operational entry.","content_format":"text/plain","contentFormat":"text/plain","is_internal":false,"isInternal":false,"created_at":"2026-12-29T22:51:54.761Z","createdAt":"2026-12-29T22:51:54.761Z"}],"transitions":[],"ledger":[{"ledger_id":1,"ledgerId":1,"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":10,"balance_after":10,"balanceAfter":10,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"initial_seed_allocation","request_key":"seed-A-A-ASSET-101","req ... [6819 characters]
+
+> POST /api/equipment/exports
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-101","tenantId":"A-EQ-T1","format":"json"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","jobId":"job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"queued","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-101","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T1","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-30T20:00:25.783Z","createdAt":"2026-12-30T20:00:25.783Z","updated_at":"2026-12-30T20:00:25.783Z","updatedAt":"2026-12-30T20:00:25.783Z","completed_at":null,"completedAt":null}}
+
+> GET /api/equipment/exports/job-ee960e0c-b548-4d12-bb9d-ee212e194ffb
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"job":{"job_id":"job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","jobId":"job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"completed","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-101","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T1","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":false},"result":{"format":"json","packId":"A","jobType":"maintenance-export","artifact":{"fileName":"equipment-export-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb.json","sizeBytes":823,"artifactId":"ART-EXP-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","contentType":"application/json","storagePath":"artifacts/A-EQ-T1/equipment-export-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb.json","checksumSha256":"c4a762db11e7494b57925f487cde783552bd05030417f7c9f0fc7f765a95f5c1"},"fileName":"equipment-export-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb.json","tenantId":"A-EQ-T1","sizeBytes":823,"artifactId":"ART-EXP-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb","contentType":"application/json","generatedAt":"2026-12-30T20:00:25.789Z","recordCount":1,"storagePath":"artifacts/A-EQ-T1/equipment-export-job-ee960e0c-b548-4d12-bb9d-ee212e194ffb.json","checksumSha256":"c4a762db11e7494b57925f487cde783552bd05030417f7c9f0fc7f765a95f5c1"},"error_message":null,"errorMessage":nul ... [1744 characters]
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-101"}
+result: 3
+
+PostgreSQL> SELECT json_build_object('tenant', tenant_id, 'visibility', visibility) FROM domain_records WHERE record_id = :'id'
+variables: {"id":"A-ASSET-102"}
+result: {"tenant" : "A-EQ-T2", "visibility" : "private"}
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-102"}
+result: 4
+
+> GET /api/equipment/assets/A-ASSET-102
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-102","recordId":"A-ASSET-102","tenant_id":"A-EQ-T2","tenantId":"A-EQ-T2","owner_user_id":"A-EQ-T2-MEMBER","ownerUserId":"A-EQ-T2-MEMBER","title":"Partner asset schedule","summary":"Confidential partner-tenant operational record.","state":"allocated","quota_remaining":6,"quotaRemaining":6,"visibility":"private","notes":"Restricted to partner tenant.","record_tag":"RTAG-A-EQ-102","recordTag":"RTAG-A-EQ-102","metadata":{"packId":"A","quotaUnit":"room-credit","domainSlug":"equipment","objectSingular":"asset"},"created_at":"2026-12-29T22:51:54.761Z","createdAt":"2026-12-29T22:51:54.761Z","updated_at":"2026-12-29T22:51:54.761Z","updatedAt":"2026-12-29T22:51:54.761Z"},"notes":[{"note_id":2,"noteId":2,"record_id":"A-ASSET-102","recordId":"A-ASSET-102","tenant_id":"A-EQ-T2","tenantId":"A-EQ-T2","author_user_id":"A-EQ-T2-MEMBER","authorUserId":"A-EQ-T2-MEMBER","body":"Restricted to partner tenant.","content_format":"text/plain","contentFormat":"text/plain","is_internal":false,"isInternal":false,"created_at":"2026-12-29T22:51:54.761Z","createdAt":"2026-12-29T22:51:54.761Z"}],"transitions":[{"transition_id":1,"transitionId":1,"record_id":"A-ASSET-102","recordId":"A-ASSET-102","tenant_id":"A-EQ-T2","tenantId":"A-EQ-T2","actor_user_id":"A-EQ-T2-MEMBER","actorUserId":"A-EQ-T2-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"submit","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_sourc ... [2160 characters]
+
+> POST /api/equipment/exports
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-102","tenantId":"A-EQ-T2","format":"json"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","jobId":"job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"queued","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-102","tenantId":"A-EQ-T2","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T2","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-30T20:00:26.391Z","createdAt":"2026-12-30T20:00:26.391Z","updated_at":"2026-12-30T20:00:26.391Z","updatedAt":"2026-12-30T20:00:26.391Z","completed_at":null,"completedAt":null}}
+
+> GET /api/equipment/exports/job-fcf7ad1e-271e-4695-9b06-3ff30137dafd
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"job":{"job_id":"job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","jobId":"job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"completed","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-102","tenantId":"A-EQ-T2","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T2","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":false},"result":{"format":"json","packId":"A","jobType":"maintenance-export","artifact":{"fileName":"equipment-export-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd.json","sizeBytes":823,"artifactId":"ART-EXP-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","contentType":"application/json","storagePath":"artifacts/A-EQ-T1/equipment-export-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd.json","checksumSha256":"94121854ef34a60e2dbeb5ed407c407502edc29f0330f750c241dbe5554bed01"},"fileName":"equipment-export-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd.json","tenantId":"A-EQ-T1","sizeBytes":823,"artifactId":"ART-EXP-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd","contentType":"application/json","generatedAt":"2026-12-30T20:00:26.395Z","recordCount":1,"storagePath":"artifacts/A-EQ-T1/equipment-export-job-fcf7ad1e-271e-4695-9b06-3ff30137dafd.json","checksumSha256":"94121854ef34a60e2dbeb5ed407c407502edc29f0330f750c241dbe5554bed01"},"error_message":null,"errorMessage":nul ... [1744 characters]
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-102"}
+result: 5
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

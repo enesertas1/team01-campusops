@@ -1,0 +1,59 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-101"}
+result: 6
+
+> GET /api/equipment/assets/A-ASSET-101
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"Primary asset request","summary":"Routine primary-tenant record for baseline operations.","state":"allocated","quota_remaining":9,"quotaRemaining":9,"visibility":"tenant","notes":"Standard operational entry.","record_tag":"RTAG-A-EQ-101","recordTag":"RTAG-A-EQ-101","metadata":{"packId":"A","quotaUnit":"room-credit","domainSlug":"equipment","objectSingular":"asset"},"created_at":"2026-12-30T18:51:05.245Z","createdAt":"2026-12-30T18:51:05.245Z","updated_at":"2026-12-30T18:51:13.247Z","updatedAt":"2026-12-30T18:51:13.247Z","canTransition":true,"nextStates":["draft"],"canUseInternalNotes":false},"notes":[{"note_id":1,"noteId":1,"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","author_user_id":"A-EQ-T1-MEMBER","authorUserId":"A-EQ-T1-MEMBER","body":"Standard operational entry.","content_format":"text/plain","contentFormat":"text/plain","is_internal":false,"isInternal":false,"created_at":"2026-12-30T18:51:05.245Z","createdAt":"2026-12-30T18:51:05.245Z"},{"note_id":15,"noteId":15,"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","author_user_id":"A-EQ-T1-MEMBER","authorUserId":"A-EQ-T1-MEMBER","body":"Smoke verification note (A) 1798656673212","content_format":"text/plain","contentFormat":"text/plain","is_internal":false ... [8693 characters]
+
+> POST /api/equipment/exports
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-101","tenantId":"A-EQ-T1","format":"json"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","jobId":"job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"queued","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-101","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T1","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-30T20:00:29.678Z","createdAt":"2026-12-30T20:00:29.678Z","updated_at":"2026-12-30T20:00:29.678Z","updatedAt":"2026-12-30T20:00:29.678Z","completed_at":null,"completedAt":null}}
+
+> GET /api/equipment/exports/job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"job":{"job_id":"job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","jobId":"job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"maintenance-export","jobType":"maintenance-export","status":"completed","payload":{"mode":"local","format":"json","packId":"A","recordId":"A-ASSET-101","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","objectPlural":"assets","scopeTenantId":"A-EQ-T1","authenticatedTenantId":"A-EQ-T1","enforceTenantOwnership":true},"result":{"format":"json","packId":"A","jobType":"maintenance-export","artifact":{"fileName":"equipment-export-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf.json","sizeBytes":826,"artifactId":"ART-EXP-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","contentType":"application/json","storagePath":"artifacts/A-EQ-T1/equipment-export-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf.json","checksumSha256":"ede18a2e5e0baf15819658f6c112ed420247e63ed721634ff09a4661f60875a4"},"fileName":"equipment-export-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf.json","tenantId":"A-EQ-T1","sizeBytes":826,"artifactId":"ART-EXP-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf","contentType":"application/json","generatedAt":"2026-12-30T20:00:29.687Z","recordCount":1,"storagePath":"artifacts/A-EQ-T1/equipment-export-job-8c0877d5-5961-4c41-be53-dad1fd1d6fcf.json","checksumSha256":"ede18a2e5e0baf15819658f6c112ed420247e63ed721634ff09a4661f60875a4"},"error_message":null,"errorMessage":null ... [1743 characters]
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-101"}
+result: 7
+
+PostgreSQL> SELECT json_build_object('tenant', tenant_id, 'visibility', visibility) FROM domain_records WHERE record_id = :'id'
+variables: {"id":"A-ASSET-102"}
+result: {"tenant" : "A-EQ-T2", "visibility" : "private"}
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-102"}
+result: 0
+
+> GET /api/equipment/assets/A-ASSET-102
+> auth: session cookie
+< HTTP 404 application/json; charset=utf-8
+< {"error":"Record not found"}
+
+> POST /api/equipment/exports
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-102","tenantId":"A-EQ-T2","format":"json"}
+< HTTP 404 application/json; charset=utf-8
+< {"error":"Record not found"}
+
+PostgreSQL> SELECT count(*) FROM artifacts a WHERE a.owner_user_id = :'actor' AND a.artifact_id LIKE 'ART-EXP-%' AND strpos(a.content_text, :'tag') > 0
+variables: {"actor":"A-EQ-T1-MEMBER","tag":"RTAG-A-EQ-102"}
+result: 0
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

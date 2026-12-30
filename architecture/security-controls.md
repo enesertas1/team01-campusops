@@ -15,6 +15,26 @@ the PDF with `python architecture/diagram.py` using Python 3 and ReportLab.
 | Browser session to API | Member login increases the active session count by one. Logout returns it to the previous count, and the API reports the client as signed out. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 | API to PostgreSQL | An anonymous note request leaves zero rows with the test marker. A signed-in member creates one row on an owned record with the expected author and tenant. Logout preserves it. | [Session checks](../tests/session.test.mjs), [database counts](../evidence/baseline/regression-after-build.txt) |
 
+## Controls verified per case
+
+Each control was tested on the original and the remediated code. The case report
+links the evidence.
+
+| Boundary | Control | Enforcement point | Case |
+|---|---|---|---|
+| Client to API | Revoked sessions are refused on every protected route | `activeSession` in `auth.ts` | [F03](../report/cases/F03.md) |
+| Client to API | Tokens need a valid HS256 signature and an active session | `verifyAccessToken` in `auth.ts` | [F05](../report/cases/F05.md) |
+| Client to API | Workflow steps are defined on the server and approval needs a staff role | `workflowTargets` in `records.ts` | [F08](../report/cases/F08.md) |
+| Client to API | Report filters accept only known fields. The flagged component is removed. | `reportFilter.ts` | [F15](../report/cases/F15.md) |
+| API to data | Record access depends on tenant, ownership and visibility | `campusops_record_allowed` in `schema.sql` | [F01](../report/cases/F01.md), [F06](../report/cases/F06.md) |
+| API to data | Search text is a bound parameter | List query in `records.ts` | [F07](../report/cases/F07.md) |
+| API to data | Quota check and update are one statement, with a database constraint | Reserve query in `records.ts`, `schema.sql` | [F09](../report/cases/F09.md) |
+| API to data | Downloads stay in the caller's tenant and are sent as attachments | `handleGetArtifact` in `operations.ts` | [F12](../report/cases/F12.md) |
+| Queue to worker | Exports are checked for the job creator, not for a tenant in the request | Export route and `handlers.ts` | [F02](../report/cases/F02.md), [C1](../report/cases/C1.md) |
+
+Refused workflow steps, refused reservations and rejected report filters write a
+row to `audit_logs`.
+
 ## Identity and session lifetime
 
 The [API](../application/services/api/src/auth.ts) generates a fresh session
@@ -39,8 +59,8 @@ or the saved job creator for background work. The policy checks active
 membership, ownership, visibility and action. The API returns the transition
 permission to the web client and checks it again on submission.
 
-The [policy matrix](../notes/record-access.md) documents the team's working
-assumptions. The [test](../tests/record-access.test.mjs) checks synthetic
+The [policy matrix](../notes/record-access.md) documents the rules chosen by the
+team. The [test](../tests/record-access.test.mjs) checks synthetic
 decisions and a disposable record through REST, GraphQL, reporting and exports.
 The [readbacks](../evidence/drafts/record-access/regression.txt) include the
 persisted quota, notes, ledger and export counts.
@@ -59,10 +79,11 @@ in the source inventory for comparison.
 
 ## Verification still needed
 
-- **Tenant and role boundaries.** The workflow uses an operator and member in A-EQ-T1. Other-tenant and administrator decisions were checked with synthetic rows. Graded case mapping is pending.
-- **Background work.** The smoke suite checks job completion. For any claim about a persistent side effect, tie the job to its owner and the resulting artifact or audit row.
-- **Agent actions.** Keep model text separate from execution evidence. Correlate the run with database changes and collector events where applicable.
-- **Dependency review.** The local filter disposition is recorded in [the inventory notes](../sbom/README.md). External advisory review remains separate.
+- **OAuth, recovery links and cache:** F04, F11 and C2.
+- **Note rendering and browser policy:** F10.
+- **XML import, URL preview and internal service scope:** F13, F14, F16 and C3.
+- **Agent actions:** F17, F18 and C4. Compare each run with database changes and collector events.
+- **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.
 
 The [schema](../application/db/schema.sql) defines the tables used for state checks.
 Use only the team's local Compose project and keep session values, passwords and

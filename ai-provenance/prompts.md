@@ -14,7 +14,7 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-30, Enes Çağrı Ertaş, Claude
 
 - **Task:** Collect before/after evidence and a regression test for the cross-tenant background export, then document the C1 chain that links it to F01.
-  **Output used:** Ran `tests/collect-F02.sh` on both stacks (the artifact readback showed `leaks_foreign_record = t` on the original code and `404` with no job on the remediated code), wrote `tests/F02-export-tenant.test.mjs`, `report/cases/F02.md` and `report/cases/C1.md`.
+  **Output used:** Ran `tests/collect-F02.sh` on both stacks (the artifact readback showed `leaks_foreign_record = t` on the original code and `404` with no job on the remediated code), wrote `tests/F02-export-tenant.test.mjs`, `tests/C1-read-to-export.test.mjs`, `report/cases/F02.md` and `report/cases/C1.md`.
 
 ## F03 — Session stays usable after logout
 
@@ -76,12 +76,5 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 2026-12-30, Enes Çağrı Ertaş, Claude
 
-- **Task:** Compare the collected evidence and project files with the Week 12 requirements and add what was missing.
-  **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked. Corrected outdated line references and status text in the reports, `README.md` and `notes/case-register.md`.
-
-## Project notes in English
-
-2026-12-30, Enes Çağrı Ertaş, Claude
-
-- **Task:** Translate the remaining Turkish notes, check them against the current code, and remove the early identity draft after confirming that its results are kept elsewhere.
-  **Output used:** English versions of the files in `notes/` and `tests/results/identity-access/`. The draft `report/identity-access.md` and its PDF were removed because the case reports replace them.
+- **Task:** Compare the collected evidence with the Week 12 requirements and add what was missing.
+  **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked.

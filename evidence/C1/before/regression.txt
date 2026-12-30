@@ -1,0 +1,46 @@
+▶ C1: record read followed by a background export
+  ✔ positive: the chain works for a record of the same tenant (850.0917ms)
+  ✖ negative: the chain stops at both steps for another tenant (652.6532ms)
+✖ C1: record read followed by a background export (1790.1616ms)
+ℹ A-ASSET-101 (A-EQ-T1) | {"read":200,"disclosed":true,"export":202,"newCopies":1}
+ℹ A-ASSET-102 (A-EQ-T2) | {"read":200,"disclosed":true,"export":202,"newCopies":1}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1860.13
+
+✖ failing tests:
+
+test at tests\C1-read-to-export.test.mjs:54:13
+✖ negative: the chain stops at both steps for another tenant (652.6532ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   disclosed: true,
+  +   export: 202,
+  +   newCopies: 1,
+  +   read: 200
+  -   disclosed: false,
+  -   export: 404,
+  -   newCopies: 0,
+  -   read: 404
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C1-read-to-export.test.mjs:58:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C1-read-to-export.test.mjs:54:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { read: 200, disclosed: true, export: 202, newCopies: 1 },
+    expected: { read: 404, disclosed: false, export: 404, newCopies: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
