@@ -1,64 +1,71 @@
 # Manual Test Log
 
-Zaman damgalı gözlemler (tarih · kim · ne denendi · sonuç · kanıt dosyası).
+Time, person, action, result and evidence file. Entries marked Codex are
+automated runs started by the team. They do not replace a manual check by a student.
 
-### 2026-12-29 00:13 UTC+03 | Codex | Yerel başlangıç kontrolleri
+### 2026-12-29 00:13 UTC+03 | Codex | Local baseline
 
-Team 01 Pack A, Docker Compose projesi `campusops-team01`, Node.js 24.14.0.
-Otomatik çalıştırma kayıtları aşağıdadır. Bu kayıtlar öğrenci tarafından yapılan manuel inceleme yerine geçmez.
+Compose project `campusops-team01`, Node.js 24.14.0.
 
-- `bash tests/smoke.sh` ile veriler yenilendi ve [16 kontrol geçti](../evidence/baseline/smoke-after-build.txt). Yapılandırma yolu depo köküne göre kısaltıldı.
-- [Ek testler](../evidence/baseline/regression-after-build.txt) 10 derleme ve ortam kontrolünü, bir üst testi ve dört oturum alt testini kapsıyor. Başarısız test yok.
-- Test sonunda veritabanında işaretli bir üye notu kaldı. Etkin oturum sayısı tekrar sıfıra indi.
+- `bash tests/smoke.sh` reset the data and [16 checks passed](../evidence/baseline/smoke-after-build.txt). The configuration path was shortened to the repository root.
+- The [additional tests](../evidence/baseline/regression-after-build.txt) cover 10 build and environment checks and the session test with four subtests. No test failed.
+- One marked member note remained at the end. The active session count returned to zero.
 
-### 2026-12-29 00:18–00:21 UTC+03 | Codex | Rapor filtresi (eski iç etiket F01)
+### 2026-12-29 00:18-00:21 UTC+03 | Codex | Report filter (old label F01, now F15)
 
-- Yerel dalın `f834325` sürümünde [normal arama](../evidence/drafts/report-filter/baseline.txt) ve [iki kontrol](../evidence/drafts/report-filter/negative-before.txt) çalıştırıldı. Kayıt kimlikleri yanıt değerleriyle eşleştirildi.
-- API ve web yeniden derlendi. `bash tests/smoke.sh` yerel verileri yeniledi ve [16 kontrol geçti](../evidence/drafts/report-filter/smoke.txt).
-- [14 istek ve denetim kaydı](../evidence/drafts/report-filter/after.txt) aynı üyenin kendi kaydı üzerinden doğrulandı. [Regresyon çıktısı](../evidence/drafts/report-filter/regression.txt) ham kimlik bilgilerini içermez.
+- A [normal search](../evidence/drafts/report-filter/baseline.txt) and [two checks](../evidence/drafts/report-filter/negative-before.txt) ran on revision `f834325`.
+- API and web were rebuilt. The [smoke suite](../evidence/drafts/report-filter/smoke.txt) passed 16/16.
+- [14 requests and audit rows](../evidence/drafts/report-filter/after.txt) were checked on the member's own record. The [regression output](../evidence/drafts/report-filter/regression.txt) contains no credentials.
 
-### 2026-12-29 00:30–00:35 UTC+03 | Codex | Kimlik ve oturum
+### 2026-12-29 00:30-00:35 UTC+03 | Codex | Identity and session
 
-- `63b2e65` sürümündeki [ilk ölçüm](../evidence/drafts/identity/before.txt) normal üye ve anonim not kontrollerini kapsadı.
-- Yerel API yeniden derlendi. [Başlangıç testleri](../evidence/drafts/identity/smoke.txt) 16/16, [regresyon testleri](../evidence/drafts/identity/regression.txt) 18/18 geçti.
-- İki tarayıcı oturumu HTTP istemcisiyle taklit edildi. Üyelik değişikliklerinde geçici tablolar kullanıldı. Son sıfırlama sonrası PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
+- The [first run](../evidence/drafts/identity/before.txt) on `63b2e65` covered a normal member and an anonymous note.
+- After the API rebuild the [smoke suite](../evidence/drafts/identity/smoke.txt) passed 16/16 and the [regression tests](../evidence/drafts/identity/regression.txt) passed 18/18.
+- Two browser sessions were simulated with HTTP clients. After the final reset PostgreSQL held 0 sessions, 12 records and 1 audit row.
 
-### 2026-12-29 00:40–00:45 UTC+03 | Codex | Kayıt bazlı yetkilendirme
+### 2026-12-29 00:40-00:45 UTC+03 | Codex | Record access
 
-- `5fcb3f2` üzerinde [başlangıç ölçümü](../evidence/drafts/record-access/before.txt) yapıldı.
-- API, web, worker ve agent-service yeniden derlendi. Yerel şema güncellendi. [Ders testleri](../evidence/drafts/record-access/smoke.txt) 16/16, [regresyon](../evidence/drafts/record-access/regression.txt) 20/20 geçti.
-- Son sıfırlama sonrasında PostgreSQL'de 0 oturum, 12 ekipman kaydı, 1 denetim kaydı vardı.
+- The [baseline](../evidence/drafts/record-access/before.txt) ran on `5fcb3f2`.
+- API, web, worker and agent-service were rebuilt and the schema was updated. The [smoke suite](../evidence/drafts/record-access/smoke.txt) passed 16/16 and the [regression tests](../evidence/drafts/record-access/regression.txt) passed 20/20.
+- After the final reset PostgreSQL held 0 sessions, 12 records and 1 audit row.
 
-### 2026-12-29 00:47–00:55 UTC+03 | Codex | Chrome ve iç notlar
+### 2026-12-29 00:47-00:55 UTC+03 | Codex | Chrome and internal notes
 
-- [İlk kayıt](../evidence/drafts/record-ui/before.txt) sonrasında API, web, worker ve agent-service yeniden derlendi.
-- [Ders testleri](../evidence/drafts/record-ui/smoke.txt) 16/16 ve [regresyon](../evidence/drafts/record-ui/regression.txt) 20/20 geçti. [Chrome kontrolü](browser-checks.md) iki ayrı hesapta tamamlandı.
-- Son sıfırlamada PostgreSQL'de 0 oturum, 12 ekipman kaydı ve 1 denetim kaydı vardı.
+- After the [first run](../evidence/drafts/record-ui/before.txt), API, web, worker and agent-service were rebuilt.
+- The [smoke suite](../evidence/drafts/record-ui/smoke.txt) passed 16/16 and the [regression tests](../evidence/drafts/record-ui/regression.txt) passed 20/20. The [Chrome check](browser-checks.md) passed for two accounts.
+- After the final reset PostgreSQL held 0 sessions, 12 records and 1 audit row.
 
-### 2026-12-29 01:00–01:01 UTC+03 | Codex | İlk kategori kanıtları
+### 2026-12-29 01:00-01:01 UTC+03 | Codex | Identity and access evidence
 
-- `dc06366` sürümünde geçici tablolardaki beş koşul ile kullanıcı durumunu ve reddedilen işlemler sonrası kayıt değerlerini doğruladık. Uygulama kodu `f729c72` ile aynı kaldı.
-- [Ders testleri](../tests/results/identity-access/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/browser.txt) iki hesabı doğruladı. [Sıfırlama](../tests/results/identity-access/reset.txt) sonrası sayımlar 0 oturum, 12 kayıt ve 1 denetim olayı gösterdi.
-- [Karşılaştırma](../tests/results/identity-access/comparison.txt) dört üye akışı gözlemi, 16 temel işlev ve altı ortak tarayıcı gözlemini kapsadı.
+- Test revision `dc06366`, application revision `f729c72`. Five membership conditions and the record values after refused requests were checked.
+- The [smoke suite](../tests/results/identity-access/smoke.txt) passed 16/16, the [regression tests](../tests/results/identity-access/regression.txt) 20/20 and [Chrome](../tests/results/identity-access/browser.txt) for two accounts. The [reset](../tests/results/identity-access/reset.txt) returned to 0 sessions, 12 records and 1 audit row.
 
-### 2026-12-29 13:00–13:01 UTC+03 | Codex | İlk kategori tekrar ölçümü
+### 2026-12-29 13:00-13:01 UTC+03 | Codex | Repeat run
 
-- Mevcut on servisi Team 01 ortamında başlattık. Uygulama ve test kodu önceki çalıştırmayla aynıydı. Sıfırlama öncesinde 0 oturum, 12 kayıt ve 1 denetim olayı vardı.
-- [Temel kontroller](../tests/results/identity-access/repeat/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/repeat/regression.txt) 20/20 geçti. [Chrome](../tests/results/identity-access/repeat/browser.txt) iki hesapta aynı sonucu verdi. [Son sayımlar](../tests/results/identity-access/repeat/reset.txt) başlangıçla eşleşti.
-- [Arşiv karşılaştırması](../tests/results/identity-access/comparison.txt) düzeltme sonrası sürümlerdeki oturum ve çıktı sonuçlarını da kapsıyor. Yeni çalıştırmanın 37 gözlemi önceki çalıştırmayla eşleşti. Eski sürümlerdeki güvenlik etkisi açık kaldı.
+- The same application and test code ran again. The [smoke suite](../tests/results/identity-access/repeat/smoke.txt) passed 16/16, the [regression tests](../tests/results/identity-access/repeat/regression.txt) 20/20 and [Chrome](../tests/results/identity-access/repeat/browser.txt) gave the same result.
+- The [comparison](../tests/results/identity-access/comparison.txt) matched 37 observations with the earlier run.
 
-### 2026-12-29 13:13–13:15 UTC+03 | Codex | Görünürlük ve denetim olayları
+### 2026-12-29 13:13-13:15 UTC+03 | Codex | Visibility and audit events
 
-- [Başlangıç](../tests/results/identity-access/impact/smoke.txt) 16/16, [regresyon](../tests/results/identity-access/impact/regression.txt) 20/20, [Chrome](../tests/results/identity-access/impact/browser.txt) iki hesapta geçti. Test sürümü `999e8ec` ve uygulama sürümü `f729c72`.
-- Paylaşılan, özel ve yeniden paylaşılan kayıt için altı dosya ve ilgili işler PostgreSQL'de doğrulandı. [Sıfırlama](../tests/results/identity-access/impact/reset.txt) sonrası altı tablo sayımı ilk ölçümle eşleşti.
+- Test revision `999e8ec`, application revision `f729c72`. The [smoke suite](../tests/results/identity-access/impact/smoke.txt) passed 16/16, the [regression tests](../tests/results/identity-access/impact/regression.txt) 20/20 and [Chrome](../tests/results/identity-access/impact/browser.txt) for two accounts.
+- Six files and their jobs were checked in PostgreSQL for a shared, private and shared again record. The [reset](../tests/results/identity-access/impact/reset.txt) matched the first counts.
 
-### 2026-12-29 13:18–13:21 UTC+03 | Codex | Düzeltme öncesi arşiv kontrolü
+### 2026-12-29 13:18-13:21 UTC+03 | Codex | Archived before-fix logs
 
-- [Çevrimdışı denetim](../tests/verify-before-fix.mjs) üç düzeltmenin önceki sürümlerini ve altı günlük dosyasını Git ile karşılaştırdı. [Alıntılar](../tests/results/identity-access/before-fix/excerpts.txt) özgün satır numaralarını içerir.
-- 00.49 tarihli ilk [görevli](../tests/results/identity-access/before-fix/owner.png) ve [üye](../tests/results/identity-access/before-fix/member.png) görüntüleri arşive alındı. İlk Chrome günlüğü ile kaydedilmiş tarayıcı günlüğü eşleşti. Uygulama sürümleri yeniden çalıştırılmadı.
+- An [offline check](../tests/verify-before-fix.mjs) compared six log files and the parent of three changes with Git. The [excerpts](../tests/results/identity-access/before-fix/excerpts.txt) keep the original line numbers.
+- The first [custodian](../tests/results/identity-access/before-fix/owner.png) and [member](../tests/results/identity-access/before-fix/member.png) screenshots from 00:49 were archived. The old revisions were not run again.
 
-### 2026-12-29 13:24–13:27 UTC+03 | Codex | Orijinal ZIP ölçümü
+### 2026-12-29 13:24-13:27 UTC+03 | Codex | Original ZIP run
 
-- [Ölçüm](../tests/results/identity-access/before-fix/remeasure/README.md) ayrı Team 01 projesinde yapıldı. 16/16 temel kontrol, aynı üyenin iki Chrome oturumu ve görevlinin kendi kaydı için üç dosya doğrulandı.
-- Sıfırlama sonrası 12 PostgreSQL ölçümü başlangıçla eşleşti. Geçici proje kapatıldı. Mevcut 8080 projesinin on servisi çalışmaya devam ediyordu.
+- The [run](../tests/results/identity-access/before-fix/remeasure/README.md) used a separate project. It covered 16/16 smoke checks, two Chrome sessions of one member and three exports of a custodian's own record.
+- After the reset 12 PostgreSQL values matched the start. The temporary project was stopped.
 
+### 2026-12-30 02:31-22:38 UTC+03 | Enes Çağrı Ertaş | Before and after runs per case
+
+Enes ran the original code (`campusops-team01-before`, port 18081) and the remediated code (`campusops-team01`, port 8080) side by side. Times are commit times, except for the screenshots.
+
+- 02:31-02:56: F01, F02, F03 and C1. The F01 script was corrected and repeated. C1 was repeated in one session with a database readback.
+- 21:09-21:19: F05, F06 and F07. The first F07 payload was invalid and was corrected before the final runs.
+- 21:34: F08. The first rule failed [smoke check 10](../evidence/F08/rejected-rule-smoke.txt). The corrected rule passed 16/16.
+- 21:39-21:57: F09, F12 and F15, plus raw traces for F03, F05 to F09, F12 and F15. The full test run passed 62/62.
+- 22:27-22:38: portal screenshots for [F08](../evidence/F08/before/ui.png), [F09](../evidence/F09/before/ui.png) and [F15](../evidence/F15/before/ui.png) in both versions. In the original version the member moved `A-ASSET-106` to `retired` in the portal.

@@ -1,15 +1,15 @@
-# Bağımlılıklar ve derleme çıktıları (teslim ZIP'ine de girmemeli)
+# Dependencies and build output (also excluded from the submission ZIP)
 node_modules/
 dist/
 
-# İşletim sistemi / editör çöpleri
+# Operating system and editor files
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# Yerel ortam dosyaları
+# Local environment files
 .env
 .env.*
 
-# Teslim arşivi repo'ya girmesin
+# Submission archive
 SE4462_Final_Team*.zip

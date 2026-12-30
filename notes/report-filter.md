@@ -1,6 +1,6 @@
 # Report filter expression policy
 
-**Unassigned draft · Pack A · Filter change verified · Security impact unconfirmed**
+**Earlier draft. The final result is in [F15](../report/cases/F15.md).**
 
 An authenticated member of A-EQ-T1 filtered their own equipment record through
 `POST /api/equipment/reports/filter`. A second, free-form criterion changed the
@@ -9,7 +9,6 @@ limited to the member's own result set. The extra condition conflicts with
 the selected state, so an empty result is consistent with ordinary filtering.
 This test establishes that the extra condition ran. It does not establish
 unauthorized access, damage to records or arbitrary code execution.
-Evidence of a security impact beyond this behavior: [EVIDENCE NEEDED].
 [Baseline](../evidence/drafts/report-filter/baseline.txt) · [Before controls](../evidence/drafts/report-filter/negative-before.txt)
 
 ## Evidence from the local stack
@@ -56,6 +55,6 @@ the API. It does not exercise the browser controls.
 [Full regression output](../evidence/drafts/report-filter/regression.txt) ·
 [Smoke output](../evidence/drafts/report-filter/smoke.txt) · [Test source](../tests/report-filter.test.mjs)
 
-The original logs use F01 as an internal label. The Pack A case number remains unconfirmed. See the
+The original logs use F01 as an internal label. This work continues as F15. See the
 [decision log](../ai-provenance/decisions.md) for the implementation choice and
 the difference between a training fixture and a package upgrade.

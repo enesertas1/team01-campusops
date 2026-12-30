@@ -3,7 +3,7 @@
 ## Team
 | Name | Student ID | Ownership |
 |---|---|---|
-| Enes Çağrı Ertaş | 22070006028 | TBD |
+| Enes Çağrı Ertaş | 22070006028 | F01, F02, F03, F05, F06, F07, F08, F09, F12, F15, C1 |
 | Barış Hansu | 25070006080 | TBD |
 | Ege Sarp Erdem | 23070006079 | TBD |
 
@@ -19,7 +19,7 @@ cd application
 docker compose up -d --build --wait
 cd ..
 bash tests/smoke.sh
-node --test --test-reporter=spec --test-concurrency=1 tests/build.test.mjs tests/session.test.mjs tests/report-filter.test.mjs tests/identity.test.mjs tests/record-access.test.mjs
+node --test --test-reporter=spec --test-concurrency=1 tests/*.test.mjs
 # Save the required traces and database readbacks before this last step.
 bash tests/smoke.sh --reset-only
 ```
@@ -54,27 +54,24 @@ notes, reservations, exports and audit events. After capturing the evidence, the
 
 ## Pack A case register
 
-The [identity and access draft](report/identity-access.pdf) has an
-[editable version](report/identity-access.md) and a [test evidence index](tests/results/identity-access/README.md).
-Run `node tests/compare-identity-evidence.mjs` to compare archived observations offline.
-The draft distinguishes observed behavior from unverified historical impact.
+The first identity and access runs are kept in an [archive](tests/results/identity-access/README.md).
+Run `node tests/compare-identity-evidence.mjs` to compare them offline.
 
 The archived logs retain their original revision labels. Use the
 [revision map](tests/review-revisions.json) to locate the corresponding commits
 on this branch. With full Git history, run `node tests/verify-before-fix.mjs`
-to reproduce the cited excerpts. The review branch keeps the original
-`ai-provenance/prompts.md` template and the [decision log](ai-provenance/decisions.md).
+to reproduce the cited excerpts.
 
-The [team tracker](notes/case-register.md) covers seven boundaries, 18 cases
-and four multi-step scenarios. Pack-specific case numbers are shuffled.
-Keep unassigned material in `evidence/drafts/` until the mapping is established.
-The original report filter logs used F01 as a working label only.
+The [case register](notes/case-register.md) lists the status of all 18 cases and
+four scenarios. Finished cases have a section in `report/cases/`, evidence in
+`evidence/Fxx/` and a test in `tests/`. The table below links the earlier drafts
+that these cases were built on.
 
-| Case | Scope | Local result | Evidence |
+| Draft | Scope | Continued in | Evidence |
 |---|---|---|---|
-| [Identity controls](notes/identity.md) | Password login, account checks, session renewal and logout | Verified on a local member account and temporary database fixtures. Case mapping pending. | [Before](evidence/drafts/identity/before.txt), [after](evidence/drafts/identity/regression.txt), [tests](tests/identity.test.mjs) |
-| [Record access](notes/record-access.md) | Ownership, visibility, roles and tenant boundaries | Local policy and shared-to-private test passed. Case mapping pending. | [Baseline](evidence/drafts/record-access/before.txt), [results](evidence/drafts/record-access/regression.txt), [tests](tests/record-access.test.mjs) |
-| [Unassigned draft](notes/report-filter.md) | Report filter expression policy | Filter change verified. Security impact unconfirmed. | [Before](evidence/drafts/report-filter/negative-before.txt), [after](evidence/drafts/report-filter/after.txt), [regression](tests/report-filter.test.mjs) |
+| [Identity controls](notes/identity.md) | Password login, account checks, session renewal and logout | F03, F05 | [Before](evidence/drafts/identity/before.txt), [after](evidence/drafts/identity/regression.txt), [tests](tests/identity.test.mjs) |
+| [Record access](notes/record-access.md) | Ownership, visibility, roles and tenant boundaries | F01, F02, F06, F08, F12 | [Baseline](evidence/drafts/record-access/before.txt), [results](evidence/drafts/record-access/regression.txt), [tests](tests/record-access.test.mjs) |
+| [Report filter](notes/report-filter.md) | Report filter expression policy | F15 | [Before](evidence/drafts/report-filter/negative-before.txt), [after](evidence/drafts/report-filter/after.txt), [regression](tests/report-filter.test.mjs) |
 
 For a focused identity run use `node --test --test-concurrency=1 tests/session.test.mjs tests/identity.test.mjs`.
 Sign in again after upgrading the API. Password login tokens issued before
@@ -99,6 +96,6 @@ Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
 
-F01 through F18 and C1 through C4
-still need individual evidence, regression coverage and report entries.
-Team ownership, the final report and submission packaging remain open.
+F04, F10, F11, F13, F14, F16, F17, F18 and C2 through C4 still need individual
+evidence, regression coverage and report entries. Ownership of these cases, the
+final report and the submission package remain open.

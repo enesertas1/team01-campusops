@@ -76,5 +76,12 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 2026-12-30, Enes Çağrı Ertaş, Claude
 
-- **Task:** Compare the collected evidence with the evidence levels shown in Week 12 and add what was missing.
-  **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked.
+- **Task:** Compare the collected evidence and project files with the Week 12 requirements and add what was missing.
+  **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked. Corrected outdated line references and status text in the reports, `README.md` and `notes/case-register.md`.
+
+## Project notes in English
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Translate the remaining Turkish notes, check them against the current code, and remove the early identity draft after confirming that its results are kept elsewhere.
+  **Output used:** English versions of the files in `notes/` and `tests/results/identity-access/`. The draft `report/identity-access.md` and its PDF were removed because the case reports replace them.

@@ -1,22 +1,26 @@
-# Pack A belgeleri ve ilk kayıt
+# Pack A source review
 
-29 Aralık 2026 · Team 01 · Kaynak incelemesi
+Team 01, 29 December 2026.
 
-## Kaynaklar
+The integrity check of `SE4462_CampusOps_Team01_PackA (1).zip` passed. All 103
+files matched the tag `original-pack` (`d72c8fc`) and the `main` branch of that
+day (`afc9118`) byte for byte. Only the team's `README.md` differed between the
+two revisions.
 
-`SE4462_CampusOps_Team01_PackA (1).zip` arşivinin bütünlük kontrolü geçti. Üst klasör adını çıkardıktan sonra 103 dosyanın her birinin yolunu ve içeriğini iki Git sürümüyle karşılaştırdık. [original-pack](https://github.com/enesertas1/team01-campusops/tree/d72c8fce4dd05a8cf33b5a52f14b0f451f3a0b04) ve [kontrol anındaki main](https://github.com/enesertas1/team01-campusops/tree/afc9118745d438a73fd9398960db4d8eea96b6e7) sürümlerinde 103 dosyanın tamamı bayt düzeyinde eşleşti. Bu iki sürüm arasında yalnızca takımın README.md dosyası değişti. GitHub'da başka dal, ek etiket, issue veya PR görünmedi.
-
-| Kaynak | Ne gösteriyor? |
+| Source | Content |
 |---|---|
-| [STUDENT_README.md](../../../STUDENT_README.md) satır 4, bölümler 4 ve 5 | 18 vaka ve 4 senaryo, yerel ortam sınırı, çalışma anındaki etki kanıtı ve teslim dizinleri |
-| [report-template.md](../../../report-template.md) bölümler 2 ve 4 | F01 örnek satırı ile boş başlık ve kanıt alanları. Her bulgu için önceki ve sonraki durum ayrı isteniyor. |
-| [AGENTS.md](../../../AGENTS.md) maddeler 1-6 | Teknik iddiaların dayanağı, eksik kanıt işareti, gerçek etki, testler ve yapay zekâ karar kayıtları |
-| [Paket tanımı](../../../application/pack.student.json) | A paketi, roller, örnek kayıtlar, kayıt etiketleri ve yollar. Vaka numarası ile başlık eşleştiren alan bulunmadı. |
+| [STUDENT_README.md](../../../STUDENT_README.md) | 18 cases, 4 scenarios, local scope, proof of impact and submission folders |
+| [report-template.md](../../../report-template.md) | Example row for F01 and empty evidence fields for each finding |
+| [AGENTS.md](../../../AGENTS.md) | Rules for evidence, tests and AI decision records |
+| [Pack definition](../../../application/pack.student.json) | Roles, seed records, tags and routes. It has no field that maps case numbers to topics. |
 
-Bu üç Markdown dosyası ZIP'in içinde yer alıyor. Arşivdeki F01-F18 ve C1-C4 numaraları kapsam ve şablon örneklerinde geçiyor. Numaralı kanıt dizinleri repoda boş yer tutucularla başlıyor. Belgelerden belirli bir kontrolün F01 olduğu veya ilk kategorinin F01-F03 sırasını izlediği sonucu çıkarılamıyor. Ayrı bir resmî eşleştirme dosyası sunulmasının zorunlu olduğuna dair bir hüküm de bulunmadı.
+The supplied documents do not map a case number to a specific topic. The team
+therefore numbers the cases in its [register](../../../notes/case-register.md).
 
-## İlk kayıttan çıkarılabilecek sonuç
+## First test log
 
-Takımın [ilk test günlüğü](../../../evidence/baseline/test-before-fixes.txt) `original-pack` etiketinde mevcut. Bu çalıştırmada sıfırlama atlanmış. [Ders testi](../../../application/tools/test.sh) ilk sürümle aynı. [Otomatik karşılaştırma](../../compare-identity-evidence.mjs) süreleri ayırıp 16 başarılı kontrolün adını, sırasını ve sonucunu [güncel günlükle](smoke.txt) karşılaştırıyor. [Sonuç](comparison.txt#L54) 16/16 eşleşme.
-
-Bu kayıt temel işlevlerin iki çalıştırmada da çalıştığını gösterir. Eski sürümde iki oturumun birbirinden bağımsızlığı, özel kayıtların iki farklı kullanıcıya ait çıktılardaki görünürlüğü veya iç notların rol bazında ayrımı için karşılaştırmalı durum kanıtı sunmaz. Bunların güncel ölçümleri [kanıt dizininde](README.md) yer alır.
+The [first log](../../../evidence/baseline/test-before-fixes.txt) belongs to
+`original-pack`. The reset step was skipped in that run. A
+[comparison](comparison.txt#L54) without timings matches all 16 checks with the
+later [smoke run](smoke.txt). It shows that the basic features worked in both
+versions. It does not measure a security effect.
