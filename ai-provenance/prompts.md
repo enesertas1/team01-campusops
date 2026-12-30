@@ -36,3 +36,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check on both versions whether GraphQL discloses another tenant's records, by single-record query and by wildcard tenant.
   **Output used:** `tests/F06-graphql-tenant.test.mjs`, which compares the query results against the PostgreSQL count of T2 records, and the case section in `report/cases/F06.md`.
+
+## F07 — SQL injection in the record list filter
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether the record list `filter` parameter can change the SQL query and read another tenant's records.
+  **Output used:** `tests/F07-list-sqli.test.mjs`, after its first payload was corrected, and the case section in `report/cases/F07.md`.
