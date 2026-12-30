@@ -642,6 +642,17 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
             requestedUrl: rawUrl,
         });
     }
+    // This handler previously fetched any http(s) URL a caller supplied, including
+    // internal Docker-network services and link-local/metadata-range addresses
+    // (payload.enforceAllowlist was computed by the API but never checked here).
+    // Apply the same destination policy used for XML external entities.
+    if (!isOutboundHostAllowed(parsedUrl.hostname, parsedUrl.port, ctx)) {
+        throw new JobExecutionError(`Outbound fetch host '${parsedUrl.hostname}' is not permitted ` +
+            "(internal/private destinations are always blocked; add the host to FETCH_ALLOWED_HOSTS to allow it)", {
+            jobType: job.job_type,
+            requestedUrl: rawUrl,
+        });
+    }
     const requestedMethod = (pickString(payload, ["method"]) || "GET").toUpperCase();
     const method = ALLOWED_FETCH_METHODS.has(requestedMethod)
         ? requestedMethod
@@ -934,29 +945,55 @@ interface ResolvedExternalEntityRecord {
     preview?: string;
     error?: string;
 }
-function isAllowedTrainingEntityHost(rawHostname: string, ctx: WorkerContext): boolean {
+// Shared outbound-destination policy for BOTH the direct outbound-fetch job and
+// external XML entity resolution. An internal service name or a private/
+// link-local/metadata-range IP literal is denied unconditionally - it is never
+// something a FETCH_ALLOWED_HOSTS entry can override. Everything else still
+// requires an explicit match (or an operator-configured wildcard); the
+// allowlist is empty by default, so no outbound host is reachable until a
+// team member opts one in via FETCH_ALLOWED_HOSTS.
+function isHostPortAllowlisted(host: string, port: string, ctx: WorkerContext): boolean {
+    const allow = ctx.config.fetchAllowedHosts;
+    if (allow.hasWildcard) {
+        return true;
+    }
+    if (allow.entries.includes(host)) {
+        return true;
+    }
+    if (port && allow.entries.includes(`${host}:${port}`)) {
+        return true;
+    }
+    return false;
+}
+export function isOutboundHostAllowed(rawHostname: string, port: string, ctx: WorkerContext): boolean {
     const host = normalizeHostname(rawHostname);
     if (!host) {
         return false;
     }
     if (isInternalHostname(host, ctx)) {
-        return true;
+        return false;
     }
     if (net.isIP(host) !== 0 && isBlockedIpAddress(host)) {
-        return true;
+        return false;
     }
-    return false;
+    return isHostPortAllowlisted(host, port, ctx);
 }
-function readBoundedLocalFixtureFile(fileUri: string, maxBytes: number): {
+function readBoundedLocalFixtureFile(fileUri: string, maxBytes: number, ctx: WorkerContext): {
     content: string;
     byteLength: number;
 } {
+    const allowedRoot = ctx.config.xmlEntityFixtureDir
+        ? path.resolve(ctx.config.xmlEntityFixtureDir)
+        : "";
+    if (!allowedRoot) {
+        // Secure default: no directory configured means no file:// entity is
+        // ever resolved, regardless of which path the document requests.
+        throw new Error("Local file entity resolution is disabled (XML_ENTITY_FIXTURE_DIR is not set)");
+    }
     const filePath = path.resolve(fileURLToPath(fileUri));
-    const restrictedPrefixes = ["/proc", "/sys", "/dev", "/run/secrets"];
-    for (const prefix of restrictedPrefixes) {
-        if (filePath === prefix || filePath.startsWith(`${prefix}/`)) {
-            throw new Error("Path outside allowed container fixture scope");
-        }
+    const relativeToRoot = path.relative(allowedRoot, filePath);
+    if (relativeToRoot === "" || relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot)) {
+        throw new Error("Path outside allowed XML entity fixture directory");
     }
     const stats = fs.statSync(filePath);
     if (!stats.isFile()) {
@@ -1001,7 +1038,7 @@ async function resolveTrainingXmlEntities(xmlRaw: string, declarations: XmlEntit
         if (/^https?:\/\//i.test(uri)) {
             try {
                 const parsed = new URL(uri);
-                if (!isAllowedTrainingEntityHost(parsed.hostname, ctx)) {
+                if (!isOutboundHostAllowed(parsed.hostname, parsed.port, ctx)) {
                     resolvedExternalEntities.push({
                         name: decl.name,
                         uri,
@@ -1044,7 +1081,7 @@ async function resolveTrainingXmlEntities(xmlRaw: string, declarations: XmlEntit
         }
         if (/^file:\/\//i.test(uri)) {
             try {
-                const localFile = readBoundedLocalFixtureFile(uri, MAX_EXTERNAL_ENTITY_BYTES);
+                const localFile = readBoundedLocalFixtureFile(uri, MAX_EXTERNAL_ENTITY_BYTES, ctx);
                 entityValues[decl.name] = localFile.content;
                 resolvedExternalEntities.push({
                     name: decl.name,
