@@ -44,9 +44,12 @@ function qs(params) {
 }
 
 function deniedAuthorizeAudit(reason) {
-  return readState(`SELECT coalesce(json_agg(details), '[]'::json) FROM audit_logs
-    WHERE event_type = 'auth.oauth_authorize' AND status = 'denied'
-      AND details->>'reason' = :'reason' ORDER BY audit_id DESC LIMIT 5`, { reason });
+  return readState(`SELECT coalesce(json_agg(details), '[]'::json) FROM (
+      SELECT details FROM audit_logs
+      WHERE event_type = 'auth.oauth_authorize' AND status = 'denied'
+        AND details->>'reason' = :'reason'
+      ORDER BY audit_id DESC LIMIT 5
+    ) t`, { reason });
 }
 
 test('OAuth authorize rejects an unregistered redirect_uri', async () => {
