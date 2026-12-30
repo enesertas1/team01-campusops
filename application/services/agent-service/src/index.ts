@@ -440,6 +440,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
             actorRole: normalizedRole,
             policyReason: policy.reason,
             permitted: policy.permitted,
+            contextIsolated,
             executed: Boolean(executionResult.executed),
         });
     }
