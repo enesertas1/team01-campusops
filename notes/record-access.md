@@ -21,7 +21,8 @@ rol dağılımı yerel uygulama için seçildi. Dersin resmî rol matrisi sunulm
 | Başka kurumdan herhangi biri | Hayır | Hayır | Hayır | Hayır | Hayır | Hayır |
 
 Görevli ve yönetici de bir kaydın sahibi olabilir. Bu durumda ilk satır
-geçerlidir. Hesabın etkin olması ve güncel kurum üyeliğinin doğrulanması gerekir.
+geçerlidir. Son onay adımını (`allocated` → `retired`) üye olan sahip
+yapamaz, bu adım görevli veya yönetici rolü ister. Hesabın etkin olması ve güncel kurum üyeliğinin doğrulanması gerekir.
 Tablodaki not sütunu normal notları kapsar. [İç notlar](browser-checks.md)
 için kayda erişimin yanında görevli veya yönetici rolü gerekir.
 

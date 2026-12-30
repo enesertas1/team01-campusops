@@ -1,0 +1,156 @@
+▶ Workflow transitions follow the approved role and order
+  ✔ positive: the owner submits and revises, a custodian approves (749.2377ms)
+  ✖ negative: a member cannot approve their own record (434.9666ms)
+  ✖ negative: a member cannot approve through GraphQL (404.0925ms)
+  ✖ negative: a custodian cannot skip the allocated step (386.5553ms)
+  ✖ negative: a retired record cannot be reopened (414.9262ms)
+  ✖ negative: a new record cannot start in retired (252.2801ms)
+✖ Workflow transitions follow the approved role and order (2918.2311ms)
+ℹ owner submits, custodian approves to retired | HTTP 200 | PostgreSQL {"state":"retired","transitions":4,"denied":0}
+ℹ member allocated -> retired | HTTP 200 | PostgreSQL {"state":"retired","transitions":2,"denied":0}
+ℹ member GraphQL allocated -> retired | HTTP 200 | PostgreSQL {"state":"retired","transitions":2,"denied":0}
+ℹ custodian draft -> retired | HTTP 200 | PostgreSQL {"state":"retired","transitions":1,"denied":0}
+ℹ custodian retired -> draft | HTTP 200 | PostgreSQL {"state":"draft","transitions":3,"denied":0}
+ℹ member creates a record as retired | HTTP 201 | PostgreSQL {"rowsCreated":1}
+ℹ tests 7
+ℹ suites 0
+ℹ pass 1
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2980.8024
+
+✖ failing tests:
+
+test at tests\F08-workflow-transition.test.mjs:61:13
+✖ negative: a member cannot approve their own record (434.9666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   denied: 0,
+  +   state: 'retired',
+  +   transitions: 2
+  -   denied: 1,
+  -   state: 'allocated',
+  -   transitions: 1
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:67:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { state: 'retired', transitions: 2, denied: 0 },
+    expected: { state: 'allocated', transitions: 1, denied: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F08-workflow-transition.test.mjs:71:13
+✖ negative: a member cannot approve through GraphQL (404.0925ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   denied: 0,
+  +   state: 'retired',
+  +   transitions: 2
+  -   denied: 1,
+  -   state: 'allocated',
+  -   transitions: 1
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:80:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { state: 'retired', transitions: 2, denied: 0 },
+    expected: { state: 'allocated', transitions: 1, denied: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F08-workflow-transition.test.mjs:84:13
+✖ negative: a custodian cannot skip the allocated step (386.5553ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   denied: 0,
+  +   state: 'retired',
+  +   transitions: 1
+  -   denied: 1,
+  -   state: 'draft',
+  -   transitions: 0
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:89:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { state: 'retired', transitions: 1, denied: 0 },
+    expected: { state: 'draft', transitions: 0, denied: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F08-workflow-transition.test.mjs:93:13
+✖ negative: a retired record cannot be reopened (414.9262ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   denied: 0,
+  +   state: 'draft',
+  +   transitions: 3
+  -   denied: 1,
+  -   state: 'retired',
+  -   transitions: 2
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:100:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { state: 'draft', transitions: 3, denied: 0 },
+    expected: { state: 'retired', transitions: 2, denied: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F08-workflow-transition.test.mjs:104:13
+✖ negative: a new record cannot start in retired (252.2801ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:109:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F08-workflow-transition.test.mjs:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

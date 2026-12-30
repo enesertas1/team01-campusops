@@ -225,6 +225,7 @@ CREATE OR REPLACE FUNCTION campusops_record_allowed(
         WHEN 'reserve' THEN TRUE
         WHEN 'edit' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')
         WHEN 'transition' THEN (item).owner_user_id = actor_id OR u.role IN ('operator', 'admin')
+        WHEN 'approve' THEN u.role IN ('operator', 'admin')
         WHEN 'visibility' THEN (item).owner_user_id = actor_id
         ELSE FALSE
       END

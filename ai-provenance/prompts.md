@@ -43,3 +43,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check on both versions whether the record list `filter` parameter can change the SQL query and read another tenant's records.
   **Output used:** `tests/F07-list-sqli.test.mjs`, after its first payload was corrected, and the case section in `report/cases/F07.md`.
+
+## F08 — Workflow approval can be bypassed
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Find what was still missing in the partly fixed state transition, complete the fix and check it on both versions.
+  **Output used:** Server-side workflow steps and the `approve` permission in `records.ts` and `schema.sql`, `tests/F08-workflow-transition.test.mjs`, and the case section in `report/cases/F08.md`. The first proposed rule was rejected after the smoke suite failed.

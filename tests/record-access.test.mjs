@@ -222,7 +222,7 @@ test('Shared to private lifecycle on a newly created test record', async t => {
     assert.equal(edit.status, 404);
     assert.deepEqual(state(), sharedState);
     const move = await request(route(pack.routes.transition), { ...colleague, body: { toState: pack.interimState } });
-    assert.equal(move.status, 404);
+    assert.equal(move.status, 403);
     const afterDenial = state();
     assert.deepEqual(afterDenial, sharedState);
     t.diagnostic('Shared | PostgreSQL after denied edit and transition ' + JSON.stringify(afterDenial));
