@@ -723,8 +723,30 @@ export function createAuthRouter(ctx: AppContext): Router {
     router.get(oauthCallbackPath, handleOAuthCallback);
     router.post(oauthCallbackPath, handleOAuthCallback);
     const handleRecoverLink: RequestHandler = async (req: Request, res: Response) => {
-        const email = getStringParam(req, "email") || req.auth?.email || "";
+        // A caller may only request a recovery link for their own account. Only an
+        // admin may name a different target email (e.g. help-desk-assisted reset).
+        const requestedEmail = getStringParam(req, "email")?.trim() || "";
+        const callerEmail = req.auth?.email || "";
+        const isAdmin = req.auth?.role === "admin";
+        if (requestedEmail && !isAdmin && requestedEmail.toLowerCase() !== callerEmail.toLowerCase()) {
+            // This route no longer caches, so the denial itself is never shared across callers.
+            res.setHeader("Cache-Control", "no-store");
+            await writeAuditLog(ctx.pool, {
+                tenantId: req.auth?.tenantId ?? null,
+                actorUserId: req.auth?.userId ?? null,
+                actorRole: req.auth?.role ?? null,
+                eventType: "auth.recover_link",
+                targetType: "user",
+                targetId: requestedEmail,
+                status: "denied",
+                details: { reason: "target_email_mismatch" },
+            }).catch(() => undefined);
+            res.status(403).json({ error: "Cannot request a recovery link for another account" });
+            return;
+        }
+        const email = requestedEmail || callerEmail;
         if (!email) {
+            res.setHeader("Cache-Control", "no-store");
             res.status(400).json({ error: "email is required" });
             return;
         }
@@ -743,9 +765,9 @@ export function createAuthRouter(ctx: AppContext): Router {
             req.protocol ||
             "http";
         resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
-        if (req.method === "GET") {
-            res.setHeader("Cache-Control", "public, max-age=30");
-        }
+        // A reset token is a bearer credential for the target account: it must never be
+        // stored in a shared cache (proxy or browser), regardless of HTTP method.
+        res.setHeader("Cache-Control", "no-store");
         await writeAuditLog(ctx.pool, {
             tenantId: req.auth?.tenantId ?? null,
             actorUserId: req.auth?.userId ?? null,
@@ -754,7 +776,7 @@ export function createAuthRouter(ctx: AppContext): Router {
             targetType: "user",
             targetId: email,
             status: "ok",
-            details: { host },
+            details: { host, onBehalfOfAnotherAccount: isAdmin && email.toLowerCase() !== callerEmail.toLowerCase() },
         }).catch(() => undefined);
         res.json({
             ok: true,
@@ -764,7 +786,10 @@ export function createAuthRouter(ctx: AppContext): Router {
         });
     };
     const recoverLinkPath = normalizeRoutePath(ctx.pack.routes.recoverLink);
-    router.get(recoverLinkPath, handleRecoverLink);
-    router.post(recoverLinkPath, handleRecoverLink);
+    // F0x: previously reachable without a session, and a requester-supplied `email`
+    // overrode the caller's own address, letting anyone mint a reset token for any
+    // account. requireAuth plus the same-account check above close both gaps.
+    router.get(recoverLinkPath, requireAuth, handleRecoverLink);
+    router.post(recoverLinkPath, requireAuth, handleRecoverLink);
     return router;
 }

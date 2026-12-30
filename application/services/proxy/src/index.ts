@@ -105,7 +105,10 @@ function canServeFromCache(method: string, pathname: string, reqHeaders: Incomin
         return false;
     if (isStaticPath(pathname))
         return true;
-    if (reqHeaders["authorization"])
+    // A request carrying ANY credential (bearer token or session cookie) must never be
+    // served from, or allowed to populate, the shared cache: a cookie-authenticated API
+    // response can be per-user even when the upstream forgets to mark it private.
+    if (reqHeaders["authorization"] || hasHeaderValue(reqHeaders["cookie"]))
         return false;
     return true;
 }
