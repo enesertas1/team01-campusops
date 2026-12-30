@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: RecordDetailPage no longer injects note/record content as raw HTML
+ok 1 - RecordDetailPage no longer injects note/record content as raw HTML
+  ---
+  duration_ms: 1.303375
+  ...
+# Subtest: negative control: .note-body still preserves line breaks after the text-rendering change
+ok 2 - negative control: .note-body still preserves line breaks after the text-rendering change
+  ---
+  duration_ms: 0.414208
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31.028625

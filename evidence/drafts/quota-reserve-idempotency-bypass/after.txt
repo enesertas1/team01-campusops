@@ -1,0 +1,26 @@
+TAP version 13
+# Subtest: Quota reservation requestKey idempotency bypass
+    # Subtest: replaying the same requestKey only deducts quota once (the planted bypass, fixed)
+    ok 1 - replaying the same requestKey only deducts quota once (the planted bypass, fixed)
+      ---
+      duration_ms: 518.8385
+      ...
+    # Subtest: negative control: a different requestKey (or none) still deducts quota normally
+    ok 2 - negative control: a different requestKey (or none) still deducts quota normally
+      ---
+      duration_ms: 268.9185
+      ...
+    1..2
+ok 1 - Quota reservation requestKey idempotency bypass
+  ---
+  duration_ms: 993.714834
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1039.604334
