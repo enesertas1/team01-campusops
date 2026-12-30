@@ -1,0 +1,184 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /auth/login
+> auth: none
+> {"email":"custodian.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-CUSTODIAN","tenantId":"A-EQ-T1","email":"custodian.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Custodian T1","role":"operator","domainRoleTitle":"custodian"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:37.910Z","createdAt":"2026-12-30T18:47:37.910Z","updated_at":"2026-12-30T18:47:37.910Z","updatedAt":"2026-12-30T18:47:37.910Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-7910"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-7910/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:37.910Z","createdAt":"2026-12-30T18:47:37.910Z","updated_at":"2026-12-30T18:47:38.110Z","updatedAt":"2026-12-30T18:47:38.110Z"},"transition":{"transition_id":20,"transitionId":20,"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:38.110Z","createdAt":"2026-12-30T18:47:38.110Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-7910"}
+result: {"state" : "allocated", "transitions" : 1, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-7910/transition
+> auth: session cookie, CSRF token
+> {"toState":"draft"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:37.910Z","createdAt":"2026-12-30T18:47:37.910Z","updated_at":"2026-12-30T18:47:38.314Z","updatedAt":"2026-12-30T18:47:38.314Z"},"transition":{"transition_id":21,"transitionId":21,"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"allocated","fromState":"allocated","to_state":"draft","toState":"draft","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:38.314Z","createdAt":"2026-12-30T18:47:38.314Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-7910"}
+result: {"state" : "draft", "transitions" : 2, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-7910/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:37.910Z","createdAt":"2026-12-30T18:47:37.910Z","updated_at":"2026-12-30T18:47:38.499Z","updatedAt":"2026-12-30T18:47:38.499Z"},"transition":{"transition_id":22,"transitionId":22,"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:38.499Z","createdAt":"2026-12-30T18:47:38.499Z"}}
+
+> POST /api/equipment/assets/A-ASSET-7910/transition
+> auth: session cookie, CSRF token
+> {"toState":"retired"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2ebe7a3a-5226-447f-9f05-3fb5add5d4ad","summary":"","state":"retired","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:37.910Z","createdAt":"2026-12-30T18:47:37.910Z","updated_at":"2026-12-30T18:47:38.508Z","updatedAt":"2026-12-30T18:47:38.508Z"},"transition":{"transition_id":23,"transitionId":23,"record_id":"A-ASSET-7910","recordId":"A-ASSET-7910","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-CUSTODIAN","actorUserId":"A-EQ-T1-CUSTODIAN","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"allocated","fromState":"allocated","to_state":"retired","toState":"retired","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:38.508Z","createdAt":"2026-12-30T18:47:38.508Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-7910"}
+result: {"state" : "retired", "transitions" : 4, "denied" : 0}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test 555d29bf-2560-4cef-bffb-c6881c97be2c","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-8724","recordId":"A-ASSET-8724","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 555d29bf-2560-4cef-bffb-c6881c97be2c","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:38.724Z","createdAt":"2026-12-30T18:47:38.724Z","updated_at":"2026-12-30T18:47:38.724Z","updatedAt":"2026-12-30T18:47:38.724Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-8724"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-8724/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-8724","recordId":"A-ASSET-8724","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 555d29bf-2560-4cef-bffb-c6881c97be2c","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:38.724Z","createdAt":"2026-12-30T18:47:38.724Z","updated_at":"2026-12-30T18:47:38.937Z","updatedAt":"2026-12-30T18:47:38.937Z"},"transition":{"transition_id":24,"transitionId":24,"record_id":"A-ASSET-8724","recordId":"A-ASSET-8724","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:38.937Z","createdAt":"2026-12-30T18:47:38.937Z"}}
+
+> POST /api/equipment/assets/A-ASSET-8724/transition
+> auth: session cookie, CSRF token
+> {"toState":"retired"}
+< HTTP 403 application/json; charset=utf-8
+< {"error":"Your role cannot perform this workflow step"}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-8724"}
+result: {"state" : "allocated", "transitions" : 1, "denied" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test f6cebabe-9f9d-46a9-9dca-fcfc24459882","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9138","recordId":"A-ASSET-9138","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test f6cebabe-9f9d-46a9-9dca-fcfc24459882","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.138Z","createdAt":"2026-12-30T18:47:39.138Z","updated_at":"2026-12-30T18:47:39.138Z","updatedAt":"2026-12-30T18:47:39.138Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9138"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-9138/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9138","recordId":"A-ASSET-9138","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test f6cebabe-9f9d-46a9-9dca-fcfc24459882","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.138Z","createdAt":"2026-12-30T18:47:39.138Z","updated_at":"2026-12-30T18:47:39.332Z","updatedAt":"2026-12-30T18:47:39.332Z"},"transition":{"transition_id":25,"transitionId":25,"record_id":"A-ASSET-9138","recordId":"A-ASSET-9138","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:39.332Z","createdAt":"2026-12-30T18:47:39.332Z"}}
+
+> POST /graphql
+> auth: session cookie, CSRF token
+> {"query":"mutation($id:String!,$to:String){ transitionRecord(recordId:$id,toState:$to){ recordId state } }","variables":{"id":"A-ASSET-9138","to":"retired"}}
+< HTTP 200 application/json; charset=utf-8
+< {"errors":[{"message":"Your role cannot perform this workflow step","locations":[{"line":1,"column":35}],"path":["transitionRecord"]}],"data":null}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9138"}
+result: {"state" : "allocated", "transitions" : 1, "denied" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test 84b72b62-778c-4f34-8b4b-1f52094335fc","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9530","recordId":"A-ASSET-9530","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 84b72b62-778c-4f34-8b4b-1f52094335fc","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.530Z","createdAt":"2026-12-30T18:47:39.530Z","updated_at":"2026-12-30T18:47:39.530Z","updatedAt":"2026-12-30T18:47:39.530Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9530"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-9530/transition
+> auth: session cookie, CSRF token
+> {"toState":"retired"}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Transition from 'draft' to 'retired' is not allowed"}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9530"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test eee085cf-ac20-4b9a-ae78-18567d79408b","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9914","recordId":"A-ASSET-9914","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test eee085cf-ac20-4b9a-ae78-18567d79408b","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.914Z","createdAt":"2026-12-30T18:47:39.914Z","updated_at":"2026-12-30T18:47:39.914Z","updatedAt":"2026-12-30T18:47:39.914Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9914"}
+result: {"state" : "draft", "transitions" : 0, "denied" : 0}
+
+> POST /api/equipment/assets/A-ASSET-9914/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9914","recordId":"A-ASSET-9914","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test eee085cf-ac20-4b9a-ae78-18567d79408b","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.914Z","createdAt":"2026-12-30T18:47:39.914Z","updated_at":"2026-12-30T18:47:40.110Z","updatedAt":"2026-12-30T18:47:40.110Z"},"transition":{"transition_id":26,"transitionId":26,"record_id":"A-ASSET-9914","recordId":"A-ASSET-9914","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-CUSTODIAN","actorUserId":"A-EQ-T1-CUSTODIAN","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:40.110Z","createdAt":"2026-12-30T18:47:40.110Z"}}
+
+> POST /api/equipment/assets/A-ASSET-9914/transition
+> auth: session cookie, CSRF token
+> {"toState":"retired"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-9914","recordId":"A-ASSET-9914","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test eee085cf-ac20-4b9a-ae78-18567d79408b","summary":"","state":"retired","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.914Z","createdAt":"2026-12-30T18:47:39.914Z","updated_at":"2026-12-30T18:47:40.119Z","updatedAt":"2026-12-30T18:47:40.119Z"},"transition":{"transition_id":27,"transitionId":27,"record_id":"A-ASSET-9914","recordId":"A-ASSET-9914","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-CUSTODIAN","actorUserId":"A-EQ-T1-CUSTODIAN","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"allocated","fromState":"allocated","to_state":"retired","toState":"retired","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-30T18:47:40.119Z","createdAt":"2026-12-30T18:47:40.119Z"}}
+
+> POST /api/equipment/assets/A-ASSET-9914/transition
+> auth: session cookie, CSRF token
+> {"toState":"draft"}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Transition from 'retired' to 'draft' is not allowed"}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'transitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id), 'denied', (SELECT count(*) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'record.transition' AND a.status = 'denied')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-9914"}
+result: {"state" : "retired", "transitions" : 2, "denied" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F08 test ed0e75c0-e501-463f-9942-fdddd784d554","state":"retired"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"New records must start in state 'draft'"}
+
+PostgreSQL> SELECT count(*) FROM domain_records WHERE title = :'title'
+variables: {"title":"F08 test ed0e75c0-e501-463f-9942-fdddd784d554"}
+result: 0
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

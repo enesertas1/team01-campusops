@@ -10,7 +10,10 @@ const route = pack.routes.reportFilter;
 
 function ownedRecord() {
   return readState(`SELECT json_build_object('id',record_id,'state',state,'title',title)
-    FROM domain_records WHERE tenant_id = :'tenant' AND owner_user_id = :'actor'
+    FROM domain_records r WHERE tenant_id = :'tenant' AND owner_user_id = :'actor'
+      -- The search is a substring match, so skip an ID that is part of another ID.
+      AND NOT EXISTS (SELECT 1 FROM domain_records o WHERE o.record_id <> r.record_id
+        AND strpos(o.record_id, r.record_id) > 0)
     ORDER BY record_id LIMIT 1`, vars);
 }
 

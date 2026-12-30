@@ -625,6 +625,9 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 });
                 return;
             }
+            // Uploaded files are saved by the browser and never rendered on this origin.
+            res.attachment(artifact.file_name);
+            res.setHeader("X-Content-Type-Options", "nosniff");
             res.setHeader("Content-Type", artifact.content_type || "text/plain; charset=utf-8");
             res.status(200).send(artifact.content_text ?? "");
         }

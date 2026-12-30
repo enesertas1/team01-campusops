@@ -28,7 +28,7 @@ These are the three entries supplied by `application/pack.student.json` under
 
 | Component | Version | Pack status | Disposition |
 |---|---|---|---|
-| @campusops/equipment-filter-engine | 1.4.2 | review_required | [Local filter change](../notes/report-filter.md) retired the simulated evaluator from the route. The input fixture is preserved. No npm upgrade is claimed. |
+| @campusops/equipment-filter-engine | 1.4.2 | review_required | Removed from the running route (F15). The API now uses its own structured filter in `application/services/api/src/reportFilter.ts`. The pack does not supply a fixed version, so no upgrade is claimed. The original entry stays in `pack.student.json` for traceability. |
 | @campusops/http-core | 2.1.0 | clean | No advisory flagged by the pack. |
 | @campusops/schema-kit | 3.0.4 | clean | No advisory flagged by the pack. |
 

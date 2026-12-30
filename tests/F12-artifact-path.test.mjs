@@ -21,19 +21,19 @@ test('Artifact download stays inside the caller tenant', async t => {
     return sessions.at(-1);
   }
   // Each user uploads a small file through the normal route. PostgreSQL supplies its stored path and checksum.
-  async function upload(session, user) {
+  async function upload(session, user, contentType = 'text/plain') {
     const fileName = 'f12-' + randomUUID() + '.txt';
-    const res = await request(base, { ...session, body: { fileName, contentText: 'F12 marker ' + fileName } });
+    const res = await request(base, { ...session, body: { fileName, contentType, contentText: 'F12 marker ' + fileName } });
     assert.equal(res.status, 201);
     const file = readState(`SELECT json_build_object('id', artifact_id, 'tenant', tenant_id, 'name', file_name,
-      'path', storage_path, 'checksum', checksum_sha256) FROM artifacts WHERE file_name = :'name'`, { name: fileName });
+      'path', storage_path, 'type', content_type, 'checksum', checksum_sha256) FROM artifacts WHERE file_name = :'name'`, { name: fileName });
     assert.equal(file.tenant, user.tenantId);
     assert.equal(file.path, user.tenantId + '/' + fileName);
     return file;
   }
   const download = async (session, encodedPath) => {
     const res = await request(base + '/' + encodedPath, { cookie: session.cookie });
-    return { status: res.status, body: await res.text() };
+    return { status: res.status, headers: res.headers, body: await res.text() };
   };
 
   try {
@@ -80,6 +80,20 @@ test('Artifact download stays inside the caller tenant', async t => {
 
     await t.test('negative: an absolute path does not reach the T2 file', () =>
       refused('T1 member, absolute path', encodeURIComponent('/' + foreign.path)));
+
+    await t.test('negative: an uploaded HTML file is saved, not displayed', async () => {
+      const page = await upload(asMember, member, 'text/html');
+      assert.equal(page.type, 'text/html');
+      const { status, headers, body } = await download(asMember, encodeURIComponent(page.id));
+      const disposition = headers.get('content-disposition') ?? 'none';
+      const sniffing = headers.get('x-content-type-options') ?? 'none';
+      t.diagnostic('own HTML file | HTTP ' + status + ' | type in PostgreSQL ' + page.type +
+        ' | content-disposition ' + disposition.split(';')[0] + ' | x-content-type-options ' + sniffing);
+      assert.equal(status, 200);
+      assert.equal(sha256(body), page.checksum);
+      assert.match(disposition, /^attachment/);
+      assert.equal(sniffing, 'nosniff');
+    });
   } finally {
     for (const session of sessions) await request('/auth/logout', { ...session, body: {} });
   }

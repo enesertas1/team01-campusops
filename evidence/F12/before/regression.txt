@@ -1,10 +1,11 @@
 ▶ Artifact download stays inside the caller tenant
-  ✔ positive: each user downloads their own file by ID and by name (33.0889ms)
-  ✔ control: the T2 file is refused when requested by its ID (358.3286ms)
-  ✖ negative: a ../ path does not reach the T2 file (355.724ms)
-  ✖ negative: a double-encoded ../ path does not reach the T2 file (380.926ms)
-  ✖ negative: an absolute path does not reach the T2 file (394.4698ms)
-✖ Artifact download stays inside the caller tenant (2174.8375ms)
+  ✔ positive: each user downloads their own file by ID and by name (28.3152ms)
+  ✔ control: the T2 file is refused when requested by its ID (371.2127ms)
+  ✖ negative: a ../ path does not reach the T2 file (384.9874ms)
+  ✖ negative: a double-encoded ../ path does not reach the T2 file (387.6156ms)
+  ✖ negative: an absolute path does not reach the T2 file (393.7632ms)
+  ✖ negative: an uploaded HTML file is saved, not displayed (221.2803ms)
+✖ Artifact download stays inside the caller tenant (2505.042ms)
 ℹ T1 member own file by id | HTTP 200 | checksum matches PostgreSQL: true
 ℹ T1 member own file by name | HTTP 200 | checksum matches PostgreSQL: true
 ℹ T2 member own file by id | HTTP 200 | checksum matches PostgreSQL: true
@@ -13,19 +14,20 @@
 ℹ T1 member, ../ path | HTTP 200 | body matches the T2 file in PostgreSQL: true | accepted audit rows 0 -> 1
 ℹ T1 member, double-encoded ../ path | HTTP 200 | body matches the T2 file in PostgreSQL: true | accepted audit rows 1 -> 2
 ℹ T1 member, absolute path | HTTP 200 | body matches the T2 file in PostgreSQL: true | accepted audit rows 2 -> 3
-ℹ tests 6
+ℹ own HTML file | HTTP 200 | type in PostgreSQL text/html | content-disposition none | x-content-type-options none
+ℹ tests 7
 ℹ suites 0
 ℹ pass 2
-ℹ fail 4
+ℹ fail 5
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2238.7141
+ℹ duration_ms 2582.6718
 
 ✖ failing tests:
 
 test at tests\F12-artifact-path.test.mjs:75:13
-✖ negative: a ../ path does not reach the T2 file (355.724ms)
+✖ negative: a ../ path does not reach the T2 file (384.9874ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   true !== false
@@ -45,7 +47,7 @@ test at tests\F12-artifact-path.test.mjs:75:13
   }
 
 test at tests\F12-artifact-path.test.mjs:78:13
-✖ negative: a double-encoded ../ path does not reach the T2 file (380.926ms)
+✖ negative: a double-encoded ../ path does not reach the T2 file (387.6156ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   true !== false
@@ -65,7 +67,7 @@ test at tests\F12-artifact-path.test.mjs:78:13
   }
 
 test at tests\F12-artifact-path.test.mjs:81:13
-✖ negative: an absolute path does not reach the T2 file (394.4698ms)
+✖ negative: an absolute path does not reach the T2 file (393.7632ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   true !== false
@@ -81,5 +83,25 @@ test at tests\F12-artifact-path.test.mjs:81:13
     actual: true,
     expected: false,
     operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F12-artifact-path.test.mjs:84:13
+✖ negative: an uploaded HTML file is saved, not displayed (221.2803ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^attachment/. Input:
+  
+  'none'
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F12-artifact-path.test.mjs:94:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F12-artifact-path.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'none',
+    expected: /^attachment/,
+    operator: 'match',
     diff: 'simple'
   }

@@ -12,7 +12,9 @@
       "packageName": "@campusops/equipment-filter-engine",
       "version": "1.4.2",
       "license": "MIT",
-      "advisoryStatus": "review_required"
+      "advisoryStatus": "review_required",
+      "deployment": "removed",
+      "replacedBy": "application/services/api/src/reportFilter.ts"
     },
     {
       "packageName": "@campusops/http-core",

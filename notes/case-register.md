@@ -21,7 +21,7 @@ That work is now F15.
 | F12 | Files, XML, fetch | Artifact download path | Verified |
 | F13 | Files, XML, fetch | XML import | Open |
 | F14 | Files, XML, fetch | URL preview fetch | Open |
-| F15 | Components and workload | Report filter component | Fixed in code, evidence pending |
+| F15 | Components and workload | Report filter component | Verified |
 | F16 | Components and workload | Internal service token | Open |
 | F17 | AI assistant | Summarize | Open |
 | F18 | AI assistant | Execute | Open |

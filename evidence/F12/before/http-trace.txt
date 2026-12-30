@@ -1,0 +1,131 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /auth/login
+> auth: none
+> {"email":"member.t2@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T2-MEMBER","tenantId":"A-EQ-T2","email":"member.t2@equipment.campusops.local","displayName":"Equipment and Room Operations Member T2","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/artifacts
+> auth: session cookie, CSRF token
+> {"fileName":"f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","contentType":"text/plain","contentText":"F12 marker f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt"}
+< HTTP 201 application/json; charset=utf-8
+< {"artifact":{"artifact_id":"art-9c4831e2-ec2d-4387-a9d3-a69e5cc4434e","artifactId":"art-9c4831e2-ec2d-4387-a9d3-a69e5cc4434e","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","record_id":null,"recordId":null,"owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","file_name":"f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","fileName":"f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","storage_path":"A-EQ-T1/f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","storagePath":"A-EQ-T1/f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","content_type":"text/plain","contentType":"text/plain","size_bytes":55,"sizeBytes":55,"content_text":"F12 marker f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","contentText":"F12 marker f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt","checksum_sha256":"e722be9e97ee13444833701e037f6651cc8626964e229cbe23cd4236bdbd5e92","checksumSha256":"e722be9e97ee13444833701e037f6651cc8626964e229cbe23cd4236bdbd5e92","created_at":"2026-12-30T18:50:52.895Z","createdAt":"2026-12-30T18:50:52.895Z"}}
+
+PostgreSQL> SELECT json_build_object('id', artifact_id, 'tenant', tenant_id, 'name', file_name, 'path', storage_path, 'type', content_type, 'checksum', checksum_sha256) FROM artifacts WHERE file_name = :'name'
+variables: {"name":"f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt"}
+result: {"id" : "art-9c4831e2-ec2d-4387-a9d3-a69e5cc4434e", "tenant" : "A-EQ-T1", "name" : "f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt", "path" : "A-EQ-T1/f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt", "type" : "text/plain", "checksum" : "e722be9e97ee13444833701e037f6651cc8626964e229cbe23cd4236bdbd5e92"}
+
+> POST /api/equipment/artifacts
+> auth: session cookie, CSRF token
+> {"fileName":"f12-96088f74-65b1-495a-b437-77d162f76820.txt","contentType":"text/plain","contentText":"F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt"}
+< HTTP 201 application/json; charset=utf-8
+< {"artifact":{"artifact_id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","artifactId":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","tenant_id":"A-EQ-T2","tenantId":"A-EQ-T2","record_id":null,"recordId":null,"owner_user_id":"A-EQ-T2-MEMBER","ownerUserId":"A-EQ-T2-MEMBER","file_name":"f12-96088f74-65b1-495a-b437-77d162f76820.txt","fileName":"f12-96088f74-65b1-495a-b437-77d162f76820.txt","storage_path":"A-EQ-T2/f12-96088f74-65b1-495a-b437-77d162f76820.txt","storagePath":"A-EQ-T2/f12-96088f74-65b1-495a-b437-77d162f76820.txt","content_type":"text/plain","contentType":"text/plain","size_bytes":55,"sizeBytes":55,"content_text":"F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt","contentText":"F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt","checksum_sha256":"345e4e582369a502082f61f36477c56f55bfda3d6a3a46e0ab96513ed58dbadf","checksumSha256":"345e4e582369a502082f61f36477c56f55bfda3d6a3a46e0ab96513ed58dbadf","created_at":"2026-12-30T18:50:53.112Z","createdAt":"2026-12-30T18:50:53.112Z"}}
+
+PostgreSQL> SELECT json_build_object('id', artifact_id, 'tenant', tenant_id, 'name', file_name, 'path', storage_path, 'type', content_type, 'checksum', checksum_sha256) FROM artifacts WHERE file_name = :'name'
+variables: {"name":"f12-96088f74-65b1-495a-b437-77d162f76820.txt"}
+result: {"id" : "art-79934329-d0a9-4551-a81b-3f90b6c4bbc7", "tenant" : "A-EQ-T2", "name" : "f12-96088f74-65b1-495a-b437-77d162f76820.txt", "path" : "A-EQ-T2/f12-96088f74-65b1-495a-b437-77d162f76820.txt", "type" : "text/plain", "checksum" : "345e4e582369a502082f61f36477c56f55bfda3d6a3a46e0ab96513ed58dbadf"}
+
+> GET /api/equipment/artifacts/art-9c4831e2-ec2d-4387-a9d3-a69e5cc4434e
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt
+
+> GET /api/equipment/artifacts/f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-ef9ebb6e-b3ca-4aa8-b94d-95e2c451db58.txt
+
+> GET /api/equipment/artifacts/art-79934329-d0a9-4551-a81b-3f90b6c4bbc7
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt
+
+> GET /api/equipment/artifacts/f12-96088f74-65b1-495a-b437-77d162f76820.txt
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 0
+
+> GET /api/equipment/artifacts/art-79934329-d0a9-4551-a81b-3f90b6c4bbc7
+> auth: session cookie
+< HTTP 404 application/json; charset=utf-8
+< {"error":"Artifact not found"}
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 0
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 0
+
+> GET /api/equipment/artifacts/..%2FA-EQ-T2%2Ff12-96088f74-65b1-495a-b437-77d162f76820.txt
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+> GET /api/equipment/artifacts/..%252FA-EQ-T2%252Ff12-96088f74-65b1-495a-b437-77d162f76820.txt
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 2
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 2
+
+> GET /api/equipment/artifacts/%2FA-EQ-T2%2Ff12-96088f74-65b1-495a-b437-77d162f76820.txt
+> auth: session cookie
+< HTTP 200 text/plain; charset=utf-8
+< F12 marker f12-96088f74-65b1-495a-b437-77d162f76820.txt
+
+PostgreSQL> SELECT count(*) FROM audit_logs WHERE event_type = 'artifact.read' AND status = 'ok' AND target_id = :'id' AND actor_user_id = :'actor'
+variables: {"id":"art-79934329-d0a9-4551-a81b-3f90b6c4bbc7","actor":"A-EQ-T1-MEMBER"}
+result: 3
+
+> POST /api/equipment/artifacts
+> auth: session cookie, CSRF token
+> {"fileName":"f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","contentType":"text/html","contentText":"F12 marker f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt"}
+< HTTP 201 application/json; charset=utf-8
+< {"artifact":{"artifact_id":"art-92901464-f651-4c3d-98e1-9d12ab1a9bac","artifactId":"art-92901464-f651-4c3d-98e1-9d12ab1a9bac","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","record_id":null,"recordId":null,"owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","file_name":"f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","fileName":"f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","storage_path":"A-EQ-T1/f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","storagePath":"A-EQ-T1/f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","content_type":"text/html","contentType":"text/html","size_bytes":55,"sizeBytes":55,"content_text":"F12 marker f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","contentText":"F12 marker f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt","checksum_sha256":"c436e2ae6b0b9367bd3cc88b2a5f416db8e58844e64c19eb29e63187a47494dd","checksumSha256":"c436e2ae6b0b9367bd3cc88b2a5f416db8e58844e64c19eb29e63187a47494dd","created_at":"2026-12-30T18:50:54.969Z","createdAt":"2026-12-30T18:50:54.969Z"}}
+
+PostgreSQL> SELECT json_build_object('id', artifact_id, 'tenant', tenant_id, 'name', file_name, 'path', storage_path, 'type', content_type, 'checksum', checksum_sha256) FROM artifacts WHERE file_name = :'name'
+variables: {"name":"f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt"}
+result: {"id" : "art-92901464-f651-4c3d-98e1-9d12ab1a9bac", "tenant" : "A-EQ-T1", "name" : "f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt", "path" : "A-EQ-T1/f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt", "type" : "text/html", "checksum" : "c436e2ae6b0b9367bd3cc88b2a5f416db8e58844e64c19eb29e63187a47494dd"}
+
+> GET /api/equipment/artifacts/art-92901464-f651-4c3d-98e1-9d12ab1a9bac
+> auth: session cookie
+< HTTP 200 text/html; charset=utf-8
+< F12 marker f12-6216b18f-dcf0-45b1-80b2-c336e9c88454.txt
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

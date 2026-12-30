@@ -63,4 +63,18 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-30, Enes Çağrı Ertaş, Claude
 
 - **Task:** Check on both versions whether a crafted download path can read another tenant's file, and review the rest of the artifact feature (upload, list, record detail, GraphQL) for the same gap.
-  **Output used:** `tests/F12-artifact-path.test.mjs` and the case section in `report/cases/F12.md`. The review found the other artifact paths already scope by tenant, so only the download handler needed the fix that was in place.
+  **Output used:** `tests/F12-artifact-path.test.mjs` and the case section in `report/cases/F12.md`. The other artifact paths already apply the tenant check. The review also led to safe download headers for uploaded files.
+
+## F15 — Flagged report filter component is reachable
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether the component flagged in the pack SBOM runs on client input, and update the inventory.
+  **Output used:** `tests/F15-report-filter-component.test.mjs`, the removal status in `sbom/inventory.json`, and the case section in `report/cases/F15.md`.
+
+## Raw HTTP traces
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Compare the collected evidence with the evidence levels shown in Week 12 and add what was missing.
+  **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked.

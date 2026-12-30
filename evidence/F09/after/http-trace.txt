@@ -1,0 +1,142 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /auth/login
+> auth: none
+> {"email":"custodian.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-CUSTODIAN","tenantId":"A-EQ-T1","email":"custodian.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Custodian T1","role":"operator","domainRoleTitle":"custodian"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F09 test 80a11104-0d32-4aa2-98f7-fec000c168bc","visibility":"tenant","quotaRemaining":1}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1016","recordId":"A-ASSET-1016","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 80a11104-0d32-4aa2-98f7-fec000c168bc","summary":"","state":"draft","quota_remaining":1,"quotaRemaining":1,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.016Z","createdAt":"2026-12-30T18:47:41.016Z","updated_at":"2026-12-30T18:47:41.016Z","updatedAt":"2026-12-30T18:47:41.016Z"}}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1016"}
+result: {"quota" : 1, "ledgerRows" : 0, "reserved" : 0}
+
+> POST /api/equipment/assets/A-ASSET-1016/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1016","recordId":"A-ASSET-1016","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 80a11104-0d32-4aa2-98f7-fec000c168bc","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.016634+00:00","createdAt":"2026-12-30T18:47:41.016634+00:00","updated_at":"2026-12-30T18:47:41.228288+00:00","updatedAt":"2026-12-30T18:47:41.228288+00:00"},"ledgerEntry":{"ledger_id":20,"ledgerId":20,"record_id":"A-ASSET-1016","recordId":"A-ASSET-1016","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":-1,"balance_after":0,"balanceAfter":0,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"reserve","request_key":null,"requestKey":null,"created_at":"2026-12-30T18:47:41.228288+00:00","createdAt":"2026-12-30T18:47:41.228288+00:00"}}
+
+> POST /api/equipment/assets/A-ASSET-1016/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1016"}
+result: {"quota" : 0, "ledgerRows" : 1, "reserved" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F09 test 5e1feab7-6b16-4a7d-840f-893caf050bf8","visibility":"tenant","quotaRemaining":1}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1434","recordId":"A-ASSET-1434","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 5e1feab7-6b16-4a7d-840f-893caf050bf8","summary":"","state":"draft","quota_remaining":1,"quotaRemaining":1,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.434Z","createdAt":"2026-12-30T18:47:41.434Z","updated_at":"2026-12-30T18:47:41.434Z","updatedAt":"2026-12-30T18:47:41.434Z"}}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1434"}
+result: {"quota" : 1, "ledgerRows" : 0, "reserved" : 0}
+
+> POST /api/equipment/assets/A-ASSET-1434/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1434","recordId":"A-ASSET-1434","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 5e1feab7-6b16-4a7d-840f-893caf050bf8","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.434992+00:00","createdAt":"2026-12-30T18:47:41.434992+00:00","updated_at":"2026-12-30T18:47:41.628908+00:00","updatedAt":"2026-12-30T18:47:41.628908+00:00"},"ledgerEntry":{"ledger_id":21,"ledgerId":21,"record_id":"A-ASSET-1434","recordId":"A-ASSET-1434","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":-1,"balance_after":0,"balanceAfter":0,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"reserve","request_key":null,"requestKey":null,"created_at":"2026-12-30T18:47:41.628908+00:00","createdAt":"2026-12-30T18:47:41.628908+00:00"}}
+
+> POST /api/equipment/assets/A-ASSET-1434/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1434"}
+result: {"quota" : 0, "ledgerRows" : 1, "reserved" : 1}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F09 test 99ba517e-b980-41ee-aed9-2bfeec90df2b","visibility":"tenant","quotaRemaining":3}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 99ba517e-b980-41ee-aed9-2bfeec90df2b","summary":"","state":"draft","quota_remaining":3,"quotaRemaining":3,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.845Z","createdAt":"2026-12-30T18:47:41.845Z","updated_at":"2026-12-30T18:47:41.845Z","updatedAt":"2026-12-30T18:47:41.845Z"}}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1845"}
+result: {"quota" : 3, "ledgerRows" : 0, "reserved" : 0}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 99ba517e-b980-41ee-aed9-2bfeec90df2b","summary":"","state":"draft","quota_remaining":2,"quotaRemaining":2,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.84539+00:00","createdAt":"2026-12-30T18:47:41.84539+00:00","updated_at":"2026-12-30T18:47:42.072239+00:00","updatedAt":"2026-12-30T18:47:42.072239+00:00"},"ledgerEntry":{"ledger_id":22,"ledgerId":22,"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":-1,"balance_after":2,"balanceAfter":2,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"reserve","request_key":null,"requestKey":null,"created_at":"2026-12-30T18:47:42.072239+00:00","createdAt":"2026-12-30T18:47:42.072239+00:00"}}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 99ba517e-b980-41ee-aed9-2bfeec90df2b","summary":"","state":"draft","quota_remaining":1,"quotaRemaining":1,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.84539+00:00","createdAt":"2026-12-30T18:47:41.84539+00:00","updated_at":"2026-12-30T18:47:42.072455+00:00","updatedAt":"2026-12-30T18:47:42.072455+00:00"},"ledgerEntry":{"ledger_id":23,"ledgerId":23,"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":-1,"balance_after":1,"balanceAfter":1,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"reserve","request_key":null,"requestKey":null,"created_at":"2026-12-30T18:47:42.072455+00:00","createdAt":"2026-12-30T18:47:42.072455+00:00"}}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F09 test 99ba517e-b980-41ee-aed9-2bfeec90df2b","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:41.84539+00:00","createdAt":"2026-12-30T18:47:41.84539+00:00","updated_at":"2026-12-30T18:47:42.087905+00:00","updatedAt":"2026-12-30T18:47:42.087905+00:00"},"ledgerEntry":{"ledger_id":24,"ledgerId":24,"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","delta":-1,"balance_after":0,"balanceAfter":0,"quota_unit":"room-credit","quotaUnit":"room-credit","reason":"reserve","request_key":null,"requestKey":null,"created_at":"2026-12-30T18:47:42.087905+00:00","createdAt":"2026-12-30T18:47:42.087905+00:00"}}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+> POST /api/equipment/assets/A-ASSET-1845/reserve
+> auth: session cookie, CSRF token
+> {"amount":1}
+< HTTP 409 application/json; charset=utf-8
+< {"error":"Insufficient quota remaining","available":0,"requested":1}
+
+PostgreSQL> SELECT json_build_object( 'quota', r.quota_remaining, 'ledgerRows', (SELECT count(*) FROM quota_ledgers l WHERE l.record_id = r.record_id), 'reserved', (SELECT coalesce(-sum(delta), 0) FROM quota_ledgers l WHERE l.record_id = r.record_id)) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1845"}
+result: {"quota" : 0, "ledgerRows" : 3, "reserved" : 3}
+
+PostgreSQL> SELECT coalesce(json_agg(pg_get_constraintdef(oid)), '[]'::json) FROM pg_constraint WHERE conrelid = 'domain_records'::regclass AND contype = 'c' AND conname = 'domain_records_quota_non_negative'
+variables: {}
+result: ["CHECK ((quota_remaining >= 0)) NOT VALID"]
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

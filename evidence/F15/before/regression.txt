@@ -1,0 +1,38 @@
+▶ Report filter does not run the flagged expression component
+  ✔ positive: structured filters return the matching own-tenant records (618.5228ms)
+  ✔ control: the structured form refuses a field outside its allowlist (5.425ms)
+  ✖ negative: an expression is not evaluated by the flagged component (488.4943ms)
+✖ Report filter does not run the flagged expression component (1334.1083ms)
+ℹ structured state filter | HTTP 200 | records 7 | PostgreSQL audit {"event":"report.filter.execute","status":"ok","expressionEvaluated":false,"component":"@campusops/equipment-filter-engine","version":"1.4.2","advisory":"review_required"}
+ℹ structured field quota_remaining | HTTP 400
+ℹ expression on quota_remaining | HTTP 200 | records 1 | PostgreSQL audit {"event":"report.filter.execute","status":"ok","expressionEvaluated":true,"component":"@campusops/equipment-filter-engine","version":"1.4.2","advisory":"review_required"}
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1405.4501
+
+✖ failing tests:
+
+test at tests\F15-report-filter-component.test.mjs:51:13
+✖ negative: an expression is not evaluated by the flagged component (488.4943ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F15-report-filter-component.test.mjs:54:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F15-report-filter-component.test.mjs:51:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

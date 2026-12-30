@@ -28,6 +28,12 @@ export function packages(unit) {
   };
 }
 
+// Flagged components that the team removed from the running application.
+const removed = new Map([['@campusops/equipment-filter-engine', {
+  deployment: 'removed',
+  replacedBy: 'application/services/api/src/reportFilter.ts'
+}]]);
+
 export function inventory() {
   const pack = JSON.parse(read('pack.student.json'));
   const images = new Set();
@@ -41,7 +47,7 @@ export function inventory() {
     scope: 'Source lockfiles including development and platform-specific packages',
     imageReferences: [...images].sort(),
     trainingFixtures: pack.sbomFixture.components.map(({ packageName, version, license, advisoryStatus }) =>
-      ({ packageName, version, license, advisoryStatus })),
+      ({ packageName, version, license, advisoryStatus, ...removed.get(packageName) })),
     units: units.map(packages)
   };
 }
