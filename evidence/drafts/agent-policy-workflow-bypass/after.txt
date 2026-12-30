@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: Workflow transition state-machine bypass (explicitToState)
+    # Subtest: draft -> terminal in one hop is rejected (the planted bypass)
+    ok 1 - draft -> terminal in one hop is rejected (the planted bypass)
+      ---
+      duration_ms: 193.5385
+      ...
+    # Subtest: a no-op explicit transition (same state) is rejected
+    ok 2 - a no-op explicit transition (same state) is rejected
+      ---
+      duration_ms: 84.75975
+      ...
+    # Subtest: negative control: the two legal edges still work explicitly
+    ok 3 - negative control: the two legal edges still work explicitly
+      ---
+      duration_ms: 185.708917
+      ...
+    # Subtest: once terminal, any explicit toState is rejected (no reopening)
+    ok 4 - once terminal, any explicit toState is rejected (no reopening)
+      ---
+      duration_ms: 84.173667
+      ...
+    1..4
+ok 1 - Workflow transition state-machine bypass (explicitToState)
+  ---
+  duration_ms: 926.292583
+  ...
+# Subtest: Agent-orchestrated transition respects the same state machine (no-approval path)
+ok 2 - Agent-orchestrated transition respects the same state machine (no-approval path)
+  ---
+  duration_ms: 258.187417
+  ...
+1..2
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1234.199333
