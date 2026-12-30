@@ -15,7 +15,7 @@ That work is now F15.
 | F06 | API and query layer | GraphQL permissions | Verified |
 | F07 | API and query layer | Record list filter | Verified |
 | F08 | Workflow and concurrency | State transition | Verified |
-| F09 | Workflow and concurrency | Quota reservation | Fixed in code, evidence pending |
+| F09 | Workflow and concurrency | Quota reservation | Verified |
 | F10 | Client and HTTP | Note rendering and CSP | Open |
 | F11 | Client and HTTP | Recovery link host and cache | Open |
 | F12 | Files, XML, fetch | Artifact download path | Fixed in code, evidence pending |

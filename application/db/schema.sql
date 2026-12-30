@@ -208,6 +208,11 @@ CREATE TABLE IF NOT EXISTS artifacts (
 CREATE INDEX IF NOT EXISTS idx_artifacts_tenant_record ON artifacts(tenant_id, record_id);
 CREATE INDEX IF NOT EXISTS idx_artifacts_file_name ON artifacts(file_name);
 
+-- Last line of defence for reservations. NOT VALID skips old rows but checks every new write.
+ALTER TABLE domain_records DROP CONSTRAINT IF EXISTS domain_records_quota_non_negative;
+ALTER TABLE domain_records ADD CONSTRAINT domain_records_quota_non_negative
+  CHECK (quota_remaining >= 0) NOT VALID;
+
 -- Use the authenticated principal, or the persisted job creator, for every check.
 -- Shared records support collaboration. Only an owner may change visibility.
 CREATE OR REPLACE FUNCTION campusops_record_allowed(

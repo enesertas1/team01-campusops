@@ -50,3 +50,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Find what was still missing in the partly fixed state transition, complete the fix and check it on both versions.
   **Output used:** Server-side workflow steps and the `approve` permission in `records.ts` and `schema.sql`, `tests/F08-workflow-transition.test.mjs`, and the case section in `report/cases/F08.md`. The first proposed rule was rejected after the smoke suite failed.
+
+## F09 — Quota race allows overbooking
+
+2026-12-30, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check on both versions whether parallel reservations can exceed the remaining quota, and compare the fix with the approach shown in Week 12.
+  **Output used:** `tests/F09-quota-race.test.mjs`, the quota constraint in `application/db/schema.sql`, and the case section in `report/cases/F09.md`.
