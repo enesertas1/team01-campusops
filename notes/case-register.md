@@ -92,3 +92,24 @@ Yukarıdaki kontroller senaryolar için de geçerlidir.
 Yalnızca takımın yerel Docker Compose ortamını kullanın. Komutlar ve
 sıfırlama sırası [README](../README.md) içinde yer alıyor. Test çıktılarını
 sıfırlamadan önce saklayın. Parola, çerez ve erişim belirteçlerini kaydetmeyin.
+
+## İkinci AI oturumu — API/OAuth/JWT/GraphQL boşluğu (30 Aralık 2026)
+
+Yukarıdaki altı bulgudan sonra, 18 vakanın en büyük boş kalemi olan
+"API, OAuth/JWT, GraphQL ve sorgu katmanı" (4 vaka, 0 çalışma) alanında
+`application/services/api/src/auth.ts` (OAuth authorization-code akışı) ve
+`application/services/api/src/routes/graphql.ts` statik olarak incelendi.
+Dört bağımsız bulgu tespit edildi, düzeltildi ve aynı dalda commit edildi.
+Hiçbiri henüz "doğrulanmış" sayılmıyor — canlı kanıt takımın kendi ortamında
+üretilmeli.
+
+| Taslak | Alan | Durum | Kanıt/test |
+|---|---|---|---|
+| [oauth-redirect-uri](../evidence/drafts/oauth-redirect-uri/README.md) | API/OAuth/JWT/GraphQL | Düzeltildi + test | [tests/oauth-graphql-hardening.test.mjs](../tests/oauth-graphql-hardening.test.mjs) |
+| [oauth-scope-escalation](../evidence/drafts/oauth-scope-escalation/README.md) | API/OAuth/JWT/GraphQL | Düzeltildi + test | [tests/oauth-graphql-hardening.test.mjs](../tests/oauth-graphql-hardening.test.mjs) |
+| [oauth-pkce-bypass](../evidence/drafts/oauth-pkce-bypass/README.md) | API/OAuth/JWT/GraphQL | Düzeltildi + test | [tests/oauth-graphql-hardening.test.mjs](../tests/oauth-graphql-hardening.test.mjs) |
+| [graphql-introspection](../evidence/drafts/graphql-introspection/README.md) | API/OAuth/JWT/GraphQL | Düzeltildi + test | [tests/oauth-graphql-hardening.test.mjs](../tests/oauth-graphql-hardening.test.mjs) |
+
+Bu dört taslak da toplam sayıma (0/18) henüz eklenmedi; resmi F/C numarası ve
+canlı kanıt olmadan eklenmemeli. Eklendiğinde "API, OAuth/JWT, GraphQL ve
+sorgu katmanı" satırının "Gereken 4 / Doğrulanan 0" durumu değişecek.

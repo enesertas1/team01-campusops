@@ -551,17 +551,52 @@ export function createAuthRouter(ctx: AppContext): Router {
             const allowedRedirectUris = parseStringArray(client.redirect_uris);
             let redirectUri = "";
             if (requestedRedirectUri) {
+                // F0x: previously `matchesPrefix || requestedRedirectUri.length > 0` was always
+                // true for any non-empty value, so an unregistered redirect_uri was accepted and
+                // echoed back verbatim, letting a caller redirect the authorization code anywhere.
                 const matchesPrefix = allowedRedirectUris.some((base) => requestedRedirectUri.startsWith(base));
-                redirectUri =
-                    matchesPrefix || requestedRedirectUri.length > 0
-                        ? requestedRedirectUri
-                        : allowedRedirectUris[0] || "";
+                if (!matchesPrefix) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "redirect_uri_not_registered", requestedRedirectUri },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "redirect_uri is not registered for this client" });
+                    return;
+                }
+                redirectUri = requestedRedirectUri;
             }
             else {
                 redirectUri = allowedRedirectUris[0] || "";
             }
             const allowedScopes = parseStringArray(client.allowed_scopes);
-            const scope = requestedScope || allowedScopes.join(" ") || "read";
+            // F0x: previously any requester-supplied scope string was accepted verbatim with no
+            // check against the client's allowed_scopes, letting a caller mint a code/token for a
+            // scope the client was never granted.
+            const requestedScopes = requestedScope.split(/\s+/).filter(Boolean);
+            if (requestedScopes.length > 0) {
+                const disallowed = requestedScopes.filter((s) => !allowedScopes.includes(s));
+                if (disallowed.length > 0) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "scope_not_allowed", requestedScope, disallowed },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: `Requested scope exceeds what is allowed for this client: ${disallowed.join(", ")}` });
+                    return;
+                }
+            }
+            const scope = requestedScopes.length > 0 ? requestedScopes.join(" ") : (allowedScopes.join(" ") || "read");
             const code = crypto.randomBytes(20).toString("hex");
             oauthCodes.set(code, {
                 code,
@@ -634,6 +669,29 @@ export function createAuthRouter(ctx: AppContext): Router {
             if (!stored || stored.expiresAt <= Date.now()) {
                 res.status(400).json({ error: "Invalid or expired authorization code" });
                 return;
+            }
+            // F0x: code_verifier was previously read from the request but never checked against
+            // the code_challenge captured at /authorize, so PKCE provided no protection at all —
+            // an intercepted authorization code could be redeemed with any verifier, or none.
+            if (stored.codeChallenge) {
+                const method = (stored.codeChallengeMethod || "S256").toUpperCase();
+                const computed = method === "PLAIN"
+                    ? codeVerifier
+                    : crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+                if (!codeVerifier || computed !== stored.codeChallenge) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: stored.tenantId,
+                        actorUserId: stored.userId,
+                        actorRole: stored.role,
+                        eventType: "auth.oauth_token_exchange",
+                        targetType: "oauth_client",
+                        targetId: clientId || stored.clientId,
+                        status: "denied",
+                        details: { reason: "pkce_verification_failed" },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "Invalid code_verifier" });
+                    return;
+                }
             }
             const rejectExchange = async (reason: string, message: string) => {
                 await writeAuditLog(ctx.pool, {

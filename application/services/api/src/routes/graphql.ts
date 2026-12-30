@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { Router, type Request, type Response } from "express";
-import { buildSchema, graphql } from "graphql";
+import { buildSchema, graphql, NoSchemaIntrospectionCustomRule } from "graphql";
 import type { AppContext, AuthContext } from "../types";
 import { addRecordNoteInDb, readRecordNotes, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
 interface TenantRow {
@@ -736,6 +736,9 @@ export function createGraphqlRouter(ctx: AppContext): Router {
                 }
                 operationName = body.operationName;
             }
+            // F0x: introspection was never disabled, so any caller — authenticated or not,
+            // since this route has no requireAuth guard — could run `{ __schema { ... } }`
+            // and dump the full API schema (types, fields, mutations) for reconnaissance.
             const result = await graphql({
                 schema,
                 source: query,
@@ -743,6 +746,7 @@ export function createGraphqlRouter(ctx: AppContext): Router {
                 contextValue: { auth: req.auth, req } satisfies GraphqlRequestContext,
                 variableValues,
                 operationName,
+                validationRules: [NoSchemaIntrospectionCustomRule],
             });
             res.status(200).json(result);
         }
