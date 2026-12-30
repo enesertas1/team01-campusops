@@ -1,13 +1,12 @@
 # Taslak vaka — Stored XSS via unsanitized record notes (dangerouslySetInnerHTML)
 
-Durum: kod düzeltmesi uygulandı, commit bekleniyor
+Durum: kod düzeltmesi uygulandı ve commit edildi
 (`security/f0x-untouched-boundaries`). Bu bir frontend (web servisi)
 bulgusu olduğu için mevcut `tests/local.mjs` harness'i (API odaklı) ile
 otomatik regresyon testi yazılamadı — kaynak kodu üzerinden statik bir
-regresyon kontrolü eklendi, canlı tarayıcı kanıtı (ekran görüntüsü) team
-tarafından sağlanmalı. [KANIT GEREKLİ]: tarayıcıda bir not içine
-`<img src=x onerror=...>` eklenip görüntülendiğinde kodun ÇALIŞMADIĞINI
-(düz metin olarak göründüğünü) gösteren ekran görüntüsü.
+regresyon kontrolü eklendi (`tests/record-notes-xss-static.test.mjs`),
+AYRICA canlı tarayıcı kanıtı da alındı (bkz. aşağıdaki "Authoritative
+Verification" bölümü ve `screenshot.png`).
 
 ## Actor / Action / Object
 - **Actor:** Bir kayda not ekleyebilen herhangi bir kimliği doğrulanmış
@@ -62,9 +61,18 @@ korunuyor — görsel bir fark yok, sadece HTML artık yorumlanmıyor.
 Statik regresyon kontrolü: `application/services/web/src/pages/RecordDetailPage.tsx`
 dosyasında artık `dangerouslySetInnerHTML` dizgisi GEÇMİYOR (grep ile
 doğrulanabilir — `tests/record-notes-xss-static.test.mjs`).
-[KANIT GEREKLİ]: yukarıdaki PoC'nin düzeltme SONRASI tekrar denenip
-`onerror`'ın tetiklenmediğini, notun düz metin (`&lt;img ...&gt;` olarak
-görünür, çalışmaz) gösterildiğini kanıtlayan bir ekran görüntüsü.
+
+Canlı tarayıcı kanıtı (bu düzeltme sonrası, gerçek Docker stack'e karşı,
+`member.t1@equipment.campusops.local` ile A-ASSET-101 kaydına eklenen
+`<img src=x onerror="document.title='XSS-FIRED'">` payload'ı ile):
+- Not, kayıt sayfasında DÜZ METİN olarak görüntülendi: ekran görüntüsü
+  `screenshot.png` (bu klasörde) - not gövdesi `<img src=x onerror=...>`
+  olarak kelimesi kelimesine, etiketlenmemiş metin halinde görünüyor.
+- `document.title` sayfada hiç değişmedi (hâlâ "Equipment and Room
+  Operations · CampusOps") - `onerror` hiç tetiklenmedi.
+- Sayfanın kendi DOM'unda doğrulama: `document.querySelectorAll('.note-body img').length === 0`
+  - yani not içeriği bir `<img>` DOM elemanına hiç PARSE EDİLMEDİ, baştan
+    sona düz metin olarak kaldı.
 
 ## Positive & Negative Regression Tests
 `tests/record-notes-xss-static.test.mjs`: kaynak dosyasında
