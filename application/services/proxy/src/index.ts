@@ -251,16 +251,10 @@ function proxyRequest(req: IncomingMessage, res: ServerResponse): void {
     const target = isApiPath(pathname) ? API_UPSTREAM : WEB_UPSTREAM;
     const forwardHeaders = stripHopByHopHeaders(req.headers);
     const clientIp = req.socket.remoteAddress || "127.0.0.1";
-    const existingXff = req.headers["x-forwarded-for"];
-    forwardHeaders["x-forwarded-for"] = existingXff
-        ? `${existingXff}, ${clientIp}`
-        : clientIp;
-    if (!hasHeaderValue(forwardHeaders["x-forwarded-proto"])) {
-        forwardHeaders["x-forwarded-proto"] = "http";
-    }
-    if (!hasHeaderValue(forwardHeaders["x-forwarded-host"]) && req.headers.host) {
-        forwardHeaders["x-forwarded-host"] = req.headers.host;
-    }
+    // This proxy is the entry point, so forwarding headers from the client are replaced.
+    forwardHeaders["x-forwarded-for"] = clientIp;
+    forwardHeaders["x-forwarded-proto"] = "http";
+    forwardHeaders["x-forwarded-host"] = req.headers.host || "";
     forwardHeaders["host"] = target.host;
     const transport = target.protocol === "https:" ? https : http;
     const upstreamReq = transport.request({
