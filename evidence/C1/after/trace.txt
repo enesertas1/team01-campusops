@@ -1,0 +1,5 @@
+# Step 1 (F01): same T1 session reads the T2 private record A-ASSET-102
+HTTP/1.1 404 Not Found
+# Step 2 (F02): the same session exports that record
+HTTP/1.1 404 Not Found
+# Chain stopped: no export job was created.

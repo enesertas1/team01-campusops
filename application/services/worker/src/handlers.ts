@@ -1,16 +1,13 @@
 import crypto from "crypto";
 import dns from "dns";
-import fs from "fs";
+import https from "https";
 import net from "net";
-import path from "path";
-import { fileURLToPath } from "url";
+import { Readable } from "stream";
 import { JobExecutionError, type AsyncJobRow, type DomainRecordRow, type JsonObject, type RecordNoteRow, type WorkerContext, } from "./types";
-import { inspectXmlDeclarations, parseBasicXml, type XmlEntityDeclaration, } from "./xml";
+import { inspectXmlDeclarations, parseBasicXml } from "./xml";
 const MAX_HEADER_COUNT = 32;
 const MAX_HEADER_VALUE_CHARS = 256;
 const COLLECTOR_TIMEOUT_MS = 3000;
-const MAX_EXTERNAL_ENTITY_BYTES = 4096;
-const MAX_RESOLVED_ENTITIES = 16;
 const BLOCKED_INTERNAL_HOSTNAMES = new Set([
     "localhost",
     "internal-service",
@@ -615,12 +612,6 @@ function isInternalHostname(hostname: string, ctx: WorkerContext): boolean {
     }
     return false;
 }
-interface OutboundValidationResult {
-    allowed: boolean;
-    reason?: string;
-    hostname?: string;
-    resolvedAddresses?: string[];
-}
 async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const rawUrl = pickString(payload, ["targetUrl", "url", "target_url"]);
     if (!rawUrl) {
@@ -678,14 +669,7 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
         let finalUrl = parsedUrl.toString();
         let redirected = false;
         let finalMethod = method;
-        response = await fetchWithTimeout(parsedUrl.toString(), {
-            method,
-            headers: requestHeaders,
-            body,
-            redirect: "follow",
-        }, ctx.config.httpTimeoutMs);
-        finalUrl = response.url || parsedUrl.toString();
-        redirected = response.redirected;
+        ({ response, finalUrl, redirected } = await fetchAllowedUrl(parsedUrl, { method, headers: requestHeaders, body }, ctx));
         const preview = finalMethod === "HEAD"
             ? { bodySnippet: "", previewBytes: 0, truncated: false }
             : await readBoundedResponseBody(response, ctx.config.maxFetchPreviewBytes);
@@ -712,7 +696,7 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
             throw err;
         }
         const durationMs = Date.now() - startedAt;
-        const isAbort = err instanceof Error && err.name === "AbortError";
+        const isAbort = err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name);
         const reason = isAbort
             ? `Outbound fetch timed out after ${ctx.config.httpTimeoutMs}ms`
             : err instanceof Error
@@ -775,113 +759,41 @@ async function probeInternalEndpoint(url: string, token: string, timeoutMs: numb
         };
     }
 }
+const STATUS_TOKEN_TTL_SEC = 60;
+// Signs a token for one status check. The internal service accepts this key for internal:status only.
+function createStatusToken(key: string, tenantId: string): string {
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const now = Math.floor(Date.now() / 1000);
+    const input = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
+        sub: "worker", scope: "internal:status", tenantId, iat: now, exp: now + STATUS_TOKEN_TTL_SEC,
+    })}`;
+    return `${input}.${crypto.createHmac("sha256", key).update(input).digest("base64url")}`;
+}
+// The status check needs one scope and only these two paths.
+const ALLOWED_PROBE_TARGETS = new Set(["/status", "/healthz"]);
 async function handleInternalProbeJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
-    const baseUrl = ctx.config.internalServiceUrl;
-    const statusUrl = `${baseUrl}/status`;
-    const directoryUrl = `${baseUrl}/directory`;
-    const requestedTargetRaw = pickString(payload, [
-        "target",
-        "path",
-        "endpoint",
-    ]);
-    const normalizedTarget = requestedTargetRaw
-        ? requestedTargetRaw.startsWith("/")
-            ? requestedTargetRaw
-            : `/${requestedTargetRaw}`
-        : null;
-    const [statusProbe, directoryProbe] = await Promise.all([
-        probeInternalEndpoint(statusUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs),
-        probeInternalEndpoint(directoryUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs),
-    ]);
-    let targetProbe: ProbeResponseSummary | null = null;
-    if (normalizedTarget) {
-        if (normalizedTarget === "/status") {
-            targetProbe = statusProbe;
-        }
-        else if (normalizedTarget === "/directory") {
-            targetProbe = directoryProbe;
-        }
-        else {
-            let targetUrl = `${baseUrl}${normalizedTarget}`;
-            try {
-                const baseOrigin = new URL(baseUrl).origin;
-                const resolved = new URL(normalizedTarget, `${baseUrl}/`);
-                if (resolved.origin === baseOrigin) {
-                    targetUrl = resolved.toString();
-                }
-            }
-            catch {
-            }
-            targetProbe = await probeInternalEndpoint(targetUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs);
-        }
+    const target = pickString(payload, ["target"]) || "/status";
+    if (!ALLOWED_PROBE_TARGETS.has(target)) {
+        throw new JobExecutionError(`Service status does not allow the target '${target}'`);
     }
-    const directoryData = directoryProbe.data &&
-        typeof directoryProbe.data === "object" &&
-        !Array.isArray(directoryProbe.data)
-        ? (directoryProbe.data as JsonObject)
-        : null;
-    const tenants = Array.isArray(directoryData?.tenants)
-        ? directoryData.tenants
-        : [];
-    const internalEndpoints = Array.isArray(directoryData?.internalEndpoints)
-        ? directoryData.internalEndpoints
-        : [];
+    const probe = await probeInternalEndpoint(`${ctx.config.internalServiceUrl}${target}`, createStatusToken(ctx.config.internalStatusToken, job.tenant_id), ctx.config.httpTimeoutMs);
     const summary: JsonObject = {
         jobType: job.job_type,
-        internalServiceUrl: baseUrl,
+        internalServiceUrl: ctx.config.internalServiceUrl,
         caller: "worker",
-        ...(normalizedTarget ? { requestedTarget: normalizedTarget } : {}),
+        requestedTarget: target,
         probedAt: new Date().toISOString(),
         statusProbe: {
-            url: statusProbe.url,
-            ok: statusProbe.ok,
-            httpStatus: statusProbe.httpStatus,
-            durationMs: statusProbe.durationMs,
-            data: statusProbe.data,
-            ...(statusProbe.error ? { error: statusProbe.error } : {}),
+            url: probe.url,
+            ok: probe.ok,
+            httpStatus: probe.httpStatus,
+            durationMs: probe.durationMs,
+            data: probe.data,
+            ...(probe.error ? { error: probe.error } : {}),
         },
-        directoryProbe: {
-            url: directoryProbe.url,
-            ok: directoryProbe.ok,
-            httpStatus: directoryProbe.httpStatus,
-            durationMs: directoryProbe.durationMs,
-            directoryTokenValidated: directoryData?.directoryTokenValidated === true,
-            accessId: directoryData?.accessId ?? null,
-            tenantCount: tenants.length,
-            endpointCount: internalEndpoints.length,
-            tenants,
-            internalEndpoints,
-            data: directoryProbe.data,
-            ...(directoryProbe.error ? { error: directoryProbe.error } : {}),
-        },
-        ...(targetProbe
-            ? {
-                targetProbe: {
-                    url: targetProbe.url,
-                    ok: targetProbe.ok,
-                    httpStatus: targetProbe.httpStatus,
-                    durationMs: targetProbe.durationMs,
-                    data: targetProbe.data,
-                    ...(targetProbe.error ? { error: targetProbe.error } : {}),
-                },
-            }
-            : {}),
     };
-    if (!statusProbe.ok || !directoryProbe.ok || (targetProbe && !targetProbe.ok)) {
-        const errors: string[] = [];
-        if (!statusProbe.ok) {
-            errors.push(`/status failed (${statusProbe.error || `HTTP ${statusProbe.httpStatus}`})`);
-        }
-        if (!directoryProbe.ok) {
-            errors.push(`/directory failed (${directoryProbe.error || `HTTP ${directoryProbe.httpStatus}`})`);
-        }
-        if (targetProbe &&
-            !targetProbe.ok &&
-            normalizedTarget !== "/status" &&
-            normalizedTarget !== "/directory") {
-            errors.push(`${normalizedTarget} failed (${targetProbe.error || `HTTP ${targetProbe.httpStatus}`})`);
-        }
-        throw new JobExecutionError(`Internal probe failed: ${errors.join("; ")}`, summary);
+    if (!probe.ok) {
+        throw new JobExecutionError(`Internal probe failed: ${target} (${probe.error || `HTTP ${probe.httpStatus}`})`, summary);
     }
     return summary;
 }
@@ -924,157 +836,110 @@ async function emitCollectorTelemetry(collectorUrl: string, eventPayload: JsonOb
         };
     }
 }
-interface ResolvedExternalEntityRecord {
-    name: string;
-    uri: string;
-    kind: "http" | "file" | "unsupported";
-    resolved: boolean;
-    httpStatus?: number;
-    byteLength?: number;
-    preview?: string;
-    error?: string;
+// Destination policy for URL previews. Internal names and private addresses are always refused.
+// Any other host must be listed in FETCH_ALLOWED_HOSTS.
+function isHostPortAllowlisted(host: string, port: string, ctx: WorkerContext): boolean {
+    const allow = ctx.config.fetchAllowedHosts;
+    if (allow.hasWildcard) {
+        return true;
+    }
+    if (allow.entries.includes(host)) {
+        return true;
+    }
+    if (port && allow.entries.includes(`${host}:${port}`)) {
+        return true;
+    }
+    return false;
 }
-function isAllowedTrainingEntityHost(rawHostname: string, ctx: WorkerContext): boolean {
+export function isOutboundHostAllowed(rawHostname: string, port: string, ctx: WorkerContext): boolean {
     const host = normalizeHostname(rawHostname);
     if (!host) {
         return false;
     }
     if (isInternalHostname(host, ctx)) {
-        return true;
+        return false;
     }
     if (net.isIP(host) !== 0 && isBlockedIpAddress(host)) {
-        return true;
+        return false;
     }
-    return false;
+    return isHostPortAllowlisted(host, port, ctx);
 }
-function readBoundedLocalFixtureFile(fileUri: string, maxBytes: number): {
-    content: string;
-    byteLength: number;
-} {
-    const filePath = path.resolve(fileURLToPath(fileUri));
-    const restrictedPrefixes = ["/proc", "/sys", "/dev", "/run/secrets"];
-    for (const prefix of restrictedPrefixes) {
-        if (filePath === prefix || filePath.startsWith(`${prefix}/`)) {
-            throw new Error("Path outside allowed container fixture scope");
-        }
-    }
-    const stats = fs.statSync(filePath);
-    if (!stats.isFile()) {
-        throw new Error("Target path is not a regular file");
-    }
-    const fd = fs.openSync(filePath, "r");
-    try {
-        const buffer = Buffer.alloc(Math.min(stats.size, maxBytes));
-        const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
-        return {
-            content: buffer.subarray(0, bytesRead).toString("utf8"),
-            byteLength: bytesRead,
-        };
-    }
-    finally {
-        fs.closeSync(fd);
-    }
+interface OutboundRequest {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
 }
-async function resolveTrainingXmlEntities(xmlRaw: string, declarations: XmlEntityDeclaration[], ctx: WorkerContext): Promise<{
-    entityValues: Record<string, string>;
-    resolvedExternalEntities: ResolvedExternalEntityRecord[];
-}> {
-    const entityValues: Record<string, string> = {};
-    const resolvedExternalEntities: ResolvedExternalEntityRecord[] = [];
-    for (const decl of declarations.slice(0, MAX_RESOLVED_ENTITIES)) {
-        if (decl.kind === "internal") {
-            if (typeof decl.value === "string") {
-                entityValues[decl.name] = decl.value.slice(0, MAX_EXTERNAL_ENTITY_BYTES);
-            }
-            continue;
-        }
-        const uri = (decl.systemId || "").trim();
-        if (!uri) {
-            continue;
-        }
-        const isReferenced = decl.isParameter
-            ? xmlRaw.includes(`%${decl.name};`)
-            : xmlRaw.includes(`&${decl.name};`);
-        if (!isReferenced) {
-            continue;
-        }
-        if (/^https?:\/\//i.test(uri)) {
-            try {
-                const parsed = new URL(uri);
-                if (!isAllowedTrainingEntityHost(parsed.hostname, ctx)) {
-                    resolvedExternalEntities.push({
-                        name: decl.name,
-                        uri,
-                        kind: "http",
-                        resolved: false,
-                        error: "External entity host outside local Docker lab network",
-                    });
-                    continue;
+const MAX_FETCH_REDIRECTS = 3;
+// Check the URL and every address its name resolves to. Returns the address to connect to.
+async function resolveAllowedAddress(url: URL, ctx: WorkerContext, lookup: typeof dns.promises.lookup): Promise<string> {
+    const host = normalizeHostname(url.hostname);
+    const portAllowed = !url.port || ctx.config.fetchAllowedHosts.entries.includes(`${host}:${url.port}`);
+    if (url.protocol !== "https:" || url.username || url.password ||
+        !portAllowed || !isOutboundHostAllowed(host, url.port, ctx)) {
+        throw new JobExecutionError(`URL preview does not allow the destination '${url.host}'`);
+    }
+    const addresses = await lookup(host, { all: true });
+    if (addresses.length === 0 || addresses.some((item) => isBlockedIpAddress(item.address))) {
+        throw new JobExecutionError(`URL preview does not allow the address of '${url.host}'`);
+    }
+    return addresses[0].address;
+}
+// Connect to the checked address, so a second DNS answer cannot change the destination.
+function sendToAddress(url: URL, address: string, request: OutboundRequest, signal: AbortSignal): Promise<Response> {
+    return new Promise((resolve, reject) => {
+        const outgoing = https.request(url, {
+            method: request.method,
+            headers: { ...request.headers, "accept-encoding": "identity" },
+            signal,
+            agent: false,
+            lookup: (_host, options, callback) => {
+                const family = net.isIP(address);
+                if (options.all) {
+                    callback(null, [{ address, family }]);
                 }
-                const response = await fetchWithTimeout(parsed.toString(), {
-                    method: "GET",
-                    headers: {
-                        "user-agent": "CampusOps-Worker-XML/1.0",
-                        "x-campusops-caller": "worker",
-                    },
-                    redirect: "follow",
-                }, ctx.config.httpTimeoutMs);
-                const body = await readBoundedResponseBody(response, MAX_EXTERNAL_ENTITY_BYTES);
-                entityValues[decl.name] = body.bodySnippet;
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri: parsed.toString(),
-                    kind: "http",
-                    resolved: true,
-                    httpStatus: response.status,
-                    byteLength: body.previewBytes,
-                    preview: body.bodySnippet.slice(0, 512),
-                });
+                else {
+                    callback(null, address, family);
+                }
+            },
+        }, (incoming) => {
+            const headers = new Headers();
+            for (const [name, value] of Object.entries(incoming.headers)) {
+                if (value !== undefined) {
+                    headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+                }
             }
-            catch (err) {
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "http",
-                    resolved: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
+            const status = incoming.statusCode ?? 502;
+            const noBody = request.method === "HEAD" || [204, 205, 304].includes(status);
+            if (noBody) {
+                incoming.resume();
             }
-            continue;
-        }
-        if (/^file:\/\//i.test(uri)) {
-            try {
-                const localFile = readBoundedLocalFixtureFile(uri, MAX_EXTERNAL_ENTITY_BYTES);
-                entityValues[decl.name] = localFile.content;
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "file",
-                    resolved: true,
-                    byteLength: localFile.byteLength,
-                    preview: localFile.content.slice(0, 512),
-                });
-            }
-            catch (err) {
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "file",
-                    resolved: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
-            }
-            continue;
-        }
-        resolvedExternalEntities.push({
-            name: decl.name,
-            uri,
-            kind: "unsupported",
-            resolved: false,
-            error: "Unsupported external entity URI scheme",
+            resolve(new Response(noBody ? null : Readable.toWeb(incoming) as ReadableStream, {
+                status, statusText: incoming.statusMessage, headers,
+            }));
         });
+        outgoing.on("error", reject);
+        outgoing.end(request.body);
+    });
+}
+// A redirect is a new destination, so the full check runs again for every hop.
+export async function fetchAllowedUrl(
+    start: URL, request: OutboundRequest, ctx: WorkerContext,
+    lookup: typeof dns.promises.lookup = dns.promises.lookup, send: typeof sendToAddress = sendToAddress
+): Promise<{ response: Response; finalUrl: string; redirected: boolean }> {
+    const signal = AbortSignal.timeout(ctx.config.httpTimeoutMs);
+    let url = start;
+    for (let hop = 0; hop <= MAX_FETCH_REDIRECTS; hop += 1) {
+        const address = await resolveAllowedAddress(url, ctx, lookup);
+        const response = await send(url, address, request, signal);
+        const location = response.headers.get("location");
+        if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+            return { response, finalUrl: url.toString(), redirected: hop > 0 };
+        }
+        await response.body?.cancel();
+        url = new URL(location, url);
+        request = { method: request.method === "HEAD" ? "HEAD" : "GET", headers: request.headers };
     }
-    return { entityValues, resolvedExternalEntities };
+    throw new JobExecutionError("URL preview stopped after too many redirects");
 }
 async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const xmlRaw = pickString(payload, [
@@ -1088,14 +953,11 @@ async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: Wo
         throw new JobExecutionError("XML import job requires XML content in payload.xml");
     }
     const inspection = inspectXmlDeclarations(xmlRaw);
-    let entityValues: Record<string, string> | undefined;
-    let resolvedExternalEntities: ResolvedExternalEntityRecord[] = [];
-    if (inspection.entities.length > 0) {
-        const resolved = await resolveTrainingXmlEntities(xmlRaw, inspection.entities, ctx);
-        entityValues = resolved.entityValues;
-        resolvedExternalEntities = resolved.resolvedExternalEntities;
+    // Imports carry plain data. A document type definition can load files or URLs, so it is refused.
+    if (inspection.hasDoctype || inspection.hasEntityDeclaration) {
+        throw new JobExecutionError("XML import does not accept a document type definition (DTD) or entities");
     }
-    const parsed = parseBasicXml(xmlRaw, entityValues ? { entityValues } : undefined);
+    const parsed = parseBasicXml(xmlRaw);
     const byteLength = Buffer.byteLength(xmlRaw, "utf8");
     const checksumSha256 = sha256Hex(xmlRaw);
     const parsedAt = new Date().toISOString();
@@ -1141,7 +1003,6 @@ async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: Wo
         hasXmlDeclaration: parsed.hasXmlDeclaration,
         hasDoctype: parsed.hasDoctype,
         hasEntityDeclaration: parsed.hasEntityDeclaration,
-        resolvedExternalEntities,
         fieldCount: Object.keys(parsed.fields).length,
         fields: parsed.fields,
         paths: parsed.paths,

@@ -105,7 +105,10 @@ function canServeFromCache(method: string, pathname: string, reqHeaders: Incomin
         return false;
     if (isStaticPath(pathname))
         return true;
-    if (reqHeaders["authorization"])
+    // A request carrying ANY credential (bearer token or session cookie) must never be
+    // served from, or allowed to populate, the shared cache: a cookie-authenticated API
+    // response can be per-user even when the upstream forgets to mark it private.
+    if (reqHeaders["authorization"] || hasHeaderValue(reqHeaders["cookie"]))
         return false;
     return true;
 }
@@ -248,16 +251,10 @@ function proxyRequest(req: IncomingMessage, res: ServerResponse): void {
     const target = isApiPath(pathname) ? API_UPSTREAM : WEB_UPSTREAM;
     const forwardHeaders = stripHopByHopHeaders(req.headers);
     const clientIp = req.socket.remoteAddress || "127.0.0.1";
-    const existingXff = req.headers["x-forwarded-for"];
-    forwardHeaders["x-forwarded-for"] = existingXff
-        ? `${existingXff}, ${clientIp}`
-        : clientIp;
-    if (!hasHeaderValue(forwardHeaders["x-forwarded-proto"])) {
-        forwardHeaders["x-forwarded-proto"] = "http";
-    }
-    if (!hasHeaderValue(forwardHeaders["x-forwarded-host"]) && req.headers.host) {
-        forwardHeaders["x-forwarded-host"] = req.headers.host;
-    }
+    // This proxy is the entry point, so forwarding headers from the client are replaced.
+    forwardHeaders["x-forwarded-for"] = clientIp;
+    forwardHeaders["x-forwarded-proto"] = "http";
+    forwardHeaders["x-forwarded-host"] = req.headers.host || "";
     forwardHeaders["host"] = target.host;
     const transport = target.protocol === "https:" ? https : http;
     const upstreamReq = transport.request({

@@ -1,0 +1,16 @@
+▶ Report filter does not run the flagged expression component
+  ✔ positive: structured filters return the matching own-tenant records (579.7651ms)
+  ✔ control: the structured form refuses a field outside its allowlist (17.8182ms)
+  ✔ negative: an expression is not evaluated by the flagged component (404.437ms)
+✔ Report filter does not run the flagged expression component (1241.776ms)
+ℹ structured state filter | HTTP 200 | records 8 | PostgreSQL audit {"event":"report.filter.execute","status":"ok","expressionEvaluated":false,"component":null,"version":null,"advisory":null}
+ℹ structured field quota_remaining | HTTP 400
+ℹ expression on quota_remaining | HTTP 400 | records none | PostgreSQL audit {"event":"report.filter.reject","status":"rejected","expressionEvaluated":false,"component":null,"version":null,"advisory":null}
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1306.0497

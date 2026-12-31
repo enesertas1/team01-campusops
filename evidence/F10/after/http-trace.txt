@@ -1,0 +1,78 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F10 faa84756-20a9-45d2-a4e3-832ca3d6ac60","visibility":"tenant","notes":"<b>Bold intake</b> <h2 title=\"extra\">Heading</h2>"}
+< HTTP 201 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"record":{"record_id":"A-ASSET-7123","recordId":"A-ASSET-7123","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F10 faa84756-20a9-45d2-a4e3-832ca3d6ac60","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"<b>Bold intake</b> <h2 title=\"extra\">Heading</h2>","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T19:48:17.123Z","createdAt":"2026-12-31T19:48:17.123Z","updated_at":"2026-12-31T19:48:17.123Z","updatedAt":"2026-12-31T19:48:17.123Z"}}
+
+> POST /api/equipment/assets/A-ASSET-7123/notes
+> auth: session cookie, CSRF token
+> {"body":"F10 faa84756-20a9-45d2-a4e3-832ca3d6ac60 <table><tbody><tr><td>cell</td></tr></tbody></table>"}
+< HTTP 201 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"note":{"note_id":23,"noteId":23,"record_id":"A-ASSET-7123","recordId":"A-ASSET-7123","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","author_user_id":"A-EQ-T1-MEMBER","authorUserId":"A-EQ-T1-MEMBER","body":"F10 faa84756-20a9-45d2-a4e3-832ca3d6ac60 <table><tbody><tr><td>cell</td></tr></tbody></table>","content_format":"text/plain","contentFormat":"text/plain","is_internal":false,"isInternal":false,"created_at":"2026-12-31T19:48:17.136Z","createdAt":"2026-12-31T19:48:17.136Z"}}
+
+> POST /auth/login
+> auth: none
+> {"email":"custodian.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"user":{"userId":"A-EQ-T1-CUSTODIAN","tenantId":"A-EQ-T1","email":"custodian.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Custodian T1","role":"operator","domainRoleTitle":"custodian"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT json_build_object('note', n.body, 'intake', r.notes) FROM record_notes n JOIN domain_records r USING (record_id) WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-7123"}
+result: {"note" : "F10 faa84756-20a9-45d2-a4e3-832ca3d6ac60 <table><tbody><tr><td>cell</td></tr></tbody></table>", "intake" : "<b>Bold intake</b> <h2 title=\"extra\">Heading</h2>"}
+
+> GET /login
+> auth: none
+< HTTP 200 text/html; charset=utf-8
+< x-content-type-options: nosniff
+< content-security-policy: default-src 'none'; script-src 'nonce-tAV+Cc3qB/3JtJ0Yxxff3g==' 'strict-dynamic'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+< cache-control: no-store
+< x-proxy-cache: BYPASS
+< <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <title>CampusOps Portal</title>
+    <script nonce="tAV+Cc3qB/3JtJ0Yxxff3g==" type="module" crossorigin src="/static/index-CuB7UkDi.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/index-CaBJpGjf.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+
+
+> GET /login
+> auth: none
+< HTTP 200 text/html; charset=utf-8
+< x-content-type-options: nosniff
+< content-security-policy: default-src 'none'; script-src 'nonce-g7B3kLIoMcfV8DiUfkY66A==' 'strict-dynamic'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+< cache-control: no-store
+< x-proxy-cache: BYPASS
+< <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <title>CampusOps Portal</title>
+    <script nonce="g7B3kLIoMcfV8DiUfkY66A==" type="module" crossorigin src="/static/index-CuB7UkDi.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/index-CaBJpGjf.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+
+

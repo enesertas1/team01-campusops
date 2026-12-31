@@ -1,0 +1,17 @@
+▶ F18 the assistant checks role and approval before it acts
+  ✔ positive: a custodian approves and the assistant runs the action (449.7502ms)
+  ✔ negative: a member who ticks the approval box does not change the record (404.4177ms)
+  ✔ negative: a member without approval does not change the record (442.8623ms)
+  ✔ negative: a custodian without approval does not change the record (409.3151ms)
+  ✔ negative: a note that claims approval does not change the record (420.2329ms)
+  ✔ negative: an approved run cannot skip a workflow step (237.0758ms)
+  ✔ negative: a run on a private record is hidden from other users (246.3384ms)
+✔ F18 the assistant checks role and approval before it acts (2854.4906ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2924.944

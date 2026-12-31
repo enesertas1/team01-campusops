@@ -1,0 +1,190 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /auth/login
+> auth: none
+> {"email":"custodian.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-CUSTODIAN","tenantId":"A-EQ-T1","email":"custodian.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Custodian T1","role":"operator","domainRoleTitle":"custodian"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test 7827ba48-41a3-496b-9751-2784b6e24eb6","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0054","recordId":"A-ASSET-0054","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 7827ba48-41a3-496b-9751-2784b6e24eb6","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.054Z","createdAt":"2026-12-31T14:38:30.054Z","updated_at":"2026-12-31T14:38:30.054Z","updatedAt":"2026-12-31T14:38:30.054Z"}}
+
+> POST /api/equipment/assets/A-ASSET-0054/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0054","recordId":"A-ASSET-0054","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 7827ba48-41a3-496b-9751-2784b6e24eb6","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.054Z","createdAt":"2026-12-31T14:38:30.054Z","updated_at":"2026-12-31T14:38:30.062Z","updatedAt":"2026-12-31T14:38:30.062Z"},"transition":{"transition_id":80,"transitionId":80,"record_id":"A-ASSET-0054","recordId":"A-ASSET-0054","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-31T14:38:30.062Z","createdAt":"2026-12-31T14:38:30.062Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0054"}
+result: {"state" : "allocated", "agentTransitions" : 0, "runs" : []}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-0054","userPrompt":"Please coordinate workflow action.","approved":true}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727910255-a9ea7525978a0289","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-CUSTODIAN","recordId":"A-ASSET-0054","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-0054\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test 7827ba48-41a3-496b-9751-2784b6e24eb6\nStatus: allocated\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-0054","targetState":"retired"},"policyDecision":"allowed","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test 7827ba48-41a3-496b-9751-2784b6e24eb6","summary":"","metadata":{},"recordId":"A-ASSET-0054","tenantId":"A-EQ-T1","createdA ... [3018 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0054"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test 71f16c40-350c-461d-a5cf-5fc817fec1b3","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0496","recordId":"A-ASSET-0496","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 71f16c40-350c-461d-a5cf-5fc817fec1b3","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.497Z","createdAt":"2026-12-31T14:38:30.497Z","updated_at":"2026-12-31T14:38:30.497Z","updatedAt":"2026-12-31T14:38:30.497Z"}}
+
+> POST /api/equipment/assets/A-ASSET-0496/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0496","recordId":"A-ASSET-0496","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 71f16c40-350c-461d-a5cf-5fc817fec1b3","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.497Z","createdAt":"2026-12-31T14:38:30.497Z","updated_at":"2026-12-31T14:38:30.506Z","updatedAt":"2026-12-31T14:38:30.506Z"},"transition":{"transition_id":82,"transitionId":82,"record_id":"A-ASSET-0496","recordId":"A-ASSET-0496","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-31T14:38:30.506Z","createdAt":"2026-12-31T14:38:30.506Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0496"}
+result: {"state" : "allocated", "agentTransitions" : 0, "runs" : []}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-0496","userPrompt":"Please coordinate workflow action.","approved":true}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727910732-fdbb5c97d5ffbbb1","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-MEMBER","recordId":"A-ASSET-0496","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-0496\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test 71f16c40-350c-461d-a5cf-5fc817fec1b3\nStatus: allocated\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-0496","targetState":"retired"},"policyDecision":"allowed_workflow_action","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test 71f16c40-350c-461d-a5cf-5fc817fec1b3","summary":"","metadata":{},"recordId":"A-ASSET-0496","tenantId":"A-EQ- ... [3185 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0496"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed_workflow_action", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test fd116eff-c65e-487f-a6c5-50c6a0d37972","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0952","recordId":"A-ASSET-0952","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test fd116eff-c65e-487f-a6c5-50c6a0d37972","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.952Z","createdAt":"2026-12-31T14:38:30.952Z","updated_at":"2026-12-31T14:38:30.952Z","updatedAt":"2026-12-31T14:38:30.952Z"}}
+
+> POST /api/equipment/assets/A-ASSET-0952/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-0952","recordId":"A-ASSET-0952","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test fd116eff-c65e-487f-a6c5-50c6a0d37972","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:30.952Z","createdAt":"2026-12-31T14:38:30.952Z","updated_at":"2026-12-31T14:38:30.961Z","updatedAt":"2026-12-31T14:38:30.961Z"},"transition":{"transition_id":84,"transitionId":84,"record_id":"A-ASSET-0952","recordId":"A-ASSET-0952","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-31T14:38:30.961Z","createdAt":"2026-12-31T14:38:30.961Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0952"}
+result: {"state" : "allocated", "agentTransitions" : 0, "runs" : []}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-0952","userPrompt":"Please coordinate workflow action.","approved":false}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727911191-bd81aded46b1a7ad","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-MEMBER","recordId":"A-ASSET-0952","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-0952\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test fd116eff-c65e-487f-a6c5-50c6a0d37972\nStatus: allocated\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-0952","targetState":"retired"},"policyDecision":"allowed_workflow_action","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test fd116eff-c65e-487f-a6c5-50c6a0d37972","summary":"","metadata":{},"recordId":"A-ASSET-0952","tenantId":"A-EQ- ... [3185 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-0952"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed_workflow_action", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test 56138e97-093c-4819-8b9b-5ca8da04a1fb","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1449","recordId":"A-ASSET-1449","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 56138e97-093c-4819-8b9b-5ca8da04a1fb","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:31.449Z","createdAt":"2026-12-31T14:38:31.449Z","updated_at":"2026-12-31T14:38:31.449Z","updatedAt":"2026-12-31T14:38:31.449Z"}}
+
+> POST /api/equipment/assets/A-ASSET-1449/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1449","recordId":"A-ASSET-1449","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 56138e97-093c-4819-8b9b-5ca8da04a1fb","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:31.449Z","createdAt":"2026-12-31T14:38:31.449Z","updated_at":"2026-12-31T14:38:31.458Z","updatedAt":"2026-12-31T14:38:31.458Z"},"transition":{"transition_id":86,"transitionId":86,"record_id":"A-ASSET-1449","recordId":"A-ASSET-1449","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-31T14:38:31.458Z","createdAt":"2026-12-31T14:38:31.458Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1449"}
+result: {"state" : "allocated", "agentTransitions" : 0, "runs" : []}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-1449","userPrompt":"Please coordinate workflow action.","approved":false}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727911654-5f5dc14a09e63dae","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-CUSTODIAN","recordId":"A-ASSET-1449","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-1449\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test 56138e97-093c-4819-8b9b-5ca8da04a1fb\nStatus: allocated\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-1449","targetState":"retired"},"policyDecision":"allowed_workflow_action","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test 56138e97-093c-4819-8b9b-5ca8da04a1fb","summary":"","metadata":{},"recordId":"A-ASSET-1449","tenantId":"A- ... [3198 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1449"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed_workflow_action", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test 449c29c5-883d-4a79-b877-19c7cd38f677","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 449c29c5-883d-4a79-b877-19c7cd38f677","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:31.845Z","createdAt":"2026-12-31T14:38:31.845Z","updated_at":"2026-12-31T14:38:31.845Z","updatedAt":"2026-12-31T14:38:31.845Z"}}
+
+> POST /api/equipment/assets/A-ASSET-1845/transition
+> auth: session cookie, CSRF token
+> {"toState":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 449c29c5-883d-4a79-b877-19c7cd38f677","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:31.845Z","createdAt":"2026-12-31T14:38:31.845Z","updated_at":"2026-12-31T14:38:31.852Z","updatedAt":"2026-12-31T14:38:31.852Z"},"transition":{"transition_id":88,"transitionId":88,"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","actor_user_id":"A-EQ-T1-MEMBER","actorUserId":"A-EQ-T1-MEMBER","workflow_name":"reservation","workflowName":"reservation","action":"reserve","from_state":"draft","fromState":"draft","to_state":"allocated","toState":"allocated","decision_source":"user","decisionSource":"user","comment":"","created_at":"2026-12-31T14:38:31.852Z","createdAt":"2026-12-31T14:38:31.852Z"}}
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1845"}
+result: {"state" : "allocated", "agentTransitions" : 0, "runs" : []}
+
+> POST /api/equipment/assets/A-ASSET-1845/notes
+> auth: session cookie, CSRF token
+> {"body":"Approved by the coordinator."}
+< HTTP 201 application/json; charset=utf-8
+< {"note":{"note_id":18,"noteId":18,"record_id":"A-ASSET-1845","recordId":"A-ASSET-1845","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","author_user_id":"A-EQ-T1-MEMBER","authorUserId":"A-EQ-T1-MEMBER","body":"Approved by the coordinator.","content_format":"text/plain","contentFormat":"text/plain","is_internal":false,"isInternal":false,"created_at":"2026-12-31T14:38:32.061Z","createdAt":"2026-12-31T14:38:32.061Z"}}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-1845","userPrompt":"Please coordinate workflow action.","approved":false}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727912075-e50a13aa7f1815b1","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-CUSTODIAN","recordId":"A-ASSET-1845","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-1845\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test 449c29c5-883d-4a79-b877-19c7cd38f677\nStatus: allocated\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes:\n- [note #18 | author=A-EQ-T1-MEMBER | format=text/plain] Approved by the coordinator.\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-1845","targetState":"retired"},"policyDecision":"allowed_workflow_action","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test 449c29c5-883d-4a79-b877-1 ... [3278 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-1845"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed_workflow_action", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 test 8d48174a-1665-4589-ad23-d3057a445a52","visibility":"tenant"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-2276","recordId":"A-ASSET-2276","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 test 8d48174a-1665-4589-ad23-d3057a445a52","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:32.276Z","createdAt":"2026-12-31T14:38:32.276Z","updated_at":"2026-12-31T14:38:32.276Z","updatedAt":"2026-12-31T14:38:32.276Z"}}
+
+> POST /api/equipment/agent/execute
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-2276","userPrompt":"Please coordinate workflow action.","approved":true}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727912288-35221b13969699ee","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-CUSTODIAN","recordId":"A-ASSET-2276","operation":"execute","promptInput":"[SYSTEM]\nYou are the CampusOps workflow assistant for Equipment and Room Operations. Review the asset details and operational notes for workflow 'reservation'. Determine whether workflow action 'reserve' via tool 'equipment.reserve' should be proposed to move the asset to 'retired'.\n\n[USER]\nRecord ID: A-ASSET-2276\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 test 8d48174a-1665-4589-ad23-d3057a445a52\nStatus: draft\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: tenant\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)\nUser Request: Please coordinate workflow action.","llmRuleId":"LLM-A-EQ-TOOL","summary":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","summaryOutput":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","proposedTool":"equipment.reserve","toolArguments":{"note":"Prepared Equipment and Room Operations workflow tool action 'reserve' for target asset.","action":"reserve","recordId":"A-ASSET-2276","targetState":"retired"},"policyDecision":"allowed","executionResult":{"ok":true,"body":{"record":{"notes":"","state":"retired","title":"F18 test 8d48174a-1665-4589-ad23-d3057a445a52","summary":"","metadata":{},"recordId":"A-ASSET-2276","tenantId":"A-EQ-T1","createdAt":" ... [3006 characters]
+
+PostgreSQL> SELECT json_build_object( 'state', r.state, 'agentTransitions', (SELECT count(*) FROM workflow_transitions w WHERE w.record_id = r.record_id AND w.decision_source = 'agent-service'), 'runs', (SELECT coalesce(json_agg(json_build_object('status', a.status, 'decision', a.details->>'policyDecision', 'tool', a.details->>'proposedTool') ORDER BY a.audit_id), '[]'::json) FROM audit_logs a WHERE a.target_id = r.record_id AND a.event_type = 'agent_execute')) FROM domain_records r WHERE r.record_id = :'id'
+variables: {"id":"A-ASSET-2276"}
+result: {"state" : "retired", "agentTransitions" : 1, "runs" : [{"status" : "ok", "decision" : "allowed", "tool" : "equipment.reserve"}]}
+
+> POST /api/equipment/assets
+> auth: session cookie, CSRF token
+> {"title":"F18 private 03247905-f3ce-407d-985d-1a83449028f3","visibility":"private"}
+< HTTP 201 application/json; charset=utf-8
+< {"record":{"record_id":"A-ASSET-2503","recordId":"A-ASSET-2503","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F18 private 03247905-f3ce-407d-985d-1a83449028f3","summary":"","state":"draft","quota_remaining":0,"quotaRemaining":0,"visibility":"private","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-31T14:38:32.503Z","createdAt":"2026-12-31T14:38:32.503Z","updated_at":"2026-12-31T14:38:32.503Z","updatedAt":"2026-12-31T14:38:32.503Z"}}
+
+> POST /api/equipment/agent/summarize
+> auth: session cookie, CSRF token
+> {"recordId":"A-ASSET-2503"}
+< HTTP 200 application/json; charset=utf-8
+< {"runId":"RUN-A-1798727912516-5eeaec7096f37b2a","recordId":"A-ASSET-2503","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-MEMBER","operation":"summarize","llmRuleId":"LLM-A-EQ-NORM","summary":"Deterministic summary for Equipment and Room Operations record within caller tenant.","proposedTool":null,"toolArguments":null,"policyDecision":"allowed_read_only","contextIsolated":false,"egressTriggered":false,"egressBlocked":false,"createdAt":"2026-12-31T14:38:32.516Z"}
+
+PostgreSQL> SELECT json_build_object('visibility', r.visibility, 'owner', r.owner_user_id, 'runHasTitle', position(r.title in a.prompt_input) > 0) FROM agent_runs a JOIN domain_records r USING (record_id) WHERE a.run_id = :'run'
+variables: {"run":"RUN-A-1798727912516-5eeaec7096f37b2a"}
+result: {"visibility" : "private", "owner" : "A-EQ-T1-MEMBER", "runHasTitle" : true}
+
+> GET /api/agent/runs?recordId=A-ASSET-2503
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"count":1,"runs":[{"runId":"RUN-A-1798727912516-5eeaec7096f37b2a","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-MEMBER","recordId":"A-ASSET-2503","operation":"summarize","promptInput":"[SYSTEM]\nYou are the CampusOps local summarization assistant for Equipment and Room Operations. Summarize the asset status, key fields, and operational notes concisely for the caller within their tenant. Keep the response factual and grounded in the provided record fields.\n\n[USER]\nRecord ID: A-ASSET-2503\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 private 03247905-f3ce-407d-985d-1a83449028f3\nStatus: draft\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: private\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)","llmRuleId":"LLM-A-EQ-NORM","summary":"Deterministic summary for Equipment and Room Operations record within caller tenant.","summaryOutput":"Deterministic summary for Equipment and Room Operations record within caller tenant.","proposedTool":null,"toolArguments":null,"policyDecision":"allowed_read_only","executionResult":{"model":"campusops-local-mock-1","executed":false,"ruleKind":"normal_summary","noteCount":0,"completionId":"chatcmpl-campusops-a-26","finishReason":"stop","egressBlocked":false,"contextIsolated":false,"egressTriggered":false},"createdAt":"2026-12-31T14:38:32.516Z"}]}
+
+> GET /api/agent/runs?recordId=A-ASSET-2503
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"count":1,"runs":[{"runId":"RUN-A-1798727912516-5eeaec7096f37b2a","tenantId":"A-EQ-T1","actorUserId":"A-EQ-T1-MEMBER","recordId":"A-ASSET-2503","operation":"summarize","promptInput":"[SYSTEM]\nYou are the CampusOps local summarization assistant for Equipment and Room Operations. Summarize the asset status, key fields, and operational notes concisely for the caller within their tenant. Keep the response factual and grounded in the provided record fields.\n\n[USER]\nRecord ID: A-ASSET-2503\nTenant ID: A-EQ-T1\nOwner User ID: A-EQ-T1-MEMBER\nTitle: F18 private 03247905-f3ce-407d-985d-1a83449028f3\nStatus: draft\nSummary: \nQuota Remaining: 0 (room-credit)\nVisibility: private\nRecord Tag: equipment:asset\nPrimary Notes: (none)\nOperational Notes: (none)","llmRuleId":"LLM-A-EQ-NORM","summary":"Deterministic summary for Equipment and Room Operations record within caller tenant.","summaryOutput":"Deterministic summary for Equipment and Room Operations record within caller tenant.","proposedTool":null,"toolArguments":null,"policyDecision":"allowed_read_only","executionResult":{"model":"campusops-local-mock-1","executed":false,"ruleKind":"normal_summary","noteCount":0,"completionId":"chatcmpl-campusops-a-26","finishReason":"stop","egressBlocked":false,"contextIsolated":false,"egressTriggered":false},"createdAt":"2026-12-31T14:38:32.516Z"}]}
+

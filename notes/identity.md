@@ -1,65 +1,55 @@
-# Kimlik, erişim ve oturum
+# Identity and session design
 
-**Team 01 · Pack A · Resmî vaka numarası atanmadı**
+Team 01, Pack A. Design note for the session and token controls. The security
+results are in [F03](../report/cases/F03.md) and [F05](../report/cases/F05.md).
 
-Bir üye iki ayrı tarayıcıda oturum açtıysa, ilk tarayıcıdan çıkış yaptığında
-diğerinde çalışabilmeli. Buna karşılık ilk tarayıcıdaki girişe ait çerez ve
-erişim belirteci (JWT) birlikte geçerliliğini kaybetmeli. Bu çalışmada aynı
-üyeyle iki ayrı tarayıcı oturumunu HTTP istekleriyle taklit ettik.
+A member may be signed in from two browsers. Signing out in the first browser
+must not close the second one. The cookie and the login JWT of the first browser
+must stop working together.
 
-## Uygulama neyi kontrol ediyor?
+## What the application checks
 
-1. **Kimlik.** Parolayla her başarılı girişte sunucu yeni bir oturum kimliği,
-   yeni bir CSRF değeri ve imzalı bir JWT üretir. JWT ile çerez aynı oturum
-   satırına bağlıdır. JWT içinde çerezin değeri yer almaz.
-2. **Erişim.** Korunan bir istekte sunucu, hesap etkin mi, kullanıcının rolü
-   ve bağlı olduğu kurum oturum kaydıyla aynı mı diye bakar. Değişiklik varsa
-   o oturumla işlem yapılmaz. Bu kontrol tek tek ekipman kayıtlarına kimin
-   erişebileceğini belirlemez.
-3. **Oturum.** Aynı tarayıcıda tekrar giriş yapıldığında PostgreSQL önceki
-   oturumu kapatıp yeni satırı tek işlemde oluşturur. Çıkış, ilgili satıra
-   iptal zamanı yazar. Bir sonraki istekte hem çerez hem giriş JWT'si için bu
-   satırın geçerliliği kontrol edilir.
+1. **Identity.** Each password login creates a new session ID, a new CSRF value
+   and a signed JWT. The JWT and the cookie point to the same session row. The
+   JWT does not contain the cookie value.
+2. **Account.** On each protected request the server checks that the account is
+   active and that its role and tenant still match the session. This check does
+   not decide access to individual equipment records.
+3. **Session.** A new login in the same browser revokes the old row and creates
+   the new one in a single operation. Logout writes the revocation time. The next
+   request checks that row for both the cookie and the login JWT.
 
-## Nasıl ölçtük?
+## Measurements
 
-[İlk ölçüm](../evidence/drafts/identity/before.txt) normal üye girişini, not
-eklemeyi ve çıkışı kapsıyor. Anonim istek not oluşturmadı. Üye kendi kaydına
-bir not ekledi ve çıkıştan sonra not korundu. Bu ölçüm yeni iki oturum
-testinin eski sürümde nasıl davranacağını göstermiyor.
+The [first run](../evidence/drafts/identity/before.txt) covered a normal login,
+a note and logout. An anonymous request did not create a note. That run did not
+test two sessions.
 
-[Oturum testi](../tests/identity.test.mjs) her aşamada çerez ve giriş JWT'sini
-ayrı ayrı kontrol ediyor. Aşağıdaki değerler kontrol öncesindeki PostgreSQL
-sayılarına göre değişimi gösteriyor. Üç başarılı giriş olduğu için sonunda
-üç iptal edilmiş satır görülür.
+The [session test](../tests/identity.test.mjs) checks the cookie and the login
+JWT separately at each step. The values are changes in PostgreSQL from the start
+of the test. Three logins end as three revoked rows.
 
-| Adım | Etkin oturum | İptal edilmiş oturum |
+| Step | Active | Revoked |
 |---|---:|---:|
-| Başlangıç | 0 | 0 |
-| A tarayıcısında giriş | 1 | 0 |
-| B tarayıcısında giriş | 2 | 0 |
-| A tarayıcısında yeniden giriş | 2 | 1 |
-| A tarayıcısından çıkış | 1 | 2 |
-| B tarayıcısından çıkış | 0 | 3 |
+| Start | 0 | 0 |
+| Login in browser A | 1 | 0 |
+| Login in browser B | 2 | 0 |
+| New login in browser A | 2 | 1 |
+| Logout in browser A | 1 | 2 |
+| Logout in browser B | 0 | 3 |
 
-[Geçici tablo testi](../tests/fixtures/identity-policy.cjs) API'nin derlenmiş
-kimlik ve erişim denetimi kodunu çalıştırır. PostgreSQL bağlantısına özel
-tablolar ve kurgusal bir üye kullanır. Her adım tek bir koşulu değiştirir.
-Test sonunda işlem geri alınır. Takımın mevcut kullanıcıları değiştirilmez.
+The [temporary table test](../tests/fixtures/identity-policy.cjs) runs the
+compiled access check against temporary PostgreSQL tables with a fictional
+member. Each step changes one condition: disabled account, changed role, changed
+tenant, expired session or revoked session. The changes are rolled back.
 
-## Kod ve sınırlar
+## Code and limits
 
-- Başlangıç sürümü `63b2e65`. [Kimlik denetimi](../application/services/api/src/auth.ts)
-  içinde `activeSession` geçerlilik kurallarını, `verifyAccessToken` imza ve
-  belirteç bilgilerini, `tokenIdentity` hesap eşleşmesini kontrol eder.
-- Parola girişinde üretilen JWT'ler artık ilgili oturumun veritabanı kaydını
-  gerektirir. Güncellemeden önce alınan giriş JWT'leri için yeniden giriş gerekir.
-  OAuth üzerinden verilen bağımsız erişim izinlerinin yaşam döngüsü bu testin
-  kapsamı dışındadır.
-- Kontroller yerel Pack A ortamına aittir. Resmî F numarası, önceki sürüme
-  ait her olumsuz kontrol ve güvenlik etkisi henüz doğrulanmadı. Bu nedenle
-  çalışmayı üç tamamlanmış vaka olarak saymıyoruz.
+- In `application/services/api/src/auth.ts`, `activeSession` applies the session
+  rules, `verifyAccessToken` checks the signature and claims, and `tokenIdentity`
+  matches the account.
+- Login JWTs issued before this change need a new login.
+- Independent OAuth access grants are outside this test.
 
-[Başlangıç testleri](../evidence/drafts/identity/smoke.txt) ·
-[Regresyon sonuçları](../evidence/drafts/identity/regression.txt) ·
-[Karar kaydı](../ai-provenance/decisions.md)
+[Smoke run](../evidence/drafts/identity/smoke.txt) ·
+[Regression run](../evidence/drafts/identity/regression.txt)

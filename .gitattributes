@@ -1,7 +1,7 @@
-# Tüm metin dosyaları her bilgisayarda LF satır sonuyla kalsın (bash script'leri CRLF ile bozulur)
+# Keep LF line endings on every computer (CRLF breaks the bash scripts)
 * text=auto eol=lf
 
-# İkili dosyalar
+# Binary files
 *.png  binary
 *.jpg  binary
 *.jpeg binary

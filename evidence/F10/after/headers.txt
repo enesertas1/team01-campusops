@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+content-type: text/html; charset=utf-8
+cache-control: no-store
+x-content-type-options: nosniff
+content-security-policy: default-src 'none'; script-src 'nonce-MA24o1lf/u5ZeS34o32ckw==' 'strict-dynamic'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+content-length: 506
+date: Thu, 31 Dec 2026 15:45:34 GMT
+x-proxy-cache: BYPASS
+Connection: keep-alive
+Keep-Alive: timeout=5
+

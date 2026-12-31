@@ -1,0 +1,18 @@
+▶ Concurrent reservations never exceed the remaining quota
+  ✔ positive: one reservation uses the last unit and the next one is refused (405.1096ms)
+  ✔ negative: two users cannot both reserve the last unit in parallel (393.1068ms)
+  ✔ negative: eight parallel requests cannot reserve more than three units (415.8406ms)
+  ✔ guard: PostgreSQL has a non-negative quota constraint (200.3628ms)
+✔ Concurrent reservations never exceed the remaining quota (1692.5211ms)
+ℹ sequential, quota 1, 2 requests | HTTP 200, 409 | PostgreSQL {"quota":0,"ledgerRows":1,"reserved":1}
+ℹ parallel, quota 1, 2 requests | HTTP 200, 409 | PostgreSQL {"quota":0,"ledgerRows":1,"reserved":1}
+ℹ parallel, quota 3, 8 requests | HTTP 200, 200, 200, 409, 409, 409, 409, 409 | PostgreSQL {"quota":0,"ledgerRows":3,"reserved":3}
+ℹ quota constraint | CHECK ((quota_remaining >= 0)) NOT VALID
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1753.9454

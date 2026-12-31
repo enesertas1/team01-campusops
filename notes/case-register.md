@@ -1,72 +1,51 @@
-# Team 01 · Pack A | Vaka takibi
+# Team 01, Pack A: Case Register
 
-Kaynak, ekibin 29 Aralık 2026 tarihinde paylaştığı “Authorized Local Scope” ve
-“Frozen Scope” metnidir. Vaka numaraları pakete göre karıştırılmıştır.
-Aşağıdaki satır sırası resmî F numaralarını göstermez. Bir vaka bir kez sayılır.
+## Cases
 
-| Güvenlik alanı | Gereken | Doğrulanan | Mevcut çalışma |
-|---|---:|---:|---|
-| Kimlik, erişim denetimi ve oturum | 3 | 0 | [Oturum](identity.md), [kayıt yetkileri](record-access.md), [iç notlar ve tarayıcıda çıkış](browser-checks.md) test edildi. Resmî eşleştirme ve önceki sürümün etki kanıtları bekleniyor. |
-| API, OAuth/JWT, GraphQL ve sorgu katmanı | 4 | 0 | Henüz doğrulanmış bulgu yok. |
-| İş akışı ve eşzamanlılık | 2 | 0 | Henüz doğrulanmış bulgu yok. |
-| İstemci tarafında gösterim, HTTP yönlendirme ve önbellek | 2 | 0 | Henüz doğrulanmış bulgu yok. |
-| Dosya yolları, XML ayrıştırma ve dış istekler | 3 | 0 | Henüz doğrulanmış bulgu yok. |
-| Bileşen envanteri, SBOM ve servis yetkileri | 2 | 0 | [Envanter](../sbom/README.md) ve [servis testleri](../tests/build.test.mjs) hazır. |
-| Yerel model ve ajan yönetimi | 2 | 0 | Henüz doğrulanmış bulgu yok. |
-| **Toplam** | **18** | **0** | **Numarası doğrulanan vaka yok.** |
+Pack-specific case numbers are shuffled. Earlier report filter logs under
+`evidence/drafts/` use "F01" as an old working label. That work is now F15.
+"Verified" means before and after evidence, a regression test and a report
+section exist.
 
-## Numarası belirlenmemiş çalışmalar
+| Case | Domain | Surface | Status |
+|---|---|---|---|
+| F01 | Identity, access, session | Record detail | Verified |
+| F02 | Identity, access, session | Record export | Verified |
+| F03 | Identity, access, session | Session and logout | Verified |
+| F04 | API and query layer | OAuth login | Verified |
+| F05 | API and query layer | JWT verification | Verified |
+| F06 | API and query layer | GraphQL permissions | Verified |
+| F07 | API and query layer | Record list filter | Verified |
+| F08 | Workflow and concurrency | State transition | Verified |
+| F09 | Workflow and concurrency | Quota reservation | Verified |
+| F10 | Client and HTTP | Note rendering and CSP | Verified |
+| F11 | Client and HTTP | Recovery link host and cache | Verified |
+| F12 | Files, XML, fetch | Artifact download path | Verified |
+| F13 | Files, XML, fetch | XML import | Verified |
+| F14 | Files, XML, fetch | URL preview fetch | Verified |
+| F15 | Components and workload | Report filter component | Verified |
+| F16 | Components and workload | Internal service token | Verified |
+| F17 | AI assistant | Summarize | Verified |
+| F18 | AI assistant | Execute | Verified |
 
-İlk kategori için [rapor taslağı](../report/identity-access.pdf) ve
-[kanıt dizini](../tests/results/identity-access/README.md) hazır.
-[ZIP ve repo incelemesi](../tests/results/identity-access/pack-review.md) F01'in şablonda örnek olarak geçtiğini gösteriyor.
-[Orijinal ZIP üzerinde yeniden ölçüm](../tests/results/identity-access/before-fix/remeasure/README.md) normal oturumlar ve kayıt sahibinin üç çıktısını kapsıyor. Eski sürümdeki yetkisiz erişim etkisi ve Pack A eşleştirmesi açık.
-Özel kayıt sahipliği ile iç notlara erişim kuralları ekip incelemesi bekliyor.
-Bu başlıklar ayrı bulgular olarak sayılmadı.
+## Scenarios
 
-[Kayıt yetkileri](record-access.md) için on farklı rol, kurum ve görünürlük
-birleşimi ile yeni bir kaydın paylaşımdan özele geçişi sınandı. [Sonuçlar](../evidence/drafts/record-access/regression.txt)
-veritabanı satırlarını ve iki farklı kullanıcıya ait dışa aktarma çıktılarını kapsıyor.
+| Scenario | Linked cases | Status |
+|---|---|---|
+| C1 Record read to export | F01, F02 | [Verified](../report/cases/C1.md) |
+| C2 Host and cache to OAuth callback | F04, F11 | [Verified](../report/cases/C2.md) |
+| C3 URL preview to internal service | F14, F16 | [Verified](../report/cases/C3.md) |
+| C4 Untrusted note to agent action | F17, F18 | [Verified](../report/cases/C4.md) |
 
-[Kimlik ve oturum](identity.md) çalışmasında bir üyenin iki farklı oturumu,
-yeniden giriş ve çıkış sonrası erişim ile geçici tablolarda altı üyelik ve
-geçerlilik koşulu doğrulandı. [Sonuçlar](../evidence/drafts/identity/regression.txt)
-uygulamadaki savunma kontrollerini belgeliyor. Başlangıç ölçümünde yalnızca
-normal üye akışı ve anonim not kontrolü vardı.
+## Checklist for each case
 
-[Rapor filtresi](report-filter.md) için yapılandırılmış arama ve eski ifade
-değerlendirmesi karşılaştırıldı. [İlk kayıtlar](../evidence/drafts/report-filter/negative-before.txt)
-üyenin kendi kaydında çelişen iki koşulun boş sonuç verdiğini gösteriyor.
-[Son kayıtlar](../evidence/drafts/report-filter/after.txt) yeni girdi kurallarını doğruluyor.
-Güvenlik etkisi ve Pack A numarası henüz doğrulanmadı. Ham kayıtlardaki F01,
-ilk çalışmada kullanılan ekip içi etikettir. Bu çalışmayı toplama eklemeyin.
-
-## Her vaka için kontrol listesi
-
-- [ ] Pack A numarasının dayanağını, alanı, aktörü, işlemi ve nesneyi yaz.
-- [ ] Normal davranışı kaydet. Kontrollü karşılaştırmada hangi koşulun değiştiğini belirt.
-- [ ] Etkiyi birincil kaynaktan göster. İlgili veritabanı satırı, dosya kaydı, denetim olayı, iş izi veya tarayıcıda oluşan DOM kullanılabilir.
-- [ ] Kök nedeni kaynak dosya, satır aralığı ve sürümle ilişkilendir.
-- [ ] Düzeltmeyi ve geçerli işlevlerin korunduğunu belgeleyip değişen servisleri yeniden derle.
-- [ ] Düzeltme sonrası aynı karşılaştırmayı tekrarla. Olumlu ve olumsuz otomatik testleri ekle.
-- [ ] Raporda kanıt dosyalarına bağlantı ver. Yapay zekâ katkısını ve ekip kararını kaydet.
-- [ ] Kanıtı kaydettikten sonra değişen yerel test verilerini sıfırla. Başlangıç testlerinin 16/16 geçtiğini doğrula.
-
-## Çok adımlı senaryolar
-
-Bu senaryolar 18 vakadan ayrı izlenir. Her biri daha önce sayılan vakaları
-birleştirmeli ve baştan sona aynı akışa ait kanıtları ilişkilendirmelidir.
-Yukarıdaki kontroller senaryolar için de geçerlidir.
-
-| Senaryo | Bağlı vakalar ve alanlar | Ortak durum kanıtı | Regresyon | Durum |
-|---|---|---|---|---|
-| C1 | — | — | — | Açık |
-| C2 | — | — | — | Açık |
-| C3 | — | — | — | Açık |
-| C4 | — | — | — | Açık |
-
-## Yerel doğrulama
-
-Yalnızca takımın yerel Docker Compose ortamını kullanın. Komutlar ve
-sıfırlama sırası [README](../README.md) içinde yer alıyor. Test çıktılarını
-sıfırlamadan önce saklayın. Parola, çerez ve erişim belirteçlerini kaydetmeyin.
+- [ ] Baseline: save the normal behavior on both versions.
+- [ ] Negative test: change one condition and run it on both versions.
+- [ ] State readback: PostgreSQL row, artifact, log or DOM. An HTTP status alone is not proof. Check that the test fails on the original code because of the defect.
+- [ ] Raw trace: `bash tests/collect-traces.sh before|after Fxx`.
+- [ ] Portal screenshot before and after, when the case is visible in the browser.
+- [ ] Root cause with file and line in `original-pack`.
+- [ ] Fix, rebuild the changed service and run `bash tests/smoke.sh` (16/16).
+- [ ] Positive and negative test in `tests/Fxx-*.test.mjs`.
+- [ ] Report section in `report/cases/Fxx.md` and entries in `ai-provenance/`.
+- [ ] No password, cookie or token in the evidence.

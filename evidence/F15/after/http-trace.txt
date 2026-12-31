@@ -1,0 +1,50 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT coalesce(max(audit_id), 0) FROM audit_logs
+variables: {}
+result: 183
+
+> POST /api/equipment/reports/filter
+> auth: session cookie, CSRF token
+> {"field":"all","state":"allocated"}
+< HTTP 200 application/json; charset=utf-8
+< {"records":[{"record_id":"A-ASSET-9138","recordId":"A-ASSET-9138","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test f6cebabe-9f9d-46a9-9dca-fcfc24459882","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:39.138Z","createdAt":"2026-12-30T18:47:39.138Z","updated_at":"2026-12-30T18:47:39.332Z","updatedAt":"2026-12-30T18:47:39.332Z"},{"record_id":"A-ASSET-8724","recordId":"A-ASSET-8724","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 555d29bf-2560-4cef-bffb-c6881c97be2c","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment:asset","metadata":{},"created_at":"2026-12-30T18:47:38.724Z","createdAt":"2026-12-30T18:47:38.724Z","updated_at":"2026-12-30T18:47:38.937Z","updatedAt":"2026-12-30T18:47:38.937Z"},{"record_id":"A-ASSET-5396","recordId":"A-ASSET-5396","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"F08 test 2e901eb3-fd0b-4a94-901b-2c7c9044ad16","summary":"","state":"allocated","quota_remaining":0,"quotaRemaining":0,"visibility":"tenant","notes":"","record_tag":"equipment:asset","recordTag":"equipment: ... [6721 characters]
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object('event', event_type, 'status', status, 'expressionEvaluated', details->'expressionEvaluated', 'component', details->'filterComponent'->>'packageName', 'version', details->'filterComponent'->>'version', 'advisory', details->'filterComponent'->>'advisoryStatus')), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND target_type = 'report_filter' AND actor_user_id = :'actor'
+variables: {"since":183,"actor":"A-EQ-T1-MEMBER"}
+result: [{"event" : "report.filter.execute", "status" : "ok", "expressionEvaluated" : false, "component" : null, "version" : null, "advisory" : null}]
+
+PostgreSQL> SELECT json_agg(record_id ORDER BY record_id) FROM domain_records WHERE tenant_id = :'tenant' AND state = :'state' AND (visibility = 'tenant' OR owner_user_id = :'actor')
+variables: {"tenant":"A-EQ-T1","state":"allocated","actor":"A-EQ-T1-MEMBER"}
+result: ["A-ASSET-101", "A-ASSET-106", "A-ASSET-107", "A-ASSET-110", "A-ASSET-111", "A-ASSET-112", "A-ASSET-5010", "A-ASSET-5396", "A-ASSET-8724", "A-ASSET-9138"]
+
+> POST /api/equipment/reports/filter
+> auth: session cookie, CSRF token
+> {"field":"quota_remaining","search":"3"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Use a supported report field, state and search term.","code":"UNSUPPORTED_REPORT_FILTER"}
+
+PostgreSQL> SELECT coalesce(max(audit_id), 0) FROM audit_logs
+variables: {}
+result: 185
+
+> POST /api/equipment/reports/filter
+> auth: session cookie, CSRF token
+> {"field":"all","expression":"quota_remaining == 3"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Use a supported report field, state and search term.","code":"UNSUPPORTED_REPORT_FILTER"}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object('event', event_type, 'status', status, 'expressionEvaluated', details->'expressionEvaluated', 'component', details->'filterComponent'->>'packageName', 'version', details->'filterComponent'->>'version', 'advisory', details->'filterComponent'->>'advisoryStatus')), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND target_type = 'report_filter' AND actor_user_id = :'actor'
+variables: {"since":185,"actor":"A-EQ-T1-MEMBER"}
+result: [{"event" : "report.filter.reject", "status" : "rejected", "expressionEvaluated" : false, "component" : null, "version" : null, "advisory" : null}]
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

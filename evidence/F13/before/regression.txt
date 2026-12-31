@@ -1,0 +1,84 @@
+▶ F13 XML import does not resolve external entities
+  ✔ positive: an ordinary document is imported (921.8191ms)
+  ✔ positive: escaped characters are decoded (871.0198ms)
+  ✖ negative: a file of the worker is not read (883.1789ms)
+  ✖ negative: a file of the worker, sent as JSON is not read (889.5098ms)
+  ✖ negative: an internal service is not read (921.5576ms)
+  ✖ negative: an internal service through a parameter entity is not read (909.8646ms)
+  ✔ control: nested entities are not expanded (898.3239ms)
+  ✔ control: XInclude does not read a file (917.2478ms)
+✖ F13 XML import does not resolve external entities (7429.9965ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 4
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7501.5929
+
+✖ failing tests:
+
+test at tests\F13-xml-external-entity.test.mjs:61:13
+✖ negative: a file of the worker is not read (883.1789ms)
+  AssertionError [ERR_ASSERTION]: the content was stored in the job result
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:63:14)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F13-xml-external-entity.test.mjs:61:13
+✖ negative: a file of the worker, sent as JSON is not read (889.5098ms)
+  AssertionError [ERR_ASSERTION]: the content was stored in the job result
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:63:14)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F13-xml-external-entity.test.mjs:61:13
+✖ negative: an internal service is not read (921.5576ms)
+  AssertionError [ERR_ASSERTION]: the content was stored in the job result
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:63:14)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F13-xml-external-entity.test.mjs:61:13
+✖ negative: an internal service through a parameter entity is not read (909.8646ms)
+  AssertionError [ERR_ASSERTION]: the content was stored in the job result
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:63:14)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F13-xml-external-entity.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

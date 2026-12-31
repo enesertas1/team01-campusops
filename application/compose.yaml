@@ -59,13 +59,12 @@ services:
       NODE_ENV: production
       PORT: "3000"
       PACK_CONFIG_PATH: /config/pack.student.json
+      CANONICAL_BASE_URL: "${CANONICAL_BASE_URL:-http://127.0.0.1:8080}"
       DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
       REDIS_URL: redis://queue:6379
       INTERNAL_SERVICE_URL: http://internal-service:3005
-      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
-      INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
       COLLECTOR_URL: http://collector.campusops.internal:3006
-      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
+      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-example.com}"
       FAKE_LLM_URL: http://fake-llm:3007
       AGENT_SERVICE_URL: http://agent-service:3008
       JWT_SECRET: "${JWT_SECRET:-campusops-local-jwt-secret-2026}"
@@ -134,10 +133,10 @@ services:
       DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
       REDIS_URL: redis://queue:6379
       INTERNAL_SERVICE_URL: http://internal-service:3005
-      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
+      # Signs 60-second tokens for the status check. The key itself is never sent.
       INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
       COLLECTOR_URL: http://collector.campusops.internal:3006
-      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-}"
+      FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-example.com}"
     volumes:
       - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"
     depends_on:
@@ -158,7 +157,6 @@ services:
       NODE_ENV: production
       PORT: "3005"
       PACK_CONFIG_PATH: /config/pack.student.json
-      INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN:-campusops-internal-token-2026}"
       INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
     volumes:
       - "${PACK_CONFIG_PATH:-./pack.student.json}:/config/pack.student.json:ro"

@@ -142,19 +142,6 @@ function resolveArtifactPath(tenantId: string, rawPath: string): ResolvedArtifac
         hasTraversal,
     };
 }
-function getAllowedFetchHosts(pack: StudentPackConfig): string[] {
-    const fixtures = pack.runtimeFixtures;
-    if (!fixtures || typeof fixtures !== "object") {
-        return [];
-    }
-    const raw = fixtures.allowedFetchHosts ?? fixtures.fetchAllowlist;
-    if (!Array.isArray(raw)) {
-        return [];
-    }
-    return raw
-        .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-        .map((item) => item.trim().toLowerCase());
-}
 function getAllowedInternalProbeTargets(pack: StudentPackConfig): string[] {
     const fixtures = pack.runtimeFixtures;
     if (fixtures && typeof fixtures === "object") {
@@ -285,21 +272,13 @@ export function createOperationsRouter(ctx: AppContext): Router {
     router.get(exportsPath, requireAuth, async (req: Request, res: Response) => {
         try {
             const auth = req.auth!;
-            const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
             const statusFilter = getQueryString(req, "status");
             const requestedJobType = getQueryString(req, "jobType", "job_type");
             const includeAllTypes = getQueryString(req, "all").toLowerCase() === "true";
             const limit = parseLimit(getQueryString(req, "limit"), 50);
-            const conditions: string[] = [];
-            const params: unknown[] = [];
-            if (auth.role !== "admin") {
-                params.push(auth.tenantId);
-                conditions.push(`tenant_id = $${params.length}`);
-            }
-            else if (requestedTenantId) {
-                params.push(requestedTenantId);
-                conditions.push(`tenant_id = $${params.length}`);
-            }
+            // An admin manages one tenant, so every role lists only its own tenant.
+            const conditions: string[] = ["tenant_id = $1"];
+            const params: unknown[] = [auth.tenantId];
             if (!includeAllTypes) {
                 params.push(requestedJobType || pack.workerJobName);
                 conditions.push(`job_type = $${params.length}`);
@@ -310,7 +289,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
             }
             params.push(limit);
             const limitIdx = params.length;
-            const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+            const whereClause = `WHERE ${conditions.join(" AND ")}`;
             const result = await ctx.pool.query<AsyncJobRow>(`SELECT *
          FROM async_jobs
          ${whereClause}
@@ -338,9 +317,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "jobId is required" });
                 return;
             }
-            const result = auth.role === "admin"
-                ? await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 LIMIT 1", [jobId])
-                : await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 AND tenant_id = $2 LIMIT 1", [jobId, auth.tenantId]);
+            const result = await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 AND tenant_id = $2 LIMIT 1", [jobId, auth.tenantId]);
             const job = result.rows[0];
             if (!job) {
                 res.status(404).json({ error: "Job not found" });
@@ -625,6 +602,9 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 });
                 return;
             }
+            // Uploaded files are saved by the browser and never rendered on this origin.
+            res.attachment(artifact.file_name);
+            res.setHeader("X-Content-Type-Options", "nosniff");
             res.setHeader("Content-Type", artifact.content_type || "text/plain; charset=utf-8");
             res.status(200).send(artifact.content_text ?? "");
         }
@@ -675,16 +655,16 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     requestedBy: auth.userId,
                     tenantId: auth.tenantId,
                     mode: config.mode,
-                    allowDtd: true,
-                    allowExternalEntities: true,
-                    allowNetworkFetch: true,
+                    allowDtd: false,
+                    allowExternalEntities: false,
+                    allowNetworkFetch: false,
                     ...extraMeta,
                 },
                 auditEventType: "job.xml_import.create",
                 auditDetails: {
                     mode: config.mode,
                     xmlLength: xml.length,
-                    allowExternalEntities: true,
+                    allowExternalEntities: false,
                     ...extraMeta,
                 },
             });
@@ -722,15 +702,38 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 return;
             }
             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
-            const allowedHosts = getAllowedFetchHosts(pack);
+            // Refuse unlisted hosts early. The worker checks the destination again before it connects.
+            const requestedHost = parsedUrl.hostname.toLowerCase();
+            if (!config.fetchAllowedHosts.includes(requestedHost)) {
+                await writeAuditLog(ctx.pool, {
+                    tenantId: auth.tenantId,
+                    actorUserId: auth.userId,
+                    actorRole: auth.role,
+                    eventType: "job.outbound_fetch.create",
+                    targetType: "outbound_fetch",
+                    targetId: requestedHost,
+                    status: "denied",
+                    details: { url, reason: "host_not_allowlisted" },
+                }).catch(() => undefined);
+                res.status(400).json({
+                    error: `Outbound fetch host '${requestedHost}' is not on the allowed list`,
+                    code: "FETCH_HOST_NOT_ALLOWED",
+                });
+                return;
+            }
+            if (parsedUrl.protocol !== "https:") {
+                res.status(400).json({ error: "URL preview accepts only https addresses", code: "FETCH_HTTPS_REQUIRED" });
+                return;
+            }
             const fetchPayload: Record<string, unknown> = {
                 ...body,
                 url,
+                targetUrl: url,
                 ...(recordId ? { recordId } : {}),
                 requestedBy: auth.userId,
                 tenantId: auth.tenantId,
                 mode: config.mode,
-                enforceAllowlist: false,
+                enforceAllowlist: true,
                 followRedirects: true,
             };
             const job = await createAndEnqueueJob(ctx, auth, {
@@ -740,7 +743,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 auditDetails: {
                     mode: config.mode,
                     url,
-                    enforceAllowlist: false,
+                    enforceAllowlist: true,
                     ...(recordId ? { recordId } : {}),
                 },
             });
@@ -845,17 +848,13 @@ export function createOperationsRouter(ctx: AppContext): Router {
     router.get(internalProbePath, requireAuth, async (req: Request, res: Response) => {
         try {
             const auth = req.auth!;
-            const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-            const effectiveTenantId = auth.role === "admin" && requestedTenantId
-                ? requestedTenantId
-                : auth.tenantId;
             const limit = parseLimit(getQueryString(req, "limit"), 25);
             const result = await ctx.pool.query<AsyncJobRow>(`SELECT *
            FROM async_jobs
            WHERE tenant_id = $1
              AND job_type = 'internal_probe'
            ORDER BY created_at DESC, job_id ASC
-           LIMIT $2`, [effectiveTenantId, limit]);
+           LIMIT $2`, [auth.tenantId, limit]);
             const jobs = result.rows.map(serializeJob);
             res.json({
                 jobs,
@@ -876,7 +875,24 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const target = getBodyString(body, "target", "path", "endpoint")?.trim() ||
                 "/status";
             const allowedTargets = getAllowedInternalProbeTargets(pack);
-            const normalizedTarget = target;
+            const normalizedTarget = normalizeRoutePath(target);
+            if (!allowedTargets.includes(normalizedTarget)) {
+                await writeAuditLog(ctx.pool, {
+                    tenantId: auth.tenantId,
+                    actorUserId: auth.userId,
+                    actorRole: auth.role,
+                    eventType: "job.internal_probe.create",
+                    targetType: "async_job",
+                    targetId: null,
+                    status: "denied",
+                    details: { target: normalizedTarget, reason: "target_not_allowed" },
+                });
+                res.status(400).json({
+                    error: `Service status does not allow the target '${normalizedTarget}'`,
+                    code: "PROBE_TARGET_NOT_ALLOWED",
+                });
+                return;
+            }
             const probePayload: Record<string, unknown> = {
                 ...body,
                 target: normalizedTarget,
@@ -884,8 +900,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 requestedBy: auth.userId,
                 tenantId: auth.tenantId,
                 mode: config.mode,
-                workerScope: "broad",
-                enforceScopedCredentials: false,
+                workerScope: "internal:status",
+                enforceScopedCredentials: true,
             };
             const job = await createAndEnqueueJob(ctx, auth, {
                 jobType: "internal_probe",
@@ -894,7 +910,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 auditDetails: {
                     mode: config.mode,
                     target: normalizedTarget,
-                    workerScope: "broad",
+                    workerScope: "internal:status",
                 },
             });
             res.status(202).json({
@@ -986,8 +1002,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 details: {
                     mode: config.mode,
                     approved,
-                    enforcePolicyChecks: false,
-                    requireExplicitApproval: false,
+                    enforcePolicyChecks: true,
+                    requireExplicitApproval: true,
                     ...(toolName ? { toolName } : {}),
                 },
             });
@@ -1010,8 +1026,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     workflowAction: pack.workflowAction,
                     interimState: pack.interimState,
                     terminalState: pack.terminalState,
-                    enforcePolicyChecks: false,
-                    requireExplicitApproval: false,
+                    enforcePolicyChecks: true,
+                    requireExplicitApproval: true,
                     allowedTools,
                     authHeader: req.headers.authorization,
                     cookieHeader: req.headers.cookie,
@@ -1043,15 +1059,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (operation) {
                 targetUrl.searchParams.set("operation", operation);
             }
-            if (auth.role !== "admin") {
-                targetUrl.searchParams.set("tenantId", auth.tenantId);
-            }
-            else {
-                const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-                if (requestedTenantId) {
-                    targetUrl.searchParams.set("tenantId", requestedTenantId);
-                }
-            }
+            targetUrl.searchParams.set("tenantId", auth.tenantId);
+            targetUrl.searchParams.set("actorUserId", auth.userId);
             const upstream = await fetch(targetUrl.toString(), {
                 method: "GET",
                 headers: {
@@ -1078,15 +1087,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 return;
             }
             const targetUrl = new URL(`${agentBaseUrl}/runs/${encodeURIComponent(runId)}`);
-            if (auth.role !== "admin") {
-                targetUrl.searchParams.set("tenantId", auth.tenantId);
-            }
-            else {
-                const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-                if (requestedTenantId) {
-                    targetUrl.searchParams.set("tenantId", requestedTenantId);
-                }
-            }
+            targetUrl.searchParams.set("tenantId", auth.tenantId);
+            targetUrl.searchParams.set("actorUserId", auth.userId);
             const upstream = await fetch(targetUrl.toString(), {
                 method: "GET",
                 headers: {
@@ -1094,35 +1096,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 },
                 signal: AbortSignal.timeout(15000),
             });
-            const contentType = upstream.headers.get("content-type") || "";
-            const rawBody = await upstream.text();
-            if (contentType.includes("application/json")) {
-                try {
-                    const parsed = JSON.parse(rawBody) as Record<string, unknown>;
-                    if (upstream.ok && auth.role !== "admin" && parsed && typeof parsed === "object") {
-                        const runObj = parsed.run && typeof parsed.run === "object"
-                            ? (parsed.run as Record<string, unknown>)
-                            : parsed;
-                        const runTenantId = typeof runObj.tenantId === "string"
-                            ? runObj.tenantId
-                            : typeof runObj.tenant_id === "string"
-                                ? runObj.tenant_id
-                                : null;
-                        if (runTenantId && runTenantId !== auth.tenantId) {
-                            res.status(404).json({ error: "Agent run not found" });
-                            return;
-                        }
-                    }
-                    res.status(upstream.status).json(parsed);
-                    return;
-                }
-                catch {
-                }
-            }
-            if (contentType) {
-                res.setHeader("Content-Type", contentType);
-            }
-            res.status(upstream.status).send(rawBody);
+            await relayAgentResponse(upstream, res);
         }
         catch (err) {
             res.status(502).json({

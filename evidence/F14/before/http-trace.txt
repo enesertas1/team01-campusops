@@ -1,0 +1,50 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"https://example.com/"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-ae3fa7a5-e3bc-414a-86aa-4e4e52e657a0","jobId":"job-ae3fa7a5-e3bc-414a-86aa-4e4e52e657a0","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"https://example.com/","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:54:32.321Z","createdAt":"2026-12-31T17:54:32.321Z","updated_at":"2026-12-31T17:54:32.321Z","updatedAt":"2026-12-31T17:54:32.321Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'http', result->'status', 'body', left(result->>'bodySnippet', 120)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-ae3fa7a5-e3bc-414a-86aa-4e4e52e657a0"}
+result: {"status" : "completed", "error" : null, "http" : 200, "body" : "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=dev"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 10
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"http://internal-service:3005/healthz"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-fd019719-999a-4b2d-94e1-150e0ba7e9bc","jobId":"job-fd019719-999a-4b2d-94e1-150e0ba7e9bc","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"http://internal-service:3005/healthz","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:54:32.714Z","createdAt":"2026-12-31T17:54:32.714Z","updated_at":"2026-12-31T17:54:32.714Z","updatedAt":"2026-12-31T17:54:32.714Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'http', result->'status', 'body', left(result->>'bodySnippet', 120)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-fd019719-999a-4b2d-94e1-150e0ba7e9bc"}
+result: {"status" : "completed", "error" : null, "http" : 200, "body" : "{\"status\":\"ok\",\"service\":\"internal-service\",\"mode\":\"local\",\"packId\":\"A\",\"uptimeSec\":13121}"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 11
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"http://example.com/"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-ab0eabde-7df7-4435-9723-57800cd7846a","jobId":"job-ab0eabde-7df7-4435-9723-57800cd7846a","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"http://example.com/","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:54:33.096Z","createdAt":"2026-12-31T17:54:33.096Z","updated_at":"2026-12-31T17:54:33.096Z","updatedAt":"2026-12-31T17:54:33.096Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 12
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"https://example.org/"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-4ffc6681-edcd-4e2c-8234-bd20c0a4614d","jobId":"job-4ffc6681-edcd-4e2c-8234-bd20c0a4614d","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"https://example.org/","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:54:33.287Z","createdAt":"2026-12-31T17:54:33.287Z","updated_at":"2026-12-31T17:54:33.287Z","updatedAt":"2026-12-31T17:54:33.287Z","completed_at":null,"completedAt":null}}
+

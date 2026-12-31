@@ -403,13 +403,26 @@ export async function addRecordNoteInDb(ctx: AppContext, auth: AuthContext, inpu
     });
     return { ok: true, note };
 }
+// Submit: draft -> interim. Revise: interim -> draft. Approve: interim -> terminal.
+// Approval needs a separate permission. The terminal state has no outgoing step.
+export function workflowTargets(pack: AppContext["pack"], state: string, canApprove: boolean): string[] {
+    if (state === "draft") {
+        return [pack.interimState];
+    }
+    if (state === pack.interimState) {
+        return canApprove ? [pack.terminalState, "draft"] : ["draft"];
+    }
+    return [];
+}
 export async function transitionRecordInDb(ctx: AppContext, auth: AuthContext, input: TransitionRecordInput): Promise<TransitionRecordResult> {
     const client = await ctx.pool.connect();
     try {
         await client.query("BEGIN");
-        const recordRes = await client.query<DomainRecordRow>(`
-            SELECT * FROM domain_records r
-            WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'transition')
+        const recordRes = await client.query<DomainRecordRow & { can_transition: boolean; can_approve: boolean }>(`
+            SELECT r.*, campusops_record_allowed(r, $2, $3, 'transition') AS can_transition,
+                campusops_record_allowed(r, $2, $3, 'approve') AS can_approve
+            FROM domain_records r
+            WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'read')
             FOR UPDATE`, [input.recordId, auth.tenantId, auth.userId]);
         const current = recordRes.rows[0];
         if (!current) {
@@ -441,26 +454,23 @@ export async function transitionRecordInDb(ctx: AppContext, auth: AuthContext, i
                 },
             }).catch(() => undefined);
         };
-        let nextState: string;
-        if (explicitToState) {
-            nextState = explicitToState;
-        }
-        else if (fromState === "draft") {
-            nextState = ctx.pack.interimState;
-        }
-        else if (fromState === ctx.pack.interimState) {
-            nextState = ctx.pack.terminalState;
-        }
-        else if (fromState === ctx.pack.terminalState) {
+        // The server owns the workflow. The requested state must be an allowed step for this user.
+        const nextState = explicitToState ||
+            (fromState === "draft" ? ctx.pack.interimState : ctx.pack.terminalState);
+        const isApproval = fromState === ctx.pack.interimState && nextState === ctx.pack.terminalState;
+        if (!current.can_transition || (isApproval && !current.can_approve)) {
             await client.query("ROLLBACK");
+            await logDeniedTransition("role_not_allowed", nextState);
+            return { ok: false, status: 403, error: "Your role cannot perform this workflow step" };
+        }
+        if (!workflowTargets(ctx.pack, fromState, current.can_approve).includes(nextState)) {
+            await client.query("ROLLBACK");
+            await logDeniedTransition("invalid_transition", nextState);
             return {
                 ok: false,
                 status: 409,
-                error: `Record is already in terminal state '${ctx.pack.terminalState}'`,
+                error: `Transition from '${fromState}' to '${nextState}' is not allowed`,
             };
-        }
-        else {
-            nextState = ctx.pack.interimState;
         }
         const updatedRes = await client.query<DomainRecordRow>(`UPDATE domain_records
            SET state = $1,
@@ -592,6 +602,10 @@ export function createRecordsRouter(ctx: AppContext): Router {
             }
             const summary = getBodyString(body, "summary")?.trim() ?? "";
             const state = getBodyString(body, "state")?.trim() || "draft";
+            if (state !== "draft") {
+                res.status(400).json({ error: "New records must start in state 'draft'" });
+                return;
+            }
             const notes = getBodyString(body, "notes") ?? "";
             const visibility = getBodyString(body, "visibility")?.trim() || "tenant";
             if (!ALLOWED_VISIBILITIES.has(visibility)) {
@@ -782,6 +796,39 @@ export function createRecordsRouter(ctx: AppContext): Router {
             "quota_reservation";
         const requestKey = getBodyString(body, "requestKey", "request_key")?.trim() || null;
         try {
+            // F0x: requestKey was accepted and stored on the ledger row (clearly meant as a
+            // client-supplied idempotency key — the field exists in the schema, the GraphQL
+            // type, and the serialized response) but was never checked before reserving, so a
+            // retried or replayed request with the same requestKey deducted quota again each
+            // time. Replaying one already produces its original result, with no new deduction.
+            if (requestKey) {
+                const priorRes = await ctx.pool.query<{ record: DomainRecordRow; entry: QuotaLedgerRow }>(`
+                    SELECT row_to_json(r) AS record, row_to_json(l) AS entry
+                    FROM quota_ledgers l
+                    JOIN domain_records r ON r.record_id = l.record_id AND r.tenant_id = l.tenant_id
+                    WHERE l.record_id = $1 AND l.tenant_id = $2 AND l.actor_user_id = $3
+                      AND l.request_key = $4
+                    ORDER BY l.ledger_id ASC LIMIT 1`,
+                    [recordId, auth.tenantId, auth.userId, requestKey]);
+                if (priorRes.rows.length) {
+                    const { record: priorRecord, entry: priorEntry } = priorRes.rows[0];
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: auth.tenantId, actorUserId: auth.userId, actorRole: auth.role,
+                        eventType: "record.quota.reserve", targetType: "domain_record",
+                        targetId: recordId, status: "ok",
+                        details: {
+                            replayed: true, requested: amount, reason, requestKey,
+                            ledgerId: toNumericId(priorEntry.ledger_id),
+                        },
+                    }).catch(() => undefined);
+                    res.json({
+                        record: serializeRecord(priorRecord),
+                        ledgerEntry: serializeLedgerEntry(priorEntry),
+                        replayed: true,
+                    });
+                    return;
+                }
+            }
             // Bind permission, quota change and ledger insertion to one statement.
             const result = await ctx.pool.query<{ record: DomainRecordRow; entry: QuotaLedgerRow }>(`
                 WITH reserved AS (
@@ -857,8 +904,9 @@ export function createRecordsRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "Record ID is required" });
                 return;
             }
-            const recordRes = await ctx.pool.query<DomainRecordRow & { can_transition: boolean; can_internal: boolean }>(`
+            const recordRes = await ctx.pool.query<DomainRecordRow & { can_transition: boolean; can_approve: boolean; can_internal: boolean }>(`
                 SELECT r.*, campusops_record_allowed(r, $2, $3, 'transition') AS can_transition,
+                    campusops_record_allowed(r, $2, $3, 'approve') AS can_approve,
                     campusops_record_allowed(r, $2, $3, 'internal_note') AS can_internal
                 FROM domain_records r
                 WHERE r.record_id = $1 AND campusops_record_allowed(r, $2, $3, 'read')`,
@@ -882,6 +930,8 @@ export function createRecordsRouter(ctx: AppContext): Router {
             ]);
             res.json({
                 record: { ...serializeRecord(recordRow), canTransition: recordRow.can_transition,
+                    nextStates: recordRow.can_transition
+                        ? workflowTargets(pack, recordRow.state, recordRow.can_approve) : [],
                     canUseInternalNotes: recordRow.can_internal },
                 notes: notes.map(serializeNote),
                 transitions: transitionsRes.rows.map(serializeTransition),

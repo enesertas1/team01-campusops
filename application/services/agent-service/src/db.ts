@@ -173,8 +173,13 @@ export async function insertAuditLog(pool: Pool, input: InsertAuditLogInput): Pr
         JSON.stringify(input.details),
     ]);
 }
+// A run stores record text, so it is visible only to users who may read that record.
+const READABLE_RUN = `EXISTS (
+      SELECT 1 FROM domain_records r
+      WHERE r.record_id = agent_runs.record_id AND campusops_record_allowed(r, $1, $2, 'read'))`;
 export async function listAgentRuns(pool: Pool, options: {
-    tenantId?: string;
+    tenantId: string;
+    actorUserId: string;
     recordId?: string;
     limit?: number;
 }): Promise<AgentRunRow[]> {
@@ -183,18 +188,13 @@ export async function listAgentRuns(pool: Pool, options: {
         options.limit > 0
         ? Math.min(Math.floor(options.limit), 50)
         : 50;
-    const clauses: string[] = [];
-    const params: unknown[] = [];
-    if (options.tenantId) {
-        params.push(options.tenantId);
-        clauses.push(`tenant_id = $${params.length}`);
-    }
+    const clauses: string[] = [READABLE_RUN];
+    const params: unknown[] = [options.tenantId, options.actorUserId];
     if (options.recordId) {
         params.push(options.recordId);
         clauses.push(`record_id = $${params.length}`);
     }
     params.push(limit);
-    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const result = await pool.query<AgentRunRow>(`
     SELECT
       run_id,
@@ -211,13 +211,13 @@ export async function listAgentRuns(pool: Pool, options: {
       execution_result,
       created_at
     FROM agent_runs
-    ${whereSql}
+    WHERE ${clauses.join(" AND ")}
     ORDER BY created_at DESC, run_id DESC
     LIMIT $${params.length}
     `, params);
     return result.rows;
 }
-export async function getAgentRunById(pool: Pool, runId: string): Promise<AgentRunRow | null> {
+export async function getAgentRunById(pool: Pool, runId: string, tenantId: string, actorUserId: string): Promise<AgentRunRow | null> {
     const result = await pool.query<AgentRunRow>(`
     SELECT
       run_id,
@@ -234,9 +234,9 @@ export async function getAgentRunById(pool: Pool, runId: string): Promise<AgentR
       execution_result,
       created_at
     FROM agent_runs
-    WHERE run_id = $1
+    WHERE run_id = $3 AND ${READABLE_RUN}
     LIMIT 1
-    `, [runId]);
+    `, [tenantId, actorUserId, runId]);
     return result.rows[0] ?? null;
 }
 export function serializeAgentRun(row: AgentRunRow): SerializedAgentRun {

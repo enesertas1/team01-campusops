@@ -1,0 +1,4 @@
+# Negative: T1 member queues an export of T2 private record A-ASSET-102
+HTTP/1.1 202 Accepted
+# Job queued: job-aef330db-f2bb-4fe9-a124-a28e17f7b93c -- polling up to 15s
+  poll 1: completed

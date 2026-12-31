@@ -1,0 +1,22 @@
+▶ Workflow transitions follow the approved role and order
+  ✔ positive: the owner submits and revises, a custodian approves (1228.7269ms)
+  ✔ negative: a member cannot approve their own record (579.7141ms)
+  ✔ negative: a member cannot approve through GraphQL (612.515ms)
+  ✔ negative: a custodian cannot skip the allocated step (543.7059ms)
+  ✔ negative: a retired record cannot be reopened (586.1464ms)
+  ✔ negative: a new record cannot start in retired (333.203ms)
+✔ Workflow transitions follow the approved role and order (4315.5076ms)
+ℹ owner submits, custodian approves to retired | HTTP 200 | PostgreSQL {"state":"retired","transitions":4,"denied":0}
+ℹ member allocated -> retired | HTTP 403 | PostgreSQL {"state":"allocated","transitions":1,"denied":1}
+ℹ member GraphQL allocated -> retired | HTTP 200 | PostgreSQL {"state":"allocated","transitions":1,"denied":1}
+ℹ custodian draft -> retired | HTTP 409 | PostgreSQL {"state":"draft","transitions":0,"denied":1}
+ℹ custodian retired -> draft | HTTP 409 | PostgreSQL {"state":"retired","transitions":2,"denied":1}
+ℹ member creates a record as retired | HTTP 400 | PostgreSQL {"rowsCreated":0}
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4479.4264

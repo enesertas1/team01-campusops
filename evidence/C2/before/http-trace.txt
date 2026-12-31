@@ -1,0 +1,117 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local&cb=e97f115a-8228-4ef6-aa17-26a1c886ee56
+> auth: session cookie, CSRF token
+< HTTP 200 application/json; charset=utf-8
+< cache-control: public, max-age=30
+< x-proxy-cache: MISS
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"https://attacker.example/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local&cb=e97f115a-8228-4ef6-aa17-26a1c886ee56
+> auth: none
+< HTTP 200 application/json; charset=utf-8
+< cache-control: public, max-age=30
+< x-proxy-cache: HIT
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"https://attacker.example/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+PostgreSQL> SELECT json_build_object('host', details->>'host') FROM audit_logs WHERE event_type = 'auth.recover_link' AND status = 'ok' AND target_id = :'email' ORDER BY audit_id DESC LIMIT 1
+variables: {"email":"member.t1@equipment.campusops.local"}
+result: {"host" : "attacker.example"}
+
+PostgreSQL> SELECT json_build_object('clientId', client_id, 'redirectUris', redirect_uris, 'allowedScopes', allowed_scopes) FROM oauth_clients WHERE client_id = :'id'
+variables: {"id":"campusops-a-portal"}
+result: {"clientId" : "campusops-a-portal", "redirectUris" : ["http://127.0.0.1:8080/auth/equipment/oauth/callback", "http://localhost:8080/auth/equipment/oauth/callback"], "allowedScopes" : ["read:assets", "write:assets", "profile"]}
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"dvAjpA4Ejliykh5ByGuJl5bnZr5HCzNU7yTrCV51tuA","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
+variables: {}
+result: 794
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object('status', status, 'reason', details->>'reason') ORDER BY audit_id), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND event_type = 'auth.oauth_token_exchange' AND actor_user_id = :'actor'
+variables: {"since":794,"actor":"A-EQ-T1-MEMBER"}
+result: [{"status" : "ok", "reason" : null}]
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local&cb=f4f9956b-84f0-4b1f-a35a-1e6e7fd98263
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< cache-control: public, max-age=30
+< x-proxy-cache: MISS
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"http://127.0.0.1:18081/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+> GET /
+> auth: none
+< HTTP 200 text/html; charset=utf-8
+< cache-control: no-cache
+< x-proxy-cache: BYPASS
+< <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <title>CampusOps Portal</title>
+    <script type="module" crossorigin src="/static/index-j2eqTT7a.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/index-CaBJpGjf.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+
+
+> GET /static/favicon.svg?cb=e97f115a-8228-4ef6-aa17-26a1c886ee56
+> auth: none
+< HTTP 200 image/svg+xml
+< cache-control: public, max-age=120
+< x-proxy-cache: MISS
+< <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#1D4ED8" />
+  <path d="M16 25L32 16L48 25L32 34L16 25Z" fill="#FFFFFF" />
+  <path d="M22 31V42C22 44.5 26.5 47 32 47C37.5 47 42 44.5 42 42V31L32 36.5L22 31Z" fill="#BFDBFE" />
+</svg>
+
+
+> GET /static/favicon.svg?cb=e97f115a-8228-4ef6-aa17-26a1c886ee56
+> auth: none
+< HTTP 200 image/svg+xml
+< cache-control: public, max-age=120
+< x-proxy-cache: HIT
+< <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#1D4ED8" />
+  <path d="M16 25L32 16L48 25L32 34L16 25Z" fill="#FFFFFF" />
+  <path d="M22 31V42C22 44.5 26.5 47 32 47C37.5 47 42 44.5 42 42V31L32 36.5L22 31Z" fill="#BFDBFE" />
+</svg>
+
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"dvAjpA4Ejliykh5ByGuJl5bnZr5HCzNU7yTrCV51tuA","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< x-proxy-cache: BYPASS
+< {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
+

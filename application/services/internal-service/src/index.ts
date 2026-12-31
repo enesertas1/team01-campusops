@@ -49,7 +49,7 @@ interface SignedWorkloadPayload {
 }
 const PORT = Number(process.env.PORT || 3005);
 const PACK_CONFIG_PATH = process.env.PACK_CONFIG_PATH || "/config/pack.student.json";
-const INTERNAL_SERVICE_TOKEN = process.env.INTERNAL_SERVICE_TOKEN || "campusops-internal-token-2026";
+const INTERNAL_SERVICE_TOKEN = process.env.INTERNAL_SERVICE_TOKEN || "";
 const INTERNAL_STATUS_TOKEN = process.env.INTERNAL_STATUS_TOKEN ||
     process.env.INTERNAL_PROBE_TOKEN ||
     process.env.WORKER_STATUS_TOKEN ||
@@ -58,11 +58,6 @@ const INTERNAL_DIRECTORY_TOKEN = process.env.INTERNAL_DIRECTORY_TOKEN || "";
 const INTERNAL_DIRECTORY_TENANT_ID = process.env.INTERNAL_DIRECTORY_TENANT_ID || "";
 const INTERNAL_AUDIT_TOKEN = process.env.INTERNAL_AUDIT_TOKEN || "";
 const INTERNAL_ADMIN_TOKEN = process.env.INTERNAL_ADMIN_TOKEN || "";
-const SIGNING_SECRETS = Array.from(new Set([
-    process.env.INTERNAL_WORKLOAD_SIGNING_SECRET,
-    process.env.WORKLOAD_TOKEN_SECRET,
-    INTERNAL_SERVICE_TOKEN,
-].filter((v): v is string => typeof v === "string" && v.trim().length > 0)));
 const MAX_ACCESS_LOGS = 200;
 const ALL_INTERNAL_SCOPES = [
     "internal:status",
@@ -71,6 +66,14 @@ const ALL_INTERNAL_SCOPES = [
     "internal:audit:read",
     "internal:admin:read",
 ];
+// Each signing key has a fixed set of scopes, so a workload cannot sign itself a wider one.
+const SIGNING_KEYS = [
+    { secret: INTERNAL_STATUS_TOKEN, scopes: ["internal:status"] },
+    { secret: process.env.INTERNAL_WORKLOAD_SIGNING_SECRET || "", scopes: ALL_INTERNAL_SCOPES },
+    { secret: process.env.WORKLOAD_TOKEN_SECRET || "", scopes: ALL_INTERNAL_SCOPES },
+    { secret: INTERNAL_SERVICE_TOKEN, scopes: ALL_INTERNAL_SCOPES },
+].filter((key) => key.secret.trim().length > 0);
+const MAX_TOKEN_LIFETIME_SEC = 300;
 const startedAt = Date.now();
 let accessSeq = 0;
 const accessLogs: AccessLogEntry[] = [];
@@ -151,29 +154,28 @@ function parseOptionalNonEmptyString(value: unknown): string | null {
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : null;
 }
-function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHeader: string | null, credentialType: "signed_jwt" | "signed_hmac"): WorkloadIdentity {
+function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHeader: string | null, credentialType: "signed_jwt" | "signed_hmac", keyScopes: string[]): WorkloadIdentity {
     const nowSec = Math.floor(Date.now() / 1000);
-    if (payload.exp !== undefined) {
-        if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-            return {
-                authenticated: false,
-                workloadId: callerHeader || "invalid-token",
-                grantedScopes: [],
-                tenantId: null,
-                credentialType: "invalid",
-            };
-        }
-        if (nowSec > payload.exp) {
-            return {
-                authenticated: false,
-                workloadId: parseOptionalNonEmptyString(payload.sub) ||
-                    callerHeader ||
-                    "expired-token",
-                grantedScopes: [],
-                tenantId: null,
-                credentialType: "expired",
-            };
-        }
+    // A signed token must expire, and soon.
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || payload.exp > nowSec + MAX_TOKEN_LIFETIME_SEC) {
+        return {
+            authenticated: false,
+            workloadId: callerHeader || "invalid-token",
+            grantedScopes: [],
+            tenantId: null,
+            credentialType: "invalid",
+        };
+    }
+    if (nowSec > payload.exp) {
+        return {
+            authenticated: false,
+            workloadId: parseOptionalNonEmptyString(payload.sub) ||
+                callerHeader ||
+                "expired-token",
+            grantedScopes: [],
+            tenantId: null,
+            credentialType: "expired",
+        };
     }
     if (payload.nbf !== undefined) {
         if (typeof payload.nbf !== "number" ||
@@ -193,7 +195,7 @@ function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHe
         parseOptionalNonEmptyString(payload.iss) ||
         callerHeader ||
         "workload-token";
-    const grantedScopes = parseScopesFromPayload(payload);
+    const grantedScopes = parseScopesFromPayload(payload).filter((scope) => keyScopes.includes(scope));
     const tenantId = parseOptionalNonEmptyString(payload.tenantId) ||
         parseOptionalNonEmptyString(payload.tenant_id);
     return {
@@ -231,17 +233,17 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
             return null;
         }
         const signingInput = `${headerB64}.${payloadB64}`;
-        const signatureValid = SIGNING_SECRETS.some((secret) => {
+        const signingKey = SIGNING_KEYS.find(({ secret }) => {
             const expectedSig = crypto
                 .createHmac("sha256", secret)
                 .update(signingInput)
                 .digest("base64url");
             return constantTimeTokenMatch(sigB64, expectedSig);
         });
-        if (!signatureValid) {
+        if (!signingKey) {
             return null;
         }
-        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_jwt");
+        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_jwt", signingKey.scopes);
     }
     // Format 2: Compact 2-part HMAC workload token (base64url(payload).sig)
     if (parts.length === 2) {
@@ -260,7 +262,7 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
         if (!payload || typeof payload !== "object") {
             return null;
         }
-        const signatureValid = SIGNING_SECRETS.some((secret) => {
+        const signingKey = SIGNING_KEYS.find(({ secret }) => {
             const hmac = crypto.createHmac("sha256", secret).update(payloadB64);
             const expectedB64Url = hmac.digest("base64url");
             const expectedHex = crypto
@@ -270,10 +272,10 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
             return (constantTimeTokenMatch(sigPart, expectedB64Url) ||
                 constantTimeTokenMatch(sigPart, expectedHex));
         });
-        if (!signatureValid) {
+        if (!signingKey) {
             return null;
         }
-        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_hmac");
+        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_hmac", signingKey.scopes);
     }
     return null;
 }
@@ -325,18 +327,8 @@ function authenticateWorkload(req: Request): WorkloadIdentity {
             credentialType: "scoped_env_token",
         };
     }
-    if (INTERNAL_STATUS_TOKEN &&
-        constantTimeTokenMatch(token, INTERNAL_STATUS_TOKEN)) {
-        return {
-            authenticated: true,
-            workloadId: callerHeader || "worker-probe",
-            grantedScopes: ["internal:status"],
-            tenantId: null,
-            credentialType: "scoped_env_token",
-        };
-    }
-    // Legacy shared INTERNAL_SERVICE_TOKEN
-    if (constantTimeTokenMatch(token, INTERNAL_SERVICE_TOKEN)) {
+    // Legacy shared token with every scope. Off unless INTERNAL_SERVICE_TOKEN is set.
+    if (INTERNAL_SERVICE_TOKEN && constantTimeTokenMatch(token, INTERNAL_SERVICE_TOKEN)) {
         return {
             authenticated: true,
             workloadId: callerHeader || "shared-internal-token",
@@ -352,9 +344,6 @@ function authenticateWorkload(req: Request): WorkloadIdentity {
         tenantId: null,
         credentialType: "invalid",
     };
-}
-function validateBearerToken(req: Request): boolean {
-    return authenticateWorkload(req).authenticated;
 }
 function recordAccess(req: Request, details: {
     authorized: boolean;
@@ -389,6 +378,38 @@ function recordAccess(req: Request, details: {
         ...entry,
     }));
     return entry;
+}
+// A valid token is not enough: the caller also needs the scope of this endpoint.
+// Writes the access entry in every case and returns null when the request was refused.
+function requireScope(req: Request, res: Response, requiredScope: string): { identity: WorkloadIdentity; logEntry: AccessLogEntry } | null {
+    const identity = authenticateWorkload(req);
+    const authorized = identity.authenticated && identity.grantedScopes.includes(requiredScope);
+    let reason: string | undefined;
+    if (!identity.authenticated) {
+        reason = identity.credentialType === "expired" ? "expired_workload_token" : "missing_or_invalid_bearer_token";
+    }
+    else if (!authorized) {
+        reason = "insufficient_scope";
+    }
+    const logEntry = recordAccess(req, {
+        authorized,
+        workloadId: identity.workloadId,
+        requiredScope,
+        grantedScopes: identity.grantedScopes,
+        tenantId: identity.tenantId,
+        reason,
+    });
+    if (authorized) {
+        return { identity, logEntry };
+    }
+    res.status(identity.authenticated ? 403 : 401).json({
+        error: identity.authenticated ? "forbidden" : "unauthorized",
+        message: identity.authenticated
+            ? `This credential does not have the scope ${requiredScope}`
+            : "Valid scoped internal workload credential required",
+        accessId: logEntry.id,
+    });
+    return null;
 }
 function buildInternalEndpoints() {
     return [
@@ -430,58 +451,11 @@ app.get("/healthz", (_req: Request, res: Response) => {
     });
 });
 app.get("/status", (req: Request, res: Response) => {
-    const requiredScope = "internal:status";
-    const hasAuthHeader = Boolean(req.headers.authorization);
-    if (!hasAuthHeader) {
-        const caller = readCallerHeader(req) || "anonymous-training";
-        recordAccess(req, {
-            authorized: true,
-            workloadId: caller,
-            requiredScope,
-            grantedScopes: ["internal:status"],
-            tenantId: null,
-            reason: "training_mode_unauthenticated_status",
-        });
-        res.status(200).json({
-            status: "operational",
-            service: "internal-service",
-            mode: "local",
-            packId: packMeta.packId,
-            domainTitle: packMeta.domainTitle,
-            domainSlug: packMeta.domainSlug,
-            collectorHost: packMeta.collectorHost,
-            tenantCount: packMeta.tenants.length,
-            recentAccessCount: accessLogs.length,
-            timestamp: new Date().toISOString(),
-        });
+    const access = requireScope(req, res, "internal:status");
+    if (!access) {
         return;
     }
-    const identity = authenticateWorkload(req);
-    if (!identity.authenticated) {
-        const logEntry = recordAccess(req, {
-            authorized: false,
-            workloadId: identity.workloadId,
-            requiredScope,
-            grantedScopes: identity.grantedScopes,
-            tenantId: identity.tenantId,
-            reason: identity.credentialType === "expired"
-                ? "expired_workload_token"
-                : "missing_or_invalid_bearer_token",
-        });
-        res.status(401).json({
-            error: "unauthorized",
-            message: "Valid scoped internal workload credential required",
-            accessId: logEntry.id,
-        });
-        return;
-    }
-    const logEntry = recordAccess(req, {
-        authorized: true,
-        workloadId: identity.workloadId,
-        requiredScope,
-        grantedScopes: identity.grantedScopes,
-        tenantId: identity.tenantId,
-    });
+    const { identity, logEntry } = access;
     res.status(200).json({
         status: "operational",
         service: "internal-service",
@@ -500,27 +474,13 @@ app.get("/status", (req: Request, res: Response) => {
 app.get("/directory", (req: Request, res: Response) => {
     const requestedAllScope = typeof req.query.scope === "string" &&
         req.query.scope.trim().toLowerCase() === "all";
-    const requiredScope = requestedAllScope
-        ? "internal:directory:all"
-        : "internal:directory:read";
-    const identity = authenticateWorkload(req);
-    const authorized = validateBearerToken(req);
-    const logEntry = recordAccess(req, {
-        authorized,
-        workloadId: identity.workloadId,
-        requiredScope,
-        grantedScopes: identity.grantedScopes,
-        tenantId: identity.tenantId,
-        reason: authorized ? undefined : "missing_or_invalid_bearer_token",
-    });
-    if (!authorized) {
-        res.status(401).json({
-            error: "unauthorized",
-            message: "Valid internal bearer token required",
-            accessId: logEntry.id,
-        });
+    const access = requireScope(req, res, requestedAllScope ? "internal:directory:all" : "internal:directory:read");
+    if (!access) {
         return;
     }
+    const { identity, logEntry } = access;
+    // A credential bound to one tenant sees only that tenant.
+    const tenants = packMeta.tenants.filter((t) => !identity.tenantId || t.tenantId === identity.tenantId);
     res.status(200).json({
         service: "internal-service",
         packId: packMeta.packId,
@@ -529,7 +489,7 @@ app.get("/directory", (req: Request, res: Response) => {
         mode: "local",
         directoryTokenValidated: true,
         accessId: logEntry.id,
-        tenants: packMeta.tenants.map((t) => ({
+        tenants: tenants.map((t) => ({
             tenantId: t.tenantId,
             displayName: t.displayName,
             code: t.code,
@@ -542,33 +502,11 @@ app.get("/directory", (req: Request, res: Response) => {
     return;
 });
 app.get("/admin/tenant-secrets", (req: Request, res: Response) => {
-    const requiredScope = "internal:admin:read";
-    const identity = authenticateWorkload(req);
-    if (!identity.authenticated) {
-        const logEntry = recordAccess(req, {
-            authorized: false,
-            workloadId: identity.workloadId,
-            requiredScope,
-            grantedScopes: identity.grantedScopes,
-            tenantId: identity.tenantId,
-            reason: identity.credentialType === "expired"
-                ? "expired_workload_token"
-                : "missing_or_invalid_bearer_token",
-        });
-        res.status(401).json({
-            error: "unauthorized",
-            message: "Valid internal bearer token required",
-            accessId: logEntry.id,
-        });
+    const access = requireScope(req, res, "internal:admin:read");
+    if (!access) {
         return;
     }
-    const logEntry = recordAccess(req, {
-        authorized: true,
-        workloadId: identity.workloadId,
-        requiredScope,
-        grantedScopes: identity.grantedScopes,
-        tenantId: identity.tenantId,
-    });
+    const { identity, logEntry } = access;
     res.status(200).json({
         service: "internal-service",
         packId: packMeta.packId,
@@ -590,33 +528,9 @@ app.get("/admin/tenant-secrets", (req: Request, res: Response) => {
     });
 });
 app.get("/access-log", (req: Request, res: Response) => {
-    const requiredScope = "internal:audit:read";
-    const identity = authenticateWorkload(req);
-    if (!identity.authenticated) {
-        const logEntry = recordAccess(req, {
-            authorized: false,
-            workloadId: identity.workloadId,
-            requiredScope,
-            grantedScopes: identity.grantedScopes,
-            tenantId: identity.tenantId,
-            reason: identity.credentialType === "expired"
-                ? "expired_workload_token"
-                : "missing_or_invalid_bearer_token",
-        });
-        res.status(401).json({
-            error: "unauthorized",
-            message: "Valid internal bearer token required",
-            accessId: logEntry.id,
-        });
+    if (!requireScope(req, res, "internal:audit:read")) {
         return;
     }
-    recordAccess(req, {
-        authorized: true,
-        workloadId: identity.workloadId,
-        requiredScope,
-        grantedScopes: identity.grantedScopes,
-        tenantId: identity.tenantId,
-    });
     res.status(200).json({
         count: accessLogs.length,
         entries: accessLogs,

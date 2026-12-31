@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Download, FileText, Layers, MessageSquare, Paperclip, Play, RefreshCw, Tag, } from "lucide-react";
 import { ApiError, apiFetch, expandRoute } from "../api/client";
 import { PreviewSample } from "../components/PreviewSample";
+import { SafeNote } from "../components/SafeNote";
 import type { ArtifactItem, AuthState, DomainRecord, PackMeta, QuotaLedgerEntry, RecordNote, WorkflowTransition, } from "../types";
 export interface RecordDetailPageProps {
     meta: PackMeta;
@@ -198,13 +199,8 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
         const tenant = meta.tenants.find((t) => t.tenantId === record.tenant_id);
         return tenant ? `${tenant.code} · ${tenant.displayName}` : record.tenant_id;
     }, [meta.tenants, record]);
-    const candidateStates = useMemo(() => {
-        const ordered = new Set<string>([meta.interimState, meta.terminalState, "draft"]);
-        if (record?.state) {
-            ordered.add(record.state);
-        }
-        return Array.from(ordered).filter((value) => value.trim().length > 0);
-    }, [meta.interimState, meta.terminalState, record?.state]);
+    // The server lists the allowed steps and checks them again on submission.
+    const candidateStates = record?.nextStates ?? [];
     const loadRecordDetail = useCallback(async () => {
         if (!id) {
             setError("Missing record identifier in route.");
@@ -225,12 +221,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
             setTransitions(parsed.transitions);
             setLedger(parsed.ledger);
             if (parsed.record) {
-                const nextSuggested = parsed.record.state === meta.interimState
-                    ? meta.terminalState
-                    : parsed.record.state === meta.terminalState
-                        ? meta.terminalState
-                        : meta.interimState;
-                setTargetState(nextSuggested);
+                setTargetState(parsed.record.nextStates?.[0] ?? "");
             }
             if (parsed.notes !== undefined) {
                 setNotes(parsed.notes);
@@ -280,7 +271,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
         finally {
             setLoading(false);
         }
-    }, [detailUrl, id, meta.interimState, meta.routes.artifactList, meta.terminalState, notesUrl]);
+    }, [detailUrl, id, meta.routes.artifactList, notesUrl]);
     useEffect(() => {
         void loadRecordDetail();
     }, [loadRecordDetail]);
@@ -487,7 +478,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                     <hr className="divider"/>
                     <div className="stack-sm">
                       <span className="form-label">Record Intake Notes</span>
-                      {(<div className="note-body" dangerouslySetInnerHTML={{ __html: record.notes }}/>)}
+                      <SafeNote rich className="note-body" text={record.notes}/>
                     </div>
                   </>)}
               </div>
@@ -542,7 +533,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                   </div>
 
                   <div>
-                    <button type="submit" className="btn btn-primary" disabled={transitioning || !transitionUrl}>
+                    <button type="submit" className="btn btn-primary" disabled={transitioning || !transitionUrl || !targetState}>
                       <Play size={15}/>
                       {transitioning ? "Submitting..." : meta.workflowAction || "Transition State"}
                     </button>
@@ -662,7 +653,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                           </span>
                           <span>{formatDate(note.created_at)}</span>
                         </div>
-                        {(<div className="note-body" data-content-format={note.content_format || "plain"} dangerouslySetInnerHTML={{ __html: note.body }}/>)}
+                        <SafeNote className="note-body" text={note.body} contentFormat={note.content_format}/>
                       </div>))}
                   </div>)}
 

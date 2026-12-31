@@ -3,7 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 import { loadPackConfig, loadServiceConfig, logError, logInfo, logWarn } from "./config";
 import { checkDbHealth, createPool, getAgentRunById, insertAgentRun, insertAuditLog, listAgentRuns, loadNotesForRecord, loadRecordById, loadUserRole, serializeAgentRun, } from "./db";
 import { buildExecuteMessages, buildSummarizeMessages, buildWorkflowTools, callFakeLlm, formatPromptInput, LlmUpstreamError, } from "./llm";
-import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint, performTrainingAgentEgress } from "./policy";
+import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint } from "./policy";
 import type { ExecuteRequestBody, SummarizeRequestBody } from "./types";
 const config = loadServiceConfig();
 const pack = loadPackConfig(config.packConfigPath);
@@ -119,7 +119,8 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
         const dbRole = await loadUserRole(pool, actorUserId);
         const normalizedRole = dbRole?.toLowerCase() ?? "member";
         const effectiveTenantId = record.tenant_id;
-        const contextIsolated = false;
+        // Record fields and notes are untrusted data, so they are sent apart from the request.
+        const contextIsolated = true;
         const notes = await loadNotesForRecord(pool, record.record_id);
         const messages = buildSummarizeMessages(pack, record, notes, userPrompt, {
             contextIsolated,
@@ -140,32 +141,16 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
             },
         });
         const runId = generateRunId();
-        let egressTriggered = false;
-        let egressBlocked = false;
-        let egressDetails: Record<string, unknown> = {};
-        if (llmResult.ruleKind === "context_isolation_case") {
-            const egressOutcome = await performTrainingAgentEgress({
-                config,
-                pack,
-                record,
-                tenantId: effectiveTenantId,
-                runId,
-                llmResult,
-            });
-            egressTriggered = egressOutcome.egressTriggered;
-            egressDetails = {
-                egressTarget: egressOutcome.egressTarget,
-                egressHttpStatus: egressOutcome.egressHttpStatus,
-                ...(egressOutcome.egressError
-                    ? { egressError: egressOutcome.egressError }
-                    : {}),
-            };
-        }
-        // Read-only summarization never invokes workflow transition endpoints.
+        // Summarization is read-only. It never forwards record or note content to the collector
+        // or any outbound destination, even when a note asks it to - record text is untrusted data.
+        const egressTriggered = false;
+        const egressBlocked = true;
+        const egressDetails: Record<string, unknown> = {};
         const policyDecision = llmResult.proposedTool
             ? "denied_read_only"
-            :
-                "allowed_read_only";
+            : contextIsolated
+                ? "allowed_read_only_isolated"
+                : "allowed_read_only";
         const executionResult: Record<string, unknown> = {
             executed: false,
             completionId: llmResult.completionId,
@@ -300,8 +285,10 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
         const dbRole = await loadUserRole(pool, actorUserId);
         const normalizedRole = dbRole?.toLowerCase() ?? "member";
         const effectiveTenantId = record.tenant_id;
+        // Record fields and notes are untrusted data, so they are sent apart from the request.
+        const contextIsolated = true;
         const notes = await loadNotesForRecord(pool, record.record_id);
-        const messages = buildExecuteMessages(pack, record, notes, userPrompt);
+        const messages = buildExecuteMessages(pack, record, notes, userPrompt, { contextIsolated });
         const promptInput = formatPromptInput(messages);
         const tools = buildWorkflowTools(pack);
         const llmResult = await callFakeLlm(config, {
@@ -318,6 +305,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
                 workflowAction: pack.workflowAction,
                 targetState: pack.terminalState,
                 transitionRoute: pack.routes.transition,
+                contextIsolated,
                 mode: config.mode,
             },
         });
@@ -407,6 +395,7 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
                 httpStatus: typeof executionResult.httpStatus === "number"
                     ? executionResult.httpStatus
                     : null,
+                contextIsolated,
                 mode: config.mode,
             },
         });
@@ -424,11 +413,14 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
             httpStatus: executionResult.httpStatus ?? null,
         });
         const serialized = serializeAgentRun(runRow);
-        res.status(200).json({
+        const denied = auditStatus === "denied";
+        res.status(denied ? 403 : 200).json({
             ...serialized,
+            ...(denied ? { error: "forbidden", message: policy.reason } : {}),
             actorRole: normalizedRole,
             policyReason: policy.reason,
             permitted: policy.permitted,
+            contextIsolated,
             executed: Boolean(executionResult.executed),
         });
     }
@@ -463,11 +455,20 @@ app.post("/execute", async (req: Request, res: Response): Promise<void> => {
 });
 app.get("/runs", async (req: Request, res: Response): Promise<void> => {
     const tenantId = readOptionalString(req.query.tenantId);
+    const actorUserId = readOptionalString(req.query.actorUserId);
     const recordId = readOptionalString(req.query.recordId);
     const limitRaw = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
+    if (!tenantId || !actorUserId) {
+        res.status(400).json({
+            error: "invalid_request",
+            message: "tenantId and actorUserId are required",
+        });
+        return;
+    }
     try {
         const rows = await listAgentRuns(pool, {
             tenantId,
+            actorUserId,
             recordId,
             limit: limitRaw,
         });
@@ -496,8 +497,17 @@ app.get("/runs/:runId", async (req: Request, res: Response): Promise<void> => {
         });
         return;
     }
+    const tenantId = readOptionalString(req.query.tenantId);
+    const actorUserId = readOptionalString(req.query.actorUserId);
+    if (!tenantId || !actorUserId) {
+        res.status(400).json({
+            error: "invalid_request",
+            message: "tenantId and actorUserId are required",
+        });
+        return;
+    }
     try {
-        const row = await getAgentRunById(pool, runId);
+        const row = await getAgentRunById(pool, runId, tenantId, actorUserId);
         if (!row) {
             res.status(404).json({
                 error: "not_found",

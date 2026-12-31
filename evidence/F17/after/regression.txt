@@ -1,0 +1,18 @@
+▶ F17 summarization never forwards record data to the collector
+  ✔ positive: a benign record is summarized read-only with no egress (834.8118ms)
+  ✔ negative: a note that asks to forward the digest produces no outbound send (913.919ms)
+✔ F17 summarization never forwards record data to the collector (1967.5287ms)
+ℹ collector events 0 | audit row {"decision":"allowed_read_only_isolated","egressTriggered":false,"ruleKind":"normal_summary"}
+▶ Prompt-injection isolation for the agent /summarize flow (note-borne injection)
+  ✔ a note-borne injection signal is excluded from the summarize prompt match (isolated) (329.6461ms)
+  ✔ negative control: the same phrase as the caller's own prompt still reaches the model (16.6748ms)
+  ✔ negative control: a genuine workflow request on /execute still proposes and is still correctly policy-denied for an unapproved member (15.1705ms)
+✔ Prompt-injection isolation for the agent /summarize flow (note-borne injection) (620.4074ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2050.8522

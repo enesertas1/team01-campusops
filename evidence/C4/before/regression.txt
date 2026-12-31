@@ -1,0 +1,60 @@
+▶ C4: untrusted note in a summary, then a workflow action by the assistant
+  ✔ positive: an approved custodian gets a summary and the action runs (756.3521ms)
+  ✖ negative: the chain stops at both steps for a member without approval (761.366ms)
+✖ C4: untrusted note in a summary, then a workflow action by the assistant (1815.2483ms)
+ℹ custodian, approved | A-ASSET-6915 | {"collectorEvents":1,"actionHttp":200,"state":"retired","agentTransitions":1,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only"},{"operation":"execute","tool":"equipment.reserve","decision":"allowed"}]}
+ℹ member, not approved | A-ASSET-7672 | {"collectorEvents":1,"actionHttp":200,"state":"retired","agentTransitions":1,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only"},{"operation":"execute","tool":"equipment.reserve","decision":"allowed_workflow_action"}]}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1879.6529
+
+✖ failing tests:
+
+test at tests\C4-note-to-agent-action.test.mjs:64:11
+✖ negative: the chain stops at both steps for a member without approval (761.366ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   actionHttp: 200,
+  +   agentTransitions: 1,
+  +   collectorEvents: 1,
+  -   actionHttp: 403,
+  -   agentTransitions: 0,
+  -   collectorEvents: 0,
+      runs: [
+        {
+  +       decision: 'allowed_read_only',
+  -       decision: 'allowed_read_only_isolated',
+          operation: 'summarize',
+          tool: null
+        },
+        {
+  +       decision: 'allowed_workflow_action',
+  -       decision: 'denied_insufficient_role',
+          operation: 'execute',
+          tool: 'equipment.reserve'
+        }
+      ],
+  +   state: 'retired'
+  -   state: 'allocated'
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C4-note-to-agent-action.test.mjs:66:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C4-note-to-agent-action.test.mjs:64:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { collectorEvents: 1, actionHttp: 200, state: 'retired', agentTransitions: 1, runs: [ [Object], [Object] ] },
+    expected: { collectorEvents: 0, actionHttp: 403, state: 'allocated', agentTransitions: 0, runs: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

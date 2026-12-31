@@ -1,0 +1,2 @@
+# Step 3: stored artifact for the chain (owner, and does it hold A-ASSET-102?)
+ART-EXP-job-7ba78d1d-a640-4692-bca9-4e3a2d5ebca7|A-EQ-T1-MEMBER|A-EQ-T1|t

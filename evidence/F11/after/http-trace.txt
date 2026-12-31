@@ -1,0 +1,45 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local
+> auth: session cookie, CSRF token
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"http://127.0.0.1:8080/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+PostgreSQL> SELECT to_json(details->>'host') FROM audit_logs WHERE event_type = 'auth.recover_link' AND status = 'ok' AND target_id = :'email' ORDER BY audit_id DESC LIMIT 1
+variables: {"email":"member.t1@equipment.campusops.local"}
+result: "127.0.0.1:8080"
+
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"member.t1@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"message":"If the account exists, its owner will receive recovery instructions."}
+
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"nobody@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"message":"If the account exists, its owner will receive recovery instructions."}
+
+> POST /auth/login
+> auth: none
+> {"email":"admin.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-ADMIN","tenantId":"A-EQ-T1","email":"admin.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Admin T1","role":"admin","domainRoleTitle":"administrator"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /auth/equipment/recover/link
+> auth: session cookie, CSRF token
+> {"email":"member.t1@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"http://127.0.0.1:8080/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+> POST /auth/equipment/recover/link
+> auth: session cookie, CSRF token
+> {"email":"member.t2@equipment.campusops.local"}
+< HTTP 403 application/json; charset=utf-8
+< {"error":"Cannot request a recovery link for another account"}
+

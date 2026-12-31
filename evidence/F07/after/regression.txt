@@ -1,0 +1,14 @@
+▶ Record list filter is not SQL-injectable across tenants
+  ✔ positive: a normal filter returns only own-tenant records (21.7348ms)
+  ✔ negative: a UNION injection cannot read another tenant (10.8553ms)
+✔ Record list filter is not SQL-injectable across tenants (532.5221ms)
+ℹ filter "asset" -> 7 rows, 0 from other tenants
+ℹ injection -> 0 rows, leaked T2: none (T2 total in DB: 4)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 647.8741

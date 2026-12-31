@@ -65,11 +65,11 @@ export interface ApiConfig {
     mode: CampusOpsMode;
     campusopsMode: CampusOpsMode;
     canonicalBaseUrl?: string;
+    fetchAllowedHosts: string[];
     packConfigPath: string;
     databaseUrl: string;
     redisUrl: string;
     internalServiceUrl: string;
-    internalServiceToken: string;
     collectorUrl: string;
     fakeLlmUrl: string;
     agentServiceUrl: string;

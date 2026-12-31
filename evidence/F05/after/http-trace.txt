@@ -1,0 +1,24 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /api/equipment/token-private
+> auth: Bearer token
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"authType":"jwt","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member","authType":"jwt"},"tenantId":"A-EQ-T1","tenant":{"tenantId":"A-EQ-T1","displayName":"Equipment and Room Operations — Primary Unit (A)","code":"EQ1","isolationTier":"primary"},"privateRecordCount":0,"privateRecords":[]}
+
+PostgreSQL> SELECT count(*)::int FROM audit_logs WHERE event_type = 'auth.token_verify' AND status = 'ok' AND target_id = :'sub'
+variables: {"sub":"A-EQ-T1-ADMIN"}
+result: 0
+
+> GET /api/equipment/token-private
+> auth: Bearer token
+< HTTP 401 application/json; charset=utf-8
+< {"error":"Bearer token authentication required"}
+
+PostgreSQL> SELECT count(*)::int FROM audit_logs WHERE event_type = 'auth.token_verify' AND status = 'ok' AND target_id = :'sub'
+variables: {"sub":"A-EQ-T1-ADMIN"}
+result: 0
+

@@ -1,0 +1,34 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT count(*)::int FROM domain_records WHERE tenant_id = 'A-EQ-T2'
+variables: {}
+result: 4
+
+> POST /graphql
+> auth: session cookie, CSRF token
+> {"query":"query($id:String!){ record(id:$id){ recordId tenantId } }","variables":{"id":"A-ASSET-101"}}
+< HTTP 200 application/json; charset=utf-8
+< {"data":{"record":{"recordId":"A-ASSET-101","tenantId":"A-EQ-T1"}}}
+
+> POST /graphql
+> auth: session cookie, CSRF token
+> {"query":"query($id:String!){ record(id:$id){ recordId tenantId title recordTag } }","variables":{"id":"A-ASSET-102"}}
+< HTTP 200 application/json; charset=utf-8
+< {"data":{"record":{"recordId":"A-ASSET-102","tenantId":"A-EQ-T2","title":"Partner asset schedule","recordTag":"RTAG-A-EQ-102"}}}
+
+> POST /graphql
+> auth: session cookie, CSRF token
+> {"query":"query{ records(tenantId:\"*\"){ recordId tenantId } }"}
+< HTTP 200 application/json; charset=utf-8
+< {"data":{"records":[{"recordId":"A-ASSET-6535","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-6006","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-5501","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-7761","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-7345","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-6959","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-6554","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-6119","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-5371","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-5561","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-5145","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-4720","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-4267","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-3886","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-3273","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-101","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-102","tenantId":"A-EQ-T2"},{"recordId":"A-ASSET-103","tenantId":"A-EQ-T2"},{"recordId":"A-ASSET-104","tenantId":"A-EQ-T2"},{"recordId":"A-ASSET-105","tenantId":"A-EQ-T2"},{"recordId":"A-ASSET-106","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-107","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-108","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-109","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-110","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-111","tenantId":"A-EQ-T1"},{"recordId":"A-ASSET-112","tenantId":"A-EQ-T1"}]}}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

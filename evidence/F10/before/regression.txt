@@ -1,0 +1,87 @@
+▶ F10 note text stays text in the page of a colleague
+  ✔ positive: the record opens and allowed bold text is kept (1.5247ms)
+  ✖ negative: a plain note creates no element and is shown as written (1.02ms)
+  ✖ negative: tags and attributes outside the allowlist are removed (0.6671ms)
+  ✖ negative: the page has a policy with a new nonce for each response (12.1418ms)
+✖ F10 note text stays text in the page of a colleague (2591.865ms)
+ℹ PostgreSQL {"note":"F10 6ca41a02-fb85-4434-8564-ef9b0e7a4f94 <table><tbody><tr><td>cell</td></tr></tbody></table>","intake":"<b>Bold intake</b> <h2 title=\"extra\">Heading</h2>"}
+ℹ page of the custodian {"noteText":"F10 6ca41a02-fb85-4434-8564-ef9b0e7a4f94 cell","noteElements":4,"bold":1,"headings":1,"attributes":1}
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6999.9317
+
+✖ failing tests:
+
+test at tests\F10-note-rendering.test.mjs:50:11
+✖ negative: a plain note creates no element and is shown as written (1.02ms)
+  AssertionError [ERR_ASSERTION]: the note became page structure
+  
+  4 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:51:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:50:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F10-note-rendering.test.mjs:54:11
+✖ negative: tags and attributes outside the allowlist are removed (0.6671ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   1,
+  +   1
+  -   0,
+  -   0
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:55:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:54:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 1 ],
+    expected: [ 0, 0 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F10-note-rendering.test.mjs:57:11
+✖ negative: the page has a policy with a new nonce for each response (12.1418ms)
+  AssertionError [ERR_ASSERTION]: the page has no Content-Security-Policy with a script nonce
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:61:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F10-note-rendering.test.mjs:57:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

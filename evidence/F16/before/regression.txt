@@ -1,0 +1,154 @@
+▶ F16 the service status check stays inside its scope
+  ✔ positive: the service status is reported (205.3925ms)
+  ✖ negative: an ordinary status check does not read the directory (558.5462ms)
+  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}
+  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}
+  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":["A-EQ-T1","A-EQ-T2"],"directoryEndpoints":8}
+  ✖ negative: a client cannot choose the directory as target (392.0319ms)
+✖ F16 the service status check stays inside its scope (1347.3866ms)
+✖ F16 the credential of the worker opens the status only (310.6644ms)
+ℹ HTTP status for /status, /directory, /admin/tenant-secrets, /access-log
+ℹ signed, status scope -> 401, 401, 401, 401
+ℹ signed, asks for every scope -> 401, 401, 401, 401
+ℹ signed, expired -> 401, 401, 401, 401
+ℹ signed, no expiry -> 401, 401, 401, 401
+ℹ signed, one day -> 401, 401, 401, 401
+ℹ fixed INTERNAL_SERVICE_TOKEN -> 200, 200, 200, 200
+ℹ fixed INTERNAL_STATUS_TOKEN -> 200, 200, 200, 200
+▶ F16 a tenant admin reads job results of the own tenant only
+  ✔ positive: the admin finds a job of the own tenant (27.7238ms)
+  ✖ negative: a job of another tenant is not returned by its ID (10.2136ms)
+  ✖ negative: GraphQL lists only jobs of the own tenant (20.9971ms)
+  ✖ negative: the job lists do not hold another tenant (16.374ms)
+✖ F16 a tenant admin reads job results of the own tenant only (766.1436ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 2
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2557.9933
+
+✖ failing tests:
+
+test at tests\F16-internal-service-scope.test.mjs:51:11
+✖ negative: an ordinary status check does not read the directory (558.5462ms)
+  AssertionError [ERR_ASSERTION]: the worker read /directory
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:58:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:51:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-internal-service-scope.test.mjs:62:11
+✖ negative: a client cannot choose the directory as target (392.0319ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  202 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:66:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:62:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 202,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-internal-service-scope.test.mjs:71:1
+✖ F16 the credential of the worker opens the status only (310.6644ms)
+  AssertionError [ERR_ASSERTION]: a credential of the worker opens more than the status
+  + actual - expected
+  
+  + [
+  +   'fixed INTERNAL_SERVICE_TOKEN',
+  +   'fixed INTERNAL_STATUS_TOKEN'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:105:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'fixed INTERNAL_SERVICE_TOKEN', 'fixed INTERNAL_STATUS_TOKEN' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:40:11
+✖ negative: a job of another tenant is not returned by its ID (10.2136ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 404
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:41:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:40:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:44:11
+✖ negative: GraphQL lists only jobs of the own tenant (20.9971ms)
+  AssertionError [ERR_ASSERTION]: GraphQL returned a job of A-EQ-T2
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:49:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:44:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:52:11
+✖ negative: the job lists do not hold another tenant (16.374ms)
+  AssertionError [ERR_ASSERTION]: /api/equipment/internal/probe?tenantId=A-EQ-T2 returned a job of A-EQ-T2
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:54:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:52:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

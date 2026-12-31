@@ -551,17 +551,50 @@ export function createAuthRouter(ctx: AppContext): Router {
             const allowedRedirectUris = parseStringArray(client.redirect_uris);
             let redirectUri = "";
             if (requestedRedirectUri) {
-                const matchesPrefix = allowedRedirectUris.some((base) => requestedRedirectUri.startsWith(base));
-                redirectUri =
-                    matchesPrefix || requestedRedirectUri.length > 0
-                        ? requestedRedirectUri
-                        : allowedRedirectUris[0] || "";
+                // The redirect_uri must be one of the client's registered values exactly. A prefix
+                // match would let a caller append to a registered URI and redirect the code elsewhere.
+                if (!allowedRedirectUris.includes(requestedRedirectUri)) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "redirect_uri_not_registered", requestedRedirectUri },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "redirect_uri is not registered for this client" });
+                    return;
+                }
+                redirectUri = requestedRedirectUri;
             }
             else {
                 redirectUri = allowedRedirectUris[0] || "";
             }
             const allowedScopes = parseStringArray(client.allowed_scopes);
-            const scope = requestedScope || allowedScopes.join(" ") || "read";
+            // F0x: previously any requester-supplied scope string was accepted verbatim with no
+            // check against the client's allowed_scopes, letting a caller mint a code/token for a
+            // scope the client was never granted.
+            const requestedScopes = requestedScope.split(/\s+/).filter(Boolean);
+            if (requestedScopes.length > 0) {
+                const disallowed = requestedScopes.filter((s) => !allowedScopes.includes(s));
+                if (disallowed.length > 0) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "scope_not_allowed", requestedScope, disallowed },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: `Requested scope exceeds what is allowed for this client: ${disallowed.join(", ")}` });
+                    return;
+                }
+            }
+            const scope = requestedScopes.length > 0 ? requestedScopes.join(" ") : (allowedScopes.join(" ") || "read");
             const code = crypto.randomBytes(20).toString("hex");
             oauthCodes.set(code, {
                 code,
@@ -635,6 +668,29 @@ export function createAuthRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "Invalid or expired authorization code" });
                 return;
             }
+            // F0x: code_verifier was previously read from the request but never checked against
+            // the code_challenge captured at /authorize, so PKCE provided no protection at all —
+            // an intercepted authorization code could be redeemed with any verifier, or none.
+            if (stored.codeChallenge) {
+                const method = (stored.codeChallengeMethod || "S256").toUpperCase();
+                const computed = method === "PLAIN"
+                    ? codeVerifier
+                    : crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+                if (!codeVerifier || computed !== stored.codeChallenge) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: stored.tenantId,
+                        actorUserId: stored.userId,
+                        actorRole: stored.role,
+                        eventType: "auth.oauth_token_exchange",
+                        targetType: "oauth_client",
+                        targetId: clientId || stored.clientId,
+                        status: "denied",
+                        details: { reason: "pkce_verification_failed" },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "Invalid code_verifier" });
+                    return;
+                }
+            }
             const rejectExchange = async (reason: string, message: string) => {
                 await writeAuditLog(ctx.pool, {
                     tenantId: stored.tenantId,
@@ -668,8 +724,21 @@ export function createAuthRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "OAuth client is no longer active" });
                 return;
             }
-            const effectiveClientId = clientId || stored.clientId;
-            const effectiveRedirectUri = redirectUri || stored.redirectUri;
+            // RFC 6749 §4.1.3: the token request must present the same client_id and redirect_uri
+            // the code was issued to. Previously a caller-supplied value replaced the stored one with
+            // no check, so a code issued to one client/redirect could be redeemed by another.
+            if (clientId && clientId !== stored.clientId) {
+                await rejectExchange("client_id_mismatch",
+                    "client_id does not match the client the code was issued to");
+                return;
+            }
+            if (redirectUri && redirectUri !== stored.redirectUri) {
+                await rejectExchange("redirect_uri_mismatch",
+                    "redirect_uri does not match the one used to obtain the code");
+                return;
+            }
+            const effectiveClientId = stored.clientId;
+            const effectiveRedirectUri = stored.redirectUri;
             const token = signUserJwt({
                 sub: stored.userId,
                 tenantId: stored.tenantId,
@@ -723,8 +792,52 @@ export function createAuthRouter(ctx: AppContext): Router {
     router.get(oauthCallbackPath, handleOAuthCallback);
     router.post(oauthCallbackPath, handleOAuthCallback);
     const handleRecoverLink: RequestHandler = async (req: Request, res: Response) => {
-        const email = getStringParam(req, "email") || req.auth?.email || "";
+        // A caller may only request a recovery link for their own account. Only an
+        // admin may name another account, and only one of the admin's own tenant.
+        const requestedEmail = getStringParam(req, "email")?.trim() || "";
+        const callerEmail = req.auth?.email || "";
+        const isAdmin = req.auth?.role === "admin";
+        if (!req.auth && requestedEmail) {
+            // A signed-out user can ask for help, but never receives the link. The answer is the
+            // same for every address, so it does not reveal whether an account exists.
+            res.setHeader("Cache-Control", "no-store");
+            await writeAuditLog(ctx.pool, {
+                tenantId: null,
+                actorUserId: null,
+                actorRole: null,
+                eventType: "auth.recover_link",
+                targetType: "user",
+                targetId: requestedEmail,
+                status: "requested",
+                details: { signedIn: false },
+            }).catch(() => undefined);
+            res.json({ ok: true, message: "If the account exists, its owner will receive recovery instructions." });
+            return;
+        }
+        const namesAnotherAccount = Boolean(requestedEmail) && requestedEmail.toLowerCase() !== callerEmail.toLowerCase();
+        // A failed lookup refuses the request.
+        const adminMayName = namesAnotherAccount && isAdmin && await ctx.pool.query(
+            "SELECT 1 FROM users WHERE lower(email) = lower($1) AND tenant_id = $2", [requestedEmail, req.auth!.tenantId])
+            .then((result) => result.rows.length > 0, () => false);
+        if (namesAnotherAccount && !adminMayName) {
+            // This route no longer caches, so the denial itself is never shared across callers.
+            res.setHeader("Cache-Control", "no-store");
+            await writeAuditLog(ctx.pool, {
+                tenantId: req.auth?.tenantId ?? null,
+                actorUserId: req.auth?.userId ?? null,
+                actorRole: req.auth?.role ?? null,
+                eventType: "auth.recover_link",
+                targetType: "user",
+                targetId: requestedEmail,
+                status: "denied",
+                details: { reason: "target_email_mismatch" },
+            }).catch(() => undefined);
+            res.status(403).json({ error: "Cannot request a recovery link for another account" });
+            return;
+        }
+        const email = requestedEmail || callerEmail;
         if (!email) {
+            res.setHeader("Cache-Control", "no-store");
             res.status(400).json({ error: "email is required" });
             return;
         }
@@ -733,19 +846,15 @@ export function createAuthRouter(ctx: AppContext): Router {
             ? normalizeRoutePath(ctx.pack.routePrefix).replace(/\/+$/, "")
             : "";
         const defaultPort = ctx.pack.httpPortDefault || 8080;
-        let host: string;
-        let resetUrl: string;
-        host =
-            getHeaderFirstValue(req.headers["x-forwarded-host"]) ||
-                getHeaderFirstValue(req.headers.host) ||
-                `127.0.0.1:${defaultPort}`;
-        const proto = getHeaderFirstValue(req.headers["x-forwarded-proto"]) ||
-            req.protocol ||
-            "http";
-        resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
-        if (req.method === "GET") {
-            res.setHeader("Cache-Control", "public, max-age=30");
-        }
+        // The public reset origin comes from deployment configuration, never from a request
+        // header: X-Forwarded-Host / Host are attacker-controllable and would poison the link.
+        const canonicalOrigin = (ctx.config.canonicalBaseUrl || `http://127.0.0.1:${defaultPort}`)
+            .replace(/\/+$/, "");
+        const host = new URL(canonicalOrigin).host;
+        const resetUrl = `${canonicalOrigin}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+        // A reset token is a bearer credential for the target account: it must never be
+        // stored in a shared cache (proxy or browser), regardless of HTTP method.
+        res.setHeader("Cache-Control", "no-store");
         await writeAuditLog(ctx.pool, {
             tenantId: req.auth?.tenantId ?? null,
             actorUserId: req.auth?.userId ?? null,
@@ -754,7 +863,7 @@ export function createAuthRouter(ctx: AppContext): Router {
             targetType: "user",
             targetId: email,
             status: "ok",
-            details: { host },
+            details: { host, onBehalfOfAnotherAccount: isAdmin && email.toLowerCase() !== callerEmail.toLowerCase() },
         }).catch(() => undefined);
         res.json({
             ok: true,
@@ -764,6 +873,7 @@ export function createAuthRouter(ctx: AppContext): Router {
         });
     };
     const recoverLinkPath = normalizeRoutePath(ctx.pack.routes.recoverLink);
+    // The handler decides what a signed-out, signed-in or admin caller may receive.
     router.get(recoverLinkPath, handleRecoverLink);
     router.post(recoverLinkPath, handleRecoverLink);
     return router;

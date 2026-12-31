@@ -1,0 +1,86 @@
+▶ C2: host and cache headers against a reset link and an OAuth callback
+  ✖ the reset link host comes from configuration, not the forwarded header (191.5882ms)
+  ✖ the shared cache never serves the per-user reset response (MISS then no HIT) (0.2733ms)
+  ✖ an OAuth code cannot be redeemed at a different registered redirect (420.6137ms)
+  ✔ positive: recovery, public caching and the correct OAuth flow still work (58.0928ms)
+✖ C2: host and cache headers against a reset link and an OAuth callback (1079.7465ms)
+ℹ cache header: first MISS, second HIT
+ℹ link host: first attacker.example, second attacker.example | second caller got the same link: true
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1158.9173
+
+✖ failing tests:
+
+test at tests\C2-host-cache-to-oauth.test.mjs:40:11
+✖ the reset link host comes from configuration, not the forwarded header (191.5882ms)
+  AssertionError [ERR_ASSERTION]: the link host must be the canonical origin
+  + actual - expected
+  
+  + 'attacker.example'
+  - '127.0.0.1:8080'
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:44:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:40:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'attacker.example',
+    expected: '127.0.0.1:8080',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\C2-host-cache-to-oauth.test.mjs:48:11
+✖ the shared cache never serves the per-user reset response (MISS then no HIT) (0.2733ms)
+  AssertionError [ERR_ASSERTION]: a second caller received the reset response from the shared cache
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:49:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:48:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\C2-host-cache-to-oauth.test.mjs:63:11
+✖ an OAuth code cannot be redeemed at a different registered redirect (420.6137ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:81:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/C2-host-cache-to-oauth.test.mjs:63:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

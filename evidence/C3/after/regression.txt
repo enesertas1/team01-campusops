@@ -1,0 +1,18 @@
+▶ C3: URL preview followed by a service status check
+  ✔ positive: an allowed preview and the status check both work (786.3475ms)
+  ✔ negative: the chain stops at both steps (558.2847ms)
+✔ C3: URL preview followed by a service status check (1580.6304ms)
+ℹ https://example.com/ | preview {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":200,"statusHttp":null,"tenants":null}}
+ℹ https://example.com/ | status check {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":null,"statusHttp":200,"tenants":null}}
+ℹ https://example.com/ | new /directory entries in internal-service: 0
+ℹ http://internal-service:3005/healthz | preview {"http":400,"job":null}
+ℹ http://internal-service:3005/healthz | status check {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":null,"statusHttp":200,"tenants":null}}
+ℹ http://internal-service:3005/healthz | new /directory entries in internal-service: 0
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1643.0271

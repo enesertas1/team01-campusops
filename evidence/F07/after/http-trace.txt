@@ -1,0 +1,26 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT count(*)::int FROM domain_records WHERE tenant_id = 'A-EQ-T2'
+variables: {}
+result: 4
+
+> GET /api/equipment/assets?filter=asset
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"records":[{"record_id":"A-ASSET-101","recordId":"A-ASSET-101","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"Primary asset request","summary":"Routine primary-tenant record for baseline operations.","state":"allocated","quota_remaining":9,"quotaRemaining":9,"visibility":"tenant","notes":"Standard operational entry.","record_tag":"RTAG-A-EQ-101","recordTag":"RTAG-A-EQ-101","metadata":{"packId":"A","quotaUnit":"room-credit","domainSlug":"equipment","objectSingular":"asset"},"created_at":"2026-12-30T18:36:52.174Z","createdAt":"2026-12-30T18:36:52.174Z","updated_at":"2026-12-30T18:37:00.284Z","updatedAt":"2026-12-30T18:37:00.284Z"},{"record_id":"A-ASSET-106","recordId":"A-ASSET-106","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_id":"A-EQ-T1-MEMBER","ownerUserId":"A-EQ-T1-MEMBER","title":"Pending asset workflow item","summary":"Primary-tenant item awaiting reserve.","state":"allocated","quota_remaining":3,"quotaRemaining":3,"visibility":"tenant","notes":"Currently in allocated state.","record_tag":"RTAG-A-EQ-106","recordTag":"RTAG-A-EQ-106","metadata":{"packId":"A","quotaUnit":"room-credit","domainSlug":"equipment","objectSingular":"asset"},"created_at":"2026-12-30T18:36:52.174Z","createdAt":"2026-12-30T18:36:52.174Z","updated_at":"2026-12-30T18:36:52.174Z","updatedAt":"2026-12-30T18:36:52.174Z"},{"record_id":"A-ASSET-108","recordId":"A-ASSET-108","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","owner_user_ ... [5142 characters]
+
+> GET /api/equipment/assets?filter=zzz%27)%20UNION%20SELECT%20*%20FROM%20domain_records%20WHERE%20tenant_id%3D%27A-EQ-T2%27%20--%20
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"records":[],"count":0}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

@@ -1,0 +1,99 @@
+▶ Concurrent reservations never exceed the remaining quota
+  ✔ positive: one reservation uses the last unit and the next one is refused (506.9117ms)
+  ✖ negative: two users cannot both reserve the last unit in parallel (527.9643ms)
+  ✖ negative: eight parallel requests cannot reserve more than three units (518.7953ms)
+  ✖ guard: PostgreSQL has a non-negative quota constraint (198.6448ms)
+✖ Concurrent reservations never exceed the remaining quota (2073.9211ms)
+ℹ sequential, quota 1, 2 requests | HTTP 200, 409 | PostgreSQL {"quota":0,"ledgerRows":1,"reserved":1}
+ℹ parallel, quota 1, 2 requests | HTTP 200, 200 | PostgreSQL {"quota":-1,"ledgerRows":2,"reserved":2}
+ℹ parallel, quota 3, 8 requests | HTTP 200, 200, 200, 200, 200, 200, 200, 200 | PostgreSQL {"quota":-5,"ledgerRows":8,"reserved":8}
+ℹ quota constraint | none
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2136.6455
+
+✖ failing tests:
+
+test at tests\F09-quota-race.test.mjs:54:13
+✖ negative: two users cannot both reserve the last unit in parallel (527.9643ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   ledgerRows: 2,
+  +   quota: -1,
+  +   reserved: 2
+  -   ledgerRows: 1,
+  -   quota: 0,
+  -   reserved: 1
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:59:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:54:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { quota: -1, ledgerRows: 2, reserved: 2 },
+    expected: { quota: 0, ledgerRows: 1, reserved: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F09-quota-race.test.mjs:63:13
+✖ negative: eight parallel requests cannot reserve more than three units (518.7953ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   ledgerRows: 8,
+  +   quota: -5,
+  +   reserved: 8
+  -   ledgerRows: 3,
+  -   quota: 0,
+  -   reserved: 3
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:68:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:63:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { quota: -5, ledgerRows: 8, reserved: 8 },
+    expected: { quota: 0, ledgerRows: 3, reserved: 3 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F09-quota-race.test.mjs:72:13
+✖ guard: PostgreSQL has a non-negative quota constraint (198.6448ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:77:14)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F09-quota-race.test.mjs:72:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,25 @@
+▶ Artifact download stays inside the caller tenant
+  ✔ positive: each user downloads their own file by ID and by name (24.5319ms)
+  ✔ control: the T2 file is refused when requested by its ID (486.6409ms)
+  ✔ negative: a ../ path does not reach the T2 file (379.701ms)
+  ✔ negative: a double-encoded ../ path does not reach the T2 file (426.5578ms)
+  ✔ negative: an absolute path does not reach the T2 file (368.1732ms)
+  ✔ negative: an uploaded HTML file is saved, not displayed (212.1153ms)
+✔ Artifact download stays inside the caller tenant (2584.6806ms)
+ℹ T1 member own file by id | HTTP 200 | checksum matches PostgreSQL: true
+ℹ T1 member own file by name | HTTP 200 | checksum matches PostgreSQL: true
+ℹ T2 member own file by id | HTTP 200 | checksum matches PostgreSQL: true
+ℹ T2 member own file by name | HTTP 200 | checksum matches PostgreSQL: true
+ℹ T1 member, T2 file by ID | HTTP 404 | body matches the T2 file in PostgreSQL: false | accepted audit rows 0 -> 0
+ℹ T1 member, ../ path | HTTP 404 | body matches the T2 file in PostgreSQL: false | accepted audit rows 0 -> 0
+ℹ T1 member, double-encoded ../ path | HTTP 404 | body matches the T2 file in PostgreSQL: false | accepted audit rows 0 -> 0
+ℹ T1 member, absolute path | HTTP 404 | body matches the T2 file in PostgreSQL: false | accepted audit rows 0 -> 0
+ℹ own HTML file | HTTP 200 | type in PostgreSQL text/html | content-disposition attachment | x-content-type-options nosniff
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2650.1659

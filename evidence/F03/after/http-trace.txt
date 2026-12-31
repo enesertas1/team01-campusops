@@ -1,0 +1,30 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT json_build_object('user', user_id, 'revoked', revoked_at IS NOT NULL) FROM sessions WHERE session_id = :'sid'
+variables: {"sid":"[masked]"}
+result: {"user" : "A-EQ-T1-MEMBER", "revoked" : false}
+
+> GET /api/equipment/session/private
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"authType":"session","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member","authType":"session"},"tenantId":"A-EQ-T1","privateRecordCount":0}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+
+PostgreSQL> SELECT json_build_object('user', user_id, 'revoked', revoked_at IS NOT NULL) FROM sessions WHERE session_id = :'sid'
+variables: {"sid":"[masked]"}
+result: {"user" : "A-EQ-T1-MEMBER", "revoked" : true}
+
+> GET /api/equipment/session/private
+> auth: session cookie
+< HTTP 401 application/json; charset=utf-8
+< {"error":"Session authentication required"}
+

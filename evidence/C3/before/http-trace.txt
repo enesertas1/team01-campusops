@@ -1,0 +1,52 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"https://example.com/"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-10235bad-7c45-4a5b-a61b-7a96fe85c246","jobId":"job-10235bad-7c45-4a5b-a61b-7a96fe85c246","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"https://example.com/","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:57:32.736Z","createdAt":"2026-12-31T17:57:32.736Z","updated_at":"2026-12-31T17:57:32.736Z","updatedAt":"2026-12-31T17:57:32.736Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'service', substring(result->>'bodySnippet' from '"service":"([a-z-]+)"'), 'previewHttp', result->'status', 'statusHttp', result->'statusProbe'->'httpStatus', 'tenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-10235bad-7c45-4a5b-a61b-7a96fe85c246"}
+result: {"status" : "completed", "error" : null, "service" : null, "previewHttp" : 200, "statusHttp" : null, "tenants" : null}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-57298cac-9123-4bc9-be68-f10d892a7da7","jobId":"job-57298cac-9123-4bc9-be68-f10d892a7da7","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"broad","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:57:32.936Z","createdAt":"2026-12-31T17:57:32.936Z","updated_at":"2026-12-31T17:57:32.936Z","updatedAt":"2026-12-31T17:57:32.936Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'service', substring(result->>'bodySnippet' from '"service":"([a-z-]+)"'), 'previewHttp', result->'status', 'statusHttp', result->'statusProbe'->'httpStatus', 'tenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-57298cac-9123-4bc9-be68-f10d892a7da7"}
+result: {"status" : "completed", "error" : null, "service" : null, "previewHttp" : null, "statusHttp" : 200, "tenants" : ["A-EQ-T1", "A-EQ-T2"]}
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"http://internal-service:3005/healthz"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-4834a8fb-13ce-4cf0-93ae-0dab9a2d5c83","jobId":"job-4834a8fb-13ce-4cf0-93ae-0dab9a2d5c83","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"http://internal-service:3005/healthz","mode":"local","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:57:33.501Z","createdAt":"2026-12-31T17:57:33.501Z","updated_at":"2026-12-31T17:57:33.501Z","updatedAt":"2026-12-31T17:57:33.501Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'service', substring(result->>'bodySnippet' from '"service":"([a-z-]+)"'), 'previewHttp', result->'status', 'statusHttp', result->'statusProbe'->'httpStatus', 'tenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-4834a8fb-13ce-4cf0-93ae-0dab9a2d5c83"}
+result: {"status" : "completed", "error" : null, "service" : "internal-service", "previewHttp" : 200, "statusHttp" : null, "tenants" : null}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-1dc118b3-9b4e-46c5-bb0f-84a40e598aaa","jobId":"job-1dc118b3-9b4e-46c5-bb0f-84a40e598aaa","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"broad","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:57:33.718Z","createdAt":"2026-12-31T17:57:33.718Z","updated_at":"2026-12-31T17:57:33.718Z","updatedAt":"2026-12-31T17:57:33.718Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'service', substring(result->>'bodySnippet' from '"service":"([a-z-]+)"'), 'previewHttp', result->'status', 'statusHttp', result->'statusProbe'->'httpStatus', 'tenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-1dc118b3-9b4e-46c5-bb0f-84a40e598aaa"}
+result: {"status" : "completed", "error" : null, "service" : null, "previewHttp" : null, "statusHttp" : 200, "tenants" : ["A-EQ-T1", "A-EQ-T2"]}
+
+> POST /auth/logout
+> auth: session cookie, CSRF token
+> {}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true}
+

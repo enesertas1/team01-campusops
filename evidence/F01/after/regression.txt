@@ -1,0 +1,12 @@
+▶ Record detail respects the tenant boundary
+  ✔ positive: a member reads a record of their own tenant (233.4309ms)
+  ✔ negative: a private record of another tenant is not disclosed (191.9898ms)
+✔ Record detail respects the tenant boundary (700.7701ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 774.4342

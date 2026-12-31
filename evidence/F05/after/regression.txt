@@ -1,0 +1,14 @@
+▶ Bearer token must have a valid signature
+  ✔ positive: a real login token opens the token endpoint as its own user (112.8078ms)
+  ✔ negative: a forged alg=none admin token is rejected (374.2229ms)
+✔ Bearer token must have a valid signature (621.1798ms)
+ℹ Real member token | HTTP 200 | identity A-EQ-T1-MEMBER/member
+ℹ Forged none token | HTTP 401 | accepted auth.token_verify rows for admin: 0 -> 0
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 682.4898

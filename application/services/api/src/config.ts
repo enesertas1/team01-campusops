@@ -15,11 +15,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
         mode: "local",
         campusopsMode: "local",
         canonicalBaseUrl,
+        fetchAllowedHosts: (env.FETCH_ALLOWED_HOSTS || "")
+            .split(",").map((host) => host.trim().toLowerCase()).filter(Boolean),
         packConfigPath: env.PACK_CONFIG_PATH || "/config/pack.student.json",
         databaseUrl: env.DATABASE_URL || "postgresql://campusops:campusops@db:5432/campusops",
         redisUrl: env.REDIS_URL || "redis://queue:6379",
         internalServiceUrl: env.INTERNAL_SERVICE_URL || "http://internal-service:3005",
-        internalServiceToken: env.INTERNAL_SERVICE_TOKEN || "campusops-internal-token-2026",
         collectorUrl: env.COLLECTOR_URL || "http://collector.campusops.internal:3006",
         fakeLlmUrl: env.FAKE_LLM_URL || "http://fake-llm:3007",
         agentServiceUrl: env.AGENT_SERVICE_URL || "http://agent-service:3008",
