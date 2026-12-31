@@ -627,17 +627,13 @@ export function createGraphqlRouter(ctx: AppContext): Router {
         }, gqlCtx: GraphqlRequestContext) => {
             const auth = requireGraphqlAuth(gqlCtx);
             const status = typeof args.status === "string" ? args.status.trim() : "";
-            const conditions: string[] = [];
-            const params: unknown[] = [];
-            if (!isAdminRole(auth)) {
-                params.push(auth.tenantId);
-                conditions.push(`tenant_id = $${params.length}`);
-            }
+            const conditions: string[] = ["tenant_id = $1"];
+            const params: unknown[] = [auth.tenantId];
             if (status) {
                 params.push(status);
                 conditions.push(`status = $${params.length}`);
             }
-            const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+            const whereClause = `WHERE ${conditions.join(" AND ")}`;
             const res = await ctx.pool.query<AsyncJobRow>(`SELECT *
          FROM async_jobs
          ${whereClause}

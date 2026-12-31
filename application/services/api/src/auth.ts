@@ -793,7 +793,7 @@ export function createAuthRouter(ctx: AppContext): Router {
     router.post(oauthCallbackPath, handleOAuthCallback);
     const handleRecoverLink: RequestHandler = async (req: Request, res: Response) => {
         // A caller may only request a recovery link for their own account. Only an
-        // admin may name a different target email (e.g. help-desk-assisted reset).
+        // admin may name another account, and only one of the admin's own tenant.
         const requestedEmail = getStringParam(req, "email")?.trim() || "";
         const callerEmail = req.auth?.email || "";
         const isAdmin = req.auth?.role === "admin";
@@ -814,7 +814,12 @@ export function createAuthRouter(ctx: AppContext): Router {
             res.json({ ok: true, message: "If the account exists, its owner will receive recovery instructions." });
             return;
         }
-        if (requestedEmail && !isAdmin && requestedEmail.toLowerCase() !== callerEmail.toLowerCase()) {
+        const namesAnotherAccount = Boolean(requestedEmail) && requestedEmail.toLowerCase() !== callerEmail.toLowerCase();
+        // A failed lookup refuses the request.
+        const adminMayName = namesAnotherAccount && isAdmin && await ctx.pool.query(
+            "SELECT 1 FROM users WHERE lower(email) = lower($1) AND tenant_id = $2", [requestedEmail, req.auth!.tenantId])
+            .then((result) => result.rows.length > 0, () => false);
+        if (namesAnotherAccount && !adminMayName) {
             // This route no longer caches, so the denial itself is never shared across callers.
             res.setHeader("Cache-Control", "no-store");
             await writeAuditLog(ctx.pool, {

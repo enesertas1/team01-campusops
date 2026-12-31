@@ -50,4 +50,17 @@ test('F11 recovery link uses the canonical host and is not cached', async t => {
     assert.ok(answers.every(a => !('resetUrl' in a)), 'a signed-out caller received a recovery link');
     assert.deepEqual(answers[0], answers[1], 'the answer must not reveal whether the account exists');
   });
+
+  await t.test('an admin may name an account of the own tenant only', async () => {
+    const admin = pack.users.find(u => u.userId === 'A-EQ-T1-ADMIN');
+    const other = pack.users.find(u => u.userId === 'A-EQ-T2-MEMBER');
+    const adminLogin = await request('/auth/login', { body: { email: admin.email, password: admin.localPassword } });
+    const adminCookie = adminLogin.headers.getSetCookie().find(h => h.startsWith('campusops_session='))?.split(';')[0];
+    const { csrfToken } = await adminLogin.json();
+    const ask = email => request(pack.routes.recoverLink, { cookie: adminCookie, csrf: csrfToken, body: { email } });
+    assert.equal((await ask(member.email)).status, 200);
+    const refused = await ask(other.email);
+    assert.equal(refused.status, 403);
+    assert.ok(!('resetUrl' in await refused.json()), 'a link for another tenant was returned');
+  });
 });

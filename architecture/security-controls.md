@@ -40,6 +40,7 @@ links the evidence.
 | Model run to network | Summarization is read-only and makes no outbound send; note and record text are framed as untrusted data | summarize handler in `agent-service` | [F17](../report/cases/F17.md) |
 | API to data | The assistant's run history follows the record access rule | `db.ts` in `agent-service` | [F18](../report/cases/F18.md) |
 | Queue to worker | Exports are checked for the job creator, not for a tenant in the request | Export route and `handlers.ts` | [F02](../report/cases/F02.md), [C1](../report/cases/C1.md) |
+| API to data | Job lists and job results stay in the caller's tenant for every role | Job queries in `operations.ts` and `graphql.ts` | [F16](../report/cases/F16.md) |
 
 Refused workflow steps, refused reservations, refused assistant actions and rejected report filters write a
 row to `audit_logs`.

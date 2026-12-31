@@ -272,21 +272,13 @@ export function createOperationsRouter(ctx: AppContext): Router {
     router.get(exportsPath, requireAuth, async (req: Request, res: Response) => {
         try {
             const auth = req.auth!;
-            const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
             const statusFilter = getQueryString(req, "status");
             const requestedJobType = getQueryString(req, "jobType", "job_type");
             const includeAllTypes = getQueryString(req, "all").toLowerCase() === "true";
             const limit = parseLimit(getQueryString(req, "limit"), 50);
-            const conditions: string[] = [];
-            const params: unknown[] = [];
-            if (auth.role !== "admin") {
-                params.push(auth.tenantId);
-                conditions.push(`tenant_id = $${params.length}`);
-            }
-            else if (requestedTenantId) {
-                params.push(requestedTenantId);
-                conditions.push(`tenant_id = $${params.length}`);
-            }
+            // An admin manages one tenant, so every role lists only its own tenant.
+            const conditions: string[] = ["tenant_id = $1"];
+            const params: unknown[] = [auth.tenantId];
             if (!includeAllTypes) {
                 params.push(requestedJobType || pack.workerJobName);
                 conditions.push(`job_type = $${params.length}`);
@@ -297,7 +289,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
             }
             params.push(limit);
             const limitIdx = params.length;
-            const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+            const whereClause = `WHERE ${conditions.join(" AND ")}`;
             const result = await ctx.pool.query<AsyncJobRow>(`SELECT *
          FROM async_jobs
          ${whereClause}
@@ -325,9 +317,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "jobId is required" });
                 return;
             }
-            const result = auth.role === "admin"
-                ? await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 LIMIT 1", [jobId])
-                : await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 AND tenant_id = $2 LIMIT 1", [jobId, auth.tenantId]);
+            const result = await ctx.pool.query<AsyncJobRow>("SELECT * FROM async_jobs WHERE job_id = $1 AND tenant_id = $2 LIMIT 1", [jobId, auth.tenantId]);
             const job = result.rows[0];
             if (!job) {
                 res.status(404).json({ error: "Job not found" });
@@ -854,17 +844,13 @@ export function createOperationsRouter(ctx: AppContext): Router {
     router.get(internalProbePath, requireAuth, async (req: Request, res: Response) => {
         try {
             const auth = req.auth!;
-            const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-            const effectiveTenantId = auth.role === "admin" && requestedTenantId
-                ? requestedTenantId
-                : auth.tenantId;
             const limit = parseLimit(getQueryString(req, "limit"), 25);
             const result = await ctx.pool.query<AsyncJobRow>(`SELECT *
            FROM async_jobs
            WHERE tenant_id = $1
              AND job_type = 'internal_probe'
            ORDER BY created_at DESC, job_id ASC
-           LIMIT $2`, [effectiveTenantId, limit]);
+           LIMIT $2`, [auth.tenantId, limit]);
             const jobs = result.rows.map(serializeJob);
             res.json({
                 jobs,

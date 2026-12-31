@@ -1,21 +1,22 @@
 ▶ F11 recovery link uses the canonical host and is not cached
-  ✖ the reset link host comes from configuration, not the forwarded header (0.9525ms)
-  ✖ the recovery response is not cached (0.6209ms)
-  ✖ a signed-out request is accepted but returns no link (14.8331ms)
-✖ F11 recovery link uses the canonical host and is not cached (234.4164ms)
-ℹ tests 4
-ℹ suites 0
-ℹ pass 0
-ℹ fail 4
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 326.5976
+  [31m✖ the reset link host comes from configuration, not the forwarded header [90m(1.2218ms)[39m[39m
+  [31m✖ the recovery response is not cached [90m(0.542ms)[39m[39m
+  [31m✖ a signed-out request is accepted but returns no link [90m(12.8942ms)[39m[39m
+  [31m✖ an admin may name an account of the own tenant only [90m(54.8503ms)[39m[39m
+[31m✖ F11 recovery link uses the canonical host and is not cached [90m(282.6822ms)[39m[39m
+[34mℹ tests 5[39m
+[34mℹ suites 0[39m
+[34mℹ pass 0[39m
+[34mℹ fail 5[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 343.8345[39m
 
-✖ failing tests:
+[31m✖ failing tests:[39m
 
 test at tests\F11-recover-link-host.test.mjs:27:11
-✖ the reset link host comes from configuration, not the forwarded header (0.9525ms)
+[31m✖ the reset link host comes from configuration, not the forwarded header [90m(1.2218ms)[39m[39m
   AssertionError [ERR_ASSERTION]: the poisoned host must not appear in the link
       at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:30:12)
       at Test.runInAsyncScope (node:async_hooks:228:14)
@@ -35,7 +36,7 @@ test at tests\F11-recover-link-host.test.mjs:27:11
   }
 
 test at tests\F11-recover-link-host.test.mjs:39:11
-✖ the recovery response is not cached (0.6209ms)
+[31m✖ the recovery response is not cached [90m(0.542ms)[39m[39m
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -60,7 +61,7 @@ test at tests\F11-recover-link-host.test.mjs:39:11
   }
 
 test at tests\F11-recover-link-host.test.mjs:43:11
-✖ a signed-out request is accepted but returns no link (14.8331ms)
+[31m✖ a signed-out request is accepted but returns no link [90m(12.8942ms)[39m[39m
   AssertionError [ERR_ASSERTION]: a signed-out caller received a recovery link
       at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:50:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -73,5 +74,25 @@ test at tests\F11-recover-link-host.test.mjs:43:11
     actual: false,
     expected: true,
     operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F11-recover-link-host.test.mjs:54:11
+[31m✖ an admin may name an account of the own tenant only [90m(54.8503ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:63:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:54:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
     diff: 'simple'
   }

@@ -1,12 +1,12 @@
 ▶ F16 the service status check stays inside its scope
-  [32m✔ positive: the service status is reported [90m(217.5852ms)[39m[39m
-  [31m✖ negative: an ordinary status check does not read the directory [90m(540.7832ms)[39m[39m
-[34m  ℹ access log {"timestamp":"2026-12-31T17:30:42.625Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
-[34m  ℹ access log {"timestamp":"2026-12-31T17:30:42.626Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
+  [32m✔ positive: the service status is reported [90m(208.6219ms)[39m[39m
+  [31m✖ negative: an ordinary status check does not read the directory [90m(573.4828ms)[39m[39m
+[34m  ℹ access log {"timestamp":"2026-12-31T17:46:59.236Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
+[34m  ℹ access log {"timestamp":"2026-12-31T17:46:59.237Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
 [34m  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":["A-EQ-T1","A-EQ-T2"],"directoryEndpoints":8}[39m
-  [31m✖ negative: a client cannot choose the directory as target [90m(386.9731ms)[39m[39m
-[31m✖ F16 the service status check stays inside its scope [90m(1401.6794ms)[39m[39m
-[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(325.0142ms)[39m[39m
+  [31m✖ negative: a client cannot choose the directory as target [90m(406.7259ms)[39m[39m
+[31m✖ F16 the service status check stays inside its scope [90m(1392.934ms)[39m[39m
+[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(330.9451ms)[39m[39m
 [34mℹ INTERNAL_SERVICE_TOKEN /status -> HTTP 200[39m
 [34mℹ INTERNAL_SERVICE_TOKEN /directory -> HTTP 200[39m
 [34mℹ INTERNAL_SERVICE_TOKEN /admin/tenant-secrets -> HTTP 200[39m
@@ -15,19 +15,25 @@
 [34mℹ INTERNAL_STATUS_TOKEN /directory -> HTTP 200[39m
 [34mℹ INTERNAL_STATUS_TOKEN /admin/tenant-secrets -> HTTP 200[39m
 [34mℹ INTERNAL_STATUS_TOKEN /access-log -> HTTP 200[39m
-[34mℹ tests 5[39m
+▶ F16 a tenant admin reads job results of the own tenant only
+  [32m✔ positive: the admin finds a job of the own tenant [90m(23.4439ms)[39m[39m
+  [31m✖ negative: a job of another tenant is not returned by its ID [90m(4.9616ms)[39m[39m
+  [31m✖ negative: GraphQL lists only jobs of the own tenant [90m(8.3795ms)[39m[39m
+  [31m✖ negative: the job lists do not hold another tenant [90m(4.4904ms)[39m[39m
+[31m✖ F16 a tenant admin reads job results of the own tenant only [90m(742.5778ms)[39m[39m
+[34mℹ tests 10[39m
 [34mℹ suites 0[39m
-[34mℹ pass 1[39m
-[34mℹ fail 4[39m
+[34mℹ pass 2[39m
+[34mℹ fail 8[39m
 [34mℹ cancelled 0[39m
 [34mℹ skipped 0[39m
 [34mℹ todo 0[39m
-[34mℹ duration_ms 1785.6466[39m
+[34mℹ duration_ms 2605.403[39m
 
 [31m✖ failing tests:[39m
 
 test at tests\F16-internal-service-scope.test.mjs:51:11
-[31m✖ negative: an ordinary status check does not read the directory [90m(540.7832ms)[39m[39m
+[31m✖ negative: an ordinary status check does not read the directory [90m(573.4828ms)[39m[39m
   AssertionError [ERR_ASSERTION]: the worker read /directory
   
   1 !== 0
@@ -47,7 +53,7 @@ test at tests\F16-internal-service-scope.test.mjs:51:11
   }
 
 test at tests\F16-internal-service-scope.test.mjs:62:11
-[31m✖ negative: a client cannot choose the directory as target [90m(386.9731ms)[39m[39m
+[31m✖ negative: a client cannot choose the directory as target [90m(406.7259ms)[39m[39m
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   202 !== 400
@@ -67,7 +73,7 @@ test at tests\F16-internal-service-scope.test.mjs:62:11
   }
 
 test at tests\F16-internal-service-scope.test.mjs:71:1
-[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(325.0142ms)[39m[39m
+[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(330.9451ms)[39m[39m
   AssertionError [ERR_ASSERTION]: a worker token opens more than the status
   + actual - expected
   
@@ -118,5 +124,59 @@ test at tests\F16-internal-service-scope.test.mjs:71:1
     actual: [ { name: 'INTERNAL_SERVICE_TOKEN', path: '/directory', status: 200 }, { name: 'INTERNAL_SERVICE_TOKEN', path: '/admin/tenant-secrets', status: 200 }, { name: 'INTERNAL_SERVICE_TOKEN', path: '/access-log', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/directory', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/admin/tenant-secrets', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/access-log', status: 200 } ],
     expected: [],
     operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:40:11
+[31m✖ negative: a job of another tenant is not returned by its ID [90m(4.9616ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 404
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:41:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:40:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:44:11
+[31m✖ negative: GraphQL lists only jobs of the own tenant [90m(8.3795ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: GraphQL returned a job of A-EQ-T2
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:49:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:44:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F16-job-results-tenant.test.mjs:52:11
+[31m✖ negative: the job lists do not hold another tenant [90m(4.4904ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: /api/equipment/internal/probe?tenantId=A-EQ-T2 returned a job of A-EQ-T2
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:54:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:52:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
     diff: 'simple'
   }

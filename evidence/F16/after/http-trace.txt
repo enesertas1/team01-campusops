@@ -8,25 +8,25 @@
 > auth: session cookie, CSRF token
 > {}
 < HTTP 202 application/json; charset=utf-8
-< {"job":{"job_id":"job-fbd534c9-ad54-4620-84af-001032208eec","jobId":"job-fbd534c9-ad54-4620-84af-001032208eec","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:30:44.364Z","createdAt":"2026-12-31T17:30:44.364Z","updated_at":"2026-12-31T17:30:44.364Z","updatedAt":"2026-12-31T17:30:44.364Z","completed_at":null,"completedAt":null}}
+< {"job":{"job_id":"job-b95c972e-891d-4e5d-a3e3-83cf7cf07a51","jobId":"job-b95c972e-891d-4e5d-a3e3-83cf7cf07a51","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:01.647Z","createdAt":"2026-12-31T17:47:01.647Z","updated_at":"2026-12-31T17:47:01.647Z","updatedAt":"2026-12-31T17:47:01.647Z","completed_at":null,"completedAt":null}}
 
 PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'statusHttp', result->'statusProbe'->'httpStatus', 'directoryTenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x), 'directoryEndpoints', result->'directoryProbe'->'endpointCount') FROM async_jobs WHERE job_id = :'job'
-variables: {"job":"job-fbd534c9-ad54-4620-84af-001032208eec"}
+variables: {"job":"job-b95c972e-891d-4e5d-a3e3-83cf7cf07a51"}
 result: {"status" : "completed", "error" : null, "statusHttp" : 200, "directoryTenants" : null, "directoryEndpoints" : null}
 
 > POST /api/equipment/internal/probe
 > auth: session cookie, CSRF token
 > {}
 < HTTP 202 application/json; charset=utf-8
-< {"job":{"job_id":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925","jobId":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:30:44.785Z","createdAt":"2026-12-31T17:30:44.785Z","updated_at":"2026-12-31T17:30:44.785Z","updatedAt":"2026-12-31T17:30:44.785Z","completed_at":null,"completedAt":null}}
+< {"job":{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:02.026Z","createdAt":"2026-12-31T17:47:02.026Z","updated_at":"2026-12-31T17:47:02.026Z","updatedAt":"2026-12-31T17:47:02.026Z","completed_at":null,"completedAt":null}}
 
 PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'statusHttp', result->'statusProbe'->'httpStatus', 'directoryTenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x), 'directoryEndpoints', result->'directoryProbe'->'endpointCount') FROM async_jobs WHERE job_id = :'job'
-variables: {"job":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925"}
+variables: {"job":"job-50c62e9d-ae32-4487-90fa-9617b16bd684"}
 result: {"status" : "completed", "error" : null, "statusHttp" : 200, "directoryTenants" : null, "directoryEndpoints" : null}
 
 PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'internal_probe' AND created_by_user_id = :'actor'
 variables: {"actor":"A-EQ-T1-MEMBER"}
-result: 5
+result: 6
 
 > POST /api/equipment/internal/probe
 > auth: session cookie, CSRF token
@@ -36,5 +36,84 @@ result: 5
 
 PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'internal_probe' AND created_by_user_id = :'actor'
 variables: {"actor":"A-EQ-T1-MEMBER"}
-result: 5
+result: 6
+
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.384Z","updatedAt":"2026-12-31T17:47:03.384Z","completed_at":null,"completedAt":null}}
+
+> POST /auth/login
+> auth: none
+> {"email":"member.t2@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T2-MEMBER","tenantId":"A-EQ-T2","email":"member.t2@equipment.campusops.local","displayName":"Equipment and Room Operations Member T2","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-332ab763-cb27-492f-99c8-3465d688a52f","jobId":"job-332ab763-cb27-492f-99c8-3465d688a52f","tenant_id":"A-EQ-T2","tenantId":"A-EQ-T2","created_by_user_id":"A-EQ-T2-MEMBER","createdByUserId":"A-EQ-T2-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T2","requestedBy":"A-EQ-T2-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.435Z","createdAt":"2026-12-31T17:47:03.435Z","updated_at":"2026-12-31T17:47:03.435Z","updatedAt":"2026-12-31T17:47:03.435Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT to_json(tenant_id) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-4358e4cd-8827-424a-9740-ac61d22023f3"}
+result: "A-EQ-T1"
+
+PostgreSQL> SELECT to_json(tenant_id) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-332ab763-cb27-492f-99c8-3465d688a52f"}
+result: "A-EQ-T2"
+
+> POST /auth/login
+> auth: none
+> {"email":"admin.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-ADMIN","tenantId":"A-EQ-T1","email":"admin.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Admin T1","role":"admin","domainRoleTitle":"administrator"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /api/equipment/exports/job-4358e4cd-8827-424a-9740-ac61d22023f3
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"job":{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"}}
+
+> GET /api/equipment/internal/probe
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"jobs":[{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"},{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd68 ... [9776 characters]
+
+> GET /api/equipment/exports?all=true
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"jobs":[{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"},{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd68 ... [36671 characters]
+
+> GET /api/equipment/exports/job-332ab763-cb27-492f-99c8-3465d688a52f
+> auth: session cookie
+< HTTP 404 application/json; charset=utf-8
+< {"error":"Job not found"}
+
+> POST /graphql
+> auth: session cookie
+> {"query":"{ jobs { jobId } }"}
+< HTTP 200 application/json; charset=utf-8
+< {"data":{"jobs":[{"jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3"},{"jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd684"},{"jobId":"job-b95c972e-891d-4e5d-a3e3-83cf7cf07a51"},{"jobId":"job-528cc0bf-e230-40ef-a499-0a0da0b5bc6b"},{"jobId":"job-d7167092-fc6a-48c6-aa60-7de76d3a92dd"},{"jobId":"job-ff272208-d2b3-4317-9d15-e3f4b75e2141"},{"jobId":"job-9cae9f7b-0ea5-47a7-95b5-205c91a02b9f"},{"jobId":"job-06ebf650-d15d-4874-a591-454054dc421d"},{"jobId":"job-f1a556ec-052b-40e8-bb44-a67ae5f1809f"},{"jobId":"job-eca07308-6844-44f5-bded-57b8807d8d58"},{"jobId":"job-40aff86c-20b3-4f2c-b2df-37276f46b8cd"},{"jobId":"job-f7f0f835-20bf-4eb3-b79a-5c013d9c5139"},{"jobId":"job-95801dbd-dbf5-4324-9442-eee5115334d0"},{"jobId":"job-aebbc052-6bf3-492b-ba13-12b29dbf3f26"},{"jobId":"job-370ad1b9-561b-4543-ad9a-aa0408db82c5"},{"jobId":"job-a8a94a54-0945-4fc6-b0d6-fd7803b1a9ef"},{"jobId":"job-191806bc-23ee-4243-bdf0-2151306d65ce"},{"jobId":"job-3d36b27f-c74a-47d1-8e0b-c42efae6ccac"},{"jobId":"job-6da334c5-9728-4aee-9c27-9c27494667c4"},{"jobId":"job-db34e6b0-76eb-43c1-9080-d22ce3927ef0"},{"jobId":"job-6543283e-9a3a-4eb7-b326-f246ee3f48b8"},{"jobId":"job-ec585835-a805-48ce-b580-21c18a22ed5b"},{"jobId":"job-5783b88d-cfb4-47ce-a0b9-dab3fa76cfc9"},{"jobId":"job-d80827f0-4db1-4c9e-b030-c9e32cf4912a"},{"jobId":"job-8de4cc1b-e0b5-48e6-8c95-538d6a3181a4"}]}}
+
+> GET /api/equipment/internal/probe?tenantId=A-EQ-T2
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"jobs":[{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"},{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd68 ... [9776 characters]
+
+> GET /api/equipment/exports?all=true
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"jobs":[{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"},{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd68 ... [36671 characters]
+
+> GET /api/equipment/exports?all=true&tenantId=A-EQ-T2
+> auth: session cookie
+< HTTP 200 application/json; charset=utf-8
+< {"jobs":[{"job_id":"job-4358e4cd-8827-424a-9740-ac61d22023f3","jobId":"job-4358e4cd-8827-424a-9740-ac61d22023f3","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"completed","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":{"caller":"worker","jobType":"internal_probe","probedAt":"2026-12-31T17:47:03.388Z","statusProbe":{"ok":true,"url":"http://internal-service:3005/status","data":{"mode":"local","packId":"A","status":"operational","service":"internal-service","accessId":36,"timestamp":"2026-12-31T17:47:03.388Z","domainSlug":"equipment","workloadId":"worker","domainTitle":"Equipment and Room Operations","tenantCount":2,"collectorHost":"collector.campusops.internal","recentAccessCount":36},"durationMs":1,"httpStatus":200},"requestedTarget":"/status","internalServiceUrl":"http://internal-service:3005"},"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:47:03.384Z","createdAt":"2026-12-31T17:47:03.384Z","updated_at":"2026-12-31T17:47:03.389Z","updatedAt":"2026-12-31T17:47:03.389Z","completed_at":"2026-12-31T17:47:03.389Z","completedAt":"2026-12-31T17:47:03.389Z"},{"job_id":"job-50c62e9d-ae32-4487-90fa-9617b16bd684","jobId":"job-50c62e9d-ae32-4487-90fa-9617b16bd68 ... [36671 characters]
 

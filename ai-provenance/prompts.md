@@ -112,7 +112,7 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-31, Enes Çağrı Ertaş, Claude
 
 - **Task:** Check what the worker can read from the internal service during a status check, and compare the fix with the Week 10 rule that an internal API verifies the caller and the scope of each action.
-  **Output used:** `requireScope` in `application/services/internal-service/src/index.ts`, the status-only check in `application/services/worker/src/handlers.ts`, `tests/F16-internal-service-scope.test.mjs`, and the case section in `report/cases/F16.md`.
+  **Output used:** `requireScope` in `application/services/internal-service/src/index.ts`, the status-only check in `application/services/worker/src/handlers.ts`, the tenant limit on job queries in the API, `tests/F16-internal-service-scope.test.mjs`, `tests/F16-job-results-tenant.test.mjs`, and the case section in `report/cases/F16.md`.
 
 ## F17 — Untrusted note text in the AI summarizer
 
