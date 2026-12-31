@@ -1,29 +1,29 @@
 ▶ F16 the service status check stays inside its scope
-  [32m✔ positive: the service status is reported [90m(197.7988ms)[39m[39m
-  [32m✔ negative: an ordinary status check does not read the directory [90m(537.707ms)[39m[39m
-[34m  ℹ access log {"timestamp":"2026-12-31T17:54:48.842Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status"]}[39m
-[34m  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":null,"directoryEndpoints":null}[39m
-  [32m✔ negative: a client cannot choose the directory as target [90m(387.4316ms)[39m[39m
-[32m✔ F16 the service status check stays inside its scope [90m(1351.7527ms)[39m[39m
-[32m✔ F16 the credential of the worker opens the status only [90m(339.2582ms)[39m[39m
-[34mℹ HTTP status for /status, /directory, /admin/tenant-secrets, /access-log[39m
-[34mℹ signed, status scope -> 200, 403, 403, 403[39m
-[34mℹ signed, asks for every scope -> 200, 403, 403, 403[39m
-[34mℹ signed, expired -> 401, 401, 401, 401[39m
-[34mℹ signed, no expiry -> 401, 401, 401, 401[39m
-[34mℹ signed, one day -> 401, 401, 401, 401[39m
-[34mℹ fixed INTERNAL_STATUS_TOKEN -> 401, 401, 401, 401[39m
+  ✔ positive: the service status is reported (197.7988ms)
+  ✔ negative: an ordinary status check does not read the directory (537.707ms)
+  ℹ access log {"timestamp":"2026-12-31T17:54:48.842Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status"]}
+  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":null,"directoryEndpoints":null}
+  ✔ negative: a client cannot choose the directory as target (387.4316ms)
+✔ F16 the service status check stays inside its scope (1351.7527ms)
+✔ F16 the credential of the worker opens the status only (339.2582ms)
+ℹ HTTP status for /status, /directory, /admin/tenant-secrets, /access-log
+ℹ signed, status scope -> 200, 403, 403, 403
+ℹ signed, asks for every scope -> 200, 403, 403, 403
+ℹ signed, expired -> 401, 401, 401, 401
+ℹ signed, no expiry -> 401, 401, 401, 401
+ℹ signed, one day -> 401, 401, 401, 401
+ℹ fixed INTERNAL_STATUS_TOKEN -> 401, 401, 401, 401
 ▶ F16 a tenant admin reads job results of the own tenant only
-  [32m✔ positive: the admin finds a job of the own tenant [90m(14.5356ms)[39m[39m
-  [32m✔ negative: a job of another tenant is not returned by its ID [90m(4.7723ms)[39m[39m
-  [32m✔ negative: GraphQL lists only jobs of the own tenant [90m(5.5224ms)[39m[39m
-  [32m✔ negative: the job lists do not hold another tenant [90m(14.1504ms)[39m[39m
-[32m✔ F16 a tenant admin reads job results of the own tenant only [90m(739.7286ms)[39m[39m
-[34mℹ tests 10[39m
-[34mℹ suites 0[39m
-[34mℹ pass 10[39m
-[34mℹ fail 0[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 2552.6393[39m
+  ✔ positive: the admin finds a job of the own tenant (14.5356ms)
+  ✔ negative: a job of another tenant is not returned by its ID (4.7723ms)
+  ✔ negative: GraphQL lists only jobs of the own tenant (5.5224ms)
+  ✔ negative: the job lists do not hold another tenant (14.1504ms)
+✔ F16 a tenant admin reads job results of the own tenant only (739.7286ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2552.6393

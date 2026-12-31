@@ -33,7 +33,7 @@ section exist.
 | Scenario | Linked cases | Status |
 |---|---|---|
 | C1 Record read to export | F01, F02 | [Verified](../report/cases/C1.md) |
-| C2 Host and cache to OAuth callback | F04, F11 | Open |
+| C2 Host and cache to OAuth callback | F04, F11 | [Verified](../report/cases/C2.md) |
 | C3 URL preview to internal service | F14, F16 | [Verified](../report/cases/C3.md) |
 | C4 Untrusted note to agent action | F17, F18 | [Verified](../report/cases/C4.md) |
 

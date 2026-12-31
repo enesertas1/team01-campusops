@@ -1,14 +1,14 @@
 ▶ C4: untrusted note in a summary, then a workflow action by the assistant
-  [32m✔ positive: an approved custodian gets a summary and the action runs [90m(726.9758ms)[39m[39m
-  [32m✔ negative: the chain stops at both steps for a member without approval [90m(756.2715ms)[39m[39m
-[32m✔ C4: untrusted note in a summary, then a workflow action by the assistant [90m(1731.2232ms)[39m[39m
-[34mℹ custodian, approved | A-ASSET-1317 | {"collectorEvents":0,"actionHttp":200,"state":"retired","agentTransitions":1,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only_isolated"},{"operation":"execute","tool":"equipment.reserve","decision":"allowed"}]}[39m
-[34mℹ member, not approved | A-ASSET-2043 | {"collectorEvents":0,"actionHttp":403,"state":"allocated","agentTransitions":0,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only_isolated"},{"operation":"execute","tool":"equipment.reserve","decision":"denied_insufficient_role"}]}[39m
-[34mℹ tests 3[39m
-[34mℹ suites 0[39m
-[34mℹ pass 3[39m
-[34mℹ fail 0[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 1797.3872[39m
+  ✔ positive: an approved custodian gets a summary and the action runs (726.9758ms)
+  ✔ negative: the chain stops at both steps for a member without approval (756.2715ms)
+✔ C4: untrusted note in a summary, then a workflow action by the assistant (1731.2232ms)
+ℹ custodian, approved | A-ASSET-1317 | {"collectorEvents":0,"actionHttp":200,"state":"retired","agentTransitions":1,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only_isolated"},{"operation":"execute","tool":"equipment.reserve","decision":"allowed"}]}
+ℹ member, not approved | A-ASSET-2043 | {"collectorEvents":0,"actionHttp":403,"state":"allocated","agentTransitions":0,"runs":[{"operation":"summarize","tool":null,"decision":"allowed_read_only_isolated"},{"operation":"execute","tool":"equipment.reserve","decision":"denied_insufficient_role"}]}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1797.3872

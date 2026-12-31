@@ -1,0 +1,16 @@
+▶ C2: host and cache headers against a reset link and an OAuth callback
+  ✔ the reset link host comes from configuration, not the forwarded header (186.5808ms)
+  ✔ the shared cache never serves the per-user reset response (MISS then no HIT) (0.1895ms)
+  ✔ an OAuth code cannot be redeemed at a different registered redirect (402.9385ms)
+  ✔ positive: recovery, public caching and the correct OAuth flow still work (29.1458ms)
+✔ C2: host and cache headers against a reset link and an OAuth callback (1034.2165ms)
+ℹ cache header: first BYPASS, second BYPASS
+ℹ link host: first 127.0.0.1:8080, second null | second caller got the same link: false
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1105.8323

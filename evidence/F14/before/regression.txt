@@ -1,23 +1,23 @@
 ▶ F14 URL preview opens only allowed destinations
-  [32m✔ positive: an allowed public page is previewed [90m(207.9675ms)[39m[39m
-  [31m✖ negative: an internal service is not opened [90m(430.4292ms)[39m[39m
-  [31m✖ negative: an allowed host is refused over plain HTTP [90m(195.9113ms)[39m[39m
-  [31m✖ negative: an unlisted public host is refused [90m(208.6394ms)[39m[39m
-[31m✖ F14 URL preview opens only allowed destinations [90m(1246.6961ms)[39m[39m
-[31m✖ F14 worker policy checks names, addresses and redirects [90m(215.8539ms)[39m[39m
-[34mℹ tests 6[39m
-[34mℹ suites 0[39m
-[34mℹ pass 1[39m
-[34mℹ fail 5[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 1522.4791[39m
+  ✔ positive: an allowed public page is previewed (207.9675ms)
+  ✖ negative: an internal service is not opened (430.4292ms)
+  ✖ negative: an allowed host is refused over plain HTTP (195.9113ms)
+  ✖ negative: an unlisted public host is refused (208.6394ms)
+✖ F14 URL preview opens only allowed destinations (1246.6961ms)
+✖ F14 worker policy checks names, addresses and redirects (215.8539ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1522.4791
 
-[31m✖ failing tests:[39m
+✖ failing tests:
 
 test at tests\F14-url-preview.test.mjs:46:11
-[31m✖ negative: an internal service is not opened [90m(430.4292ms)[39m[39m
+✖ negative: an internal service is not opened (430.4292ms)
   AssertionError [ERR_ASSERTION]: the answer of the internal service was stored in the job result
       at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:51:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -34,7 +34,7 @@ test at tests\F14-url-preview.test.mjs:46:11
   }
 
 test at tests\F14-url-preview.test.mjs:57:11
-[31m✖ negative: an allowed host is refused over plain HTTP [90m(195.9113ms)[39m[39m
+✖ negative: an allowed host is refused over plain HTTP (195.9113ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   202 !== 400
@@ -54,7 +54,7 @@ test at tests\F14-url-preview.test.mjs:57:11
   }
 
 test at tests\F14-url-preview.test.mjs:64:11
-[31m✖ negative: an unlisted public host is refused [90m(208.6394ms)[39m[39m
+✖ negative: an unlisted public host is refused (208.6394ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   202 !== 400
@@ -74,7 +74,7 @@ test at tests\F14-url-preview.test.mjs:64:11
   }
 
 test at tests\F14-url-preview.test.mjs:72:1
-[31m✖ F14 worker policy checks names, addresses and redirects [90m(215.8539ms)[39m[39m
+✖ F14 worker policy checks names, addresses and redirects (215.8539ms)
   AssertionError [ERR_ASSERTION]: the running worker has no destination policy
   + actual - expected
   

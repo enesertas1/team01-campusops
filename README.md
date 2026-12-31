@@ -96,6 +96,6 @@ Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
 
-C2 still needs individual evidence, regression coverage and report
-entries. Ownership of the cases, the final report and the submission package
-remain open.
+All 18 cases (F01-F18) and all four scenarios (C1-C4) are verified. Ownership of
+the cases, the final report (`report/SE4462_Final_Team01.pdf`), the trust-boundary
+diagram and the submission package remain open.

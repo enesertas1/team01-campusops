@@ -114,6 +114,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check what the worker can read from the internal service during a status check, and compare the fix with the Week 10 rule that an internal API verifies the caller and the scope of each action.
   **Output used:** `requireScope` in `application/services/internal-service/src/index.ts`, the status-only check in `application/services/worker/src/handlers.ts`, the tenant limit on job queries in the API, `tests/F16-internal-service-scope.test.mjs`, `tests/F16-job-results-tenant.test.mjs`, and the case section in `report/cases/F16.md`.
 
+## C2 — Host and cache headers meet a reset link and an OAuth callback
+
+2026-12-31, Enes Çağrı Ertaş, Claude
+
+- **Task:** Link F11 and F04 in one session and collect the three proofs the Week 12 slide names: the cache header (MISS then HIT), the reset-link host, and the OAuth callback check.
+  **Output used:** the cache-header line added to the trace helper in `tests/local.mjs`, `tests/C2-host-cache-to-oauth.test.mjs`, and the scenario section in `report/cases/C2.md`.
+
 ## C3 — URL preview into an internal service
 
 2026-12-31, Enes Çağrı Ertaş, Claude

@@ -16,7 +16,7 @@ result: {"clientId" : "campusops-a-partner", "tenantId" : "A-EQ-T2", "redirectUr
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"j-LmfO78H6TlD8NOGXrLmDiLZVQWPbjaKuP7XCegmHU","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"0c28ef1f2d404e25fb6cf0d039c599db7407189a","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
 
 PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
 variables: {}
@@ -24,7 +24,7 @@ result: 513
 
 > POST /auth/equipment/oauth/callback
 > auth: session cookie, CSRF token
-> {"code":"0c28ef1f2d404e25fb6cf0d039c599db7407189a","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"rVJYE9Yf9R409zgS_dbkY3VETaXuv8w7-FcOkRKTWY4"}
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
 
@@ -36,19 +36,19 @@ result: [{"status" : "ok", "reason" : null}]
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback.attacker.example","scope":"read:assets","codeChallenge":"9Ak7Y9oY4OL2Y6wqC-mZ8VZMcj3iK0t9G4I1lC_Flgo","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"fa1186858cc06e3ab5ef142e6116767be2ebe1ae","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback.attacker.example","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback.attacker.example","scope":"read:assets","expiresInSeconds":300}
 
 > POST /auth/equipment/oauth/authorize
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"admin:all","codeChallenge":"FtlupdKQ4wbdGZmI7tfqL-0w0ZP4QOdneKZI0I1ovxM","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"8b9f71c7a97872c34085f4e03ae17a0bddb27f46","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"admin:all","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"admin:all","expiresInSeconds":300}
 
 > POST /auth/equipment/oauth/authorize
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"dlTne62hEUBTqxnTsu4ww3c9LC3_Q6eq8TInItlzaiU","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"67f62fe288e7f4580da63c1c57cb119c3ec18e53","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
 
 PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
 variables: {}
@@ -56,7 +56,7 @@ result: 517
 
 > POST /auth/equipment/oauth/callback
 > auth: session cookie, CSRF token
-> {"code":"67f62fe288e7f4580da63c1c57cb119c3ec18e53","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"e6dJZuBrvtWQpEEF4TMf-phdvmwgD9uDJIXRBtWEc3s"}
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
 
@@ -64,7 +64,7 @@ result: 517
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"TT4GZvpiNyLIGz_I_Ai2tO9xTLKi8gm1_C79zJkPiVs","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"9b3e5e7ed47e2043a318a5c4354f747ce54190b7","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
 
 PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
 variables: {}
@@ -72,7 +72,7 @@ result: 519
 
 > POST /auth/equipment/oauth/callback
 > auth: session cookie, CSRF token
-> {"code":"9b3e5e7ed47e2043a318a5c4354f747ce54190b7","clientId":"campusops-a-partner","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"RZiW4itlG67qjSxGnXp9mtioLVbU81csXGPgfaVlMrQ"}
+> {"code":"[masked]","clientId":"campusops-a-partner","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-partner","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
 
@@ -80,7 +80,7 @@ result: 519
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"-pT_ixJea2g81SnEW-L7FnA1zuWf9npsxS-oTmGb8jg","codeChallengeMethod":"S256"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"c41271027df6fb0262ba8e8a9db6356cb4b925ff","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
 
 PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
 variables: {}
@@ -88,7 +88,7 @@ result: 521
 
 > POST /auth/equipment/oauth/callback
 > auth: session cookie, CSRF token
-> {"code":"c41271027df6fb0262ba8e8a9db6356cb4b925ff","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","codeVerifier":"4jqWH-Eg1lKMs9DoG-taG1mvdbBGKysk7tPQUdsqs7g"}
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","codeVerifier":"[masked]"}
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
 
@@ -96,11 +96,11 @@ result: 521
 > auth: session cookie, CSRF token
 > {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets"}
 < HTTP 200 application/json; charset=utf-8
-< {"ok":true,"code":"f702f5c66eb76a0032d19db218ca54304bd7020b","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+< {"ok":true,"code":"[masked]","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
 
 > POST /auth/equipment/oauth/callback
 > auth: session cookie, CSRF token
-> {"code":"f702f5c66eb76a0032d19db218ca54304bd7020b","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback"}
+> {"code":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback"}
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
 

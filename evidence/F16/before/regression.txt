@@ -1,39 +1,39 @@
 ▶ F16 the service status check stays inside its scope
-  [32m✔ positive: the service status is reported [90m(205.3925ms)[39m[39m
-  [31m✖ negative: an ordinary status check does not read the directory [90m(558.5462ms)[39m[39m
-[34m  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
-[34m  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
-[34m  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":["A-EQ-T1","A-EQ-T2"],"directoryEndpoints":8}[39m
-  [31m✖ negative: a client cannot choose the directory as target [90m(392.0319ms)[39m[39m
-[31m✖ F16 the service status check stays inside its scope [90m(1347.3866ms)[39m[39m
-[31m✖ F16 the credential of the worker opens the status only [90m(310.6644ms)[39m[39m
-[34mℹ HTTP status for /status, /directory, /admin/tenant-secrets, /access-log[39m
-[34mℹ signed, status scope -> 401, 401, 401, 401[39m
-[34mℹ signed, asks for every scope -> 401, 401, 401, 401[39m
-[34mℹ signed, expired -> 401, 401, 401, 401[39m
-[34mℹ signed, no expiry -> 401, 401, 401, 401[39m
-[34mℹ signed, one day -> 401, 401, 401, 401[39m
-[34mℹ fixed INTERNAL_SERVICE_TOKEN -> 200, 200, 200, 200[39m
-[34mℹ fixed INTERNAL_STATUS_TOKEN -> 200, 200, 200, 200[39m
+  ✔ positive: the service status is reported (205.3925ms)
+  ✖ negative: an ordinary status check does not read the directory (558.5462ms)
+  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}
+  ℹ access log {"timestamp":"2026-12-31T17:54:43.350Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}
+  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":["A-EQ-T1","A-EQ-T2"],"directoryEndpoints":8}
+  ✖ negative: a client cannot choose the directory as target (392.0319ms)
+✖ F16 the service status check stays inside its scope (1347.3866ms)
+✖ F16 the credential of the worker opens the status only (310.6644ms)
+ℹ HTTP status for /status, /directory, /admin/tenant-secrets, /access-log
+ℹ signed, status scope -> 401, 401, 401, 401
+ℹ signed, asks for every scope -> 401, 401, 401, 401
+ℹ signed, expired -> 401, 401, 401, 401
+ℹ signed, no expiry -> 401, 401, 401, 401
+ℹ signed, one day -> 401, 401, 401, 401
+ℹ fixed INTERNAL_SERVICE_TOKEN -> 200, 200, 200, 200
+ℹ fixed INTERNAL_STATUS_TOKEN -> 200, 200, 200, 200
 ▶ F16 a tenant admin reads job results of the own tenant only
-  [32m✔ positive: the admin finds a job of the own tenant [90m(27.7238ms)[39m[39m
-  [31m✖ negative: a job of another tenant is not returned by its ID [90m(10.2136ms)[39m[39m
-  [31m✖ negative: GraphQL lists only jobs of the own tenant [90m(20.9971ms)[39m[39m
-  [31m✖ negative: the job lists do not hold another tenant [90m(16.374ms)[39m[39m
-[31m✖ F16 a tenant admin reads job results of the own tenant only [90m(766.1436ms)[39m[39m
-[34mℹ tests 10[39m
-[34mℹ suites 0[39m
-[34mℹ pass 2[39m
-[34mℹ fail 8[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 2557.9933[39m
+  ✔ positive: the admin finds a job of the own tenant (27.7238ms)
+  ✖ negative: a job of another tenant is not returned by its ID (10.2136ms)
+  ✖ negative: GraphQL lists only jobs of the own tenant (20.9971ms)
+  ✖ negative: the job lists do not hold another tenant (16.374ms)
+✖ F16 a tenant admin reads job results of the own tenant only (766.1436ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 2
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2557.9933
 
-[31m✖ failing tests:[39m
+✖ failing tests:
 
 test at tests\F16-internal-service-scope.test.mjs:51:11
-[31m✖ negative: an ordinary status check does not read the directory [90m(558.5462ms)[39m[39m
+✖ negative: an ordinary status check does not read the directory (558.5462ms)
   AssertionError [ERR_ASSERTION]: the worker read /directory
   
   1 !== 0
@@ -53,7 +53,7 @@ test at tests\F16-internal-service-scope.test.mjs:51:11
   }
 
 test at tests\F16-internal-service-scope.test.mjs:62:11
-[31m✖ negative: a client cannot choose the directory as target [90m(392.0319ms)[39m[39m
+✖ negative: a client cannot choose the directory as target (392.0319ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   202 !== 400
@@ -73,7 +73,7 @@ test at tests\F16-internal-service-scope.test.mjs:62:11
   }
 
 test at tests\F16-internal-service-scope.test.mjs:71:1
-[31m✖ F16 the credential of the worker opens the status only [90m(310.6644ms)[39m[39m
+✖ F16 the credential of the worker opens the status only (310.6644ms)
   AssertionError [ERR_ASSERTION]: a credential of the worker opens more than the status
   + actual - expected
   
@@ -100,7 +100,7 @@ test at tests\F16-internal-service-scope.test.mjs:71:1
   }
 
 test at tests\F16-job-results-tenant.test.mjs:40:11
-[31m✖ negative: a job of another tenant is not returned by its ID [90m(10.2136ms)[39m[39m
+✖ negative: a job of another tenant is not returned by its ID (10.2136ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   
   200 !== 404
@@ -120,7 +120,7 @@ test at tests\F16-job-results-tenant.test.mjs:40:11
   }
 
 test at tests\F16-job-results-tenant.test.mjs:44:11
-[31m✖ negative: GraphQL lists only jobs of the own tenant [90m(20.9971ms)[39m[39m
+✖ negative: GraphQL lists only jobs of the own tenant (20.9971ms)
   AssertionError [ERR_ASSERTION]: GraphQL returned a job of A-EQ-T2
       at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:49:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -137,7 +137,7 @@ test at tests\F16-job-results-tenant.test.mjs:44:11
   }
 
 test at tests\F16-job-results-tenant.test.mjs:52:11
-[31m✖ negative: the job lists do not hold another tenant [90m(16.374ms)[39m[39m
+✖ negative: the job lists do not hold another tenant (16.374ms)
   AssertionError [ERR_ASSERTION]: /api/equipment/internal/probe?tenantId=A-EQ-T2 returned a job of A-EQ-T2
       at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-job-results-tenant.test.mjs:54:14)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

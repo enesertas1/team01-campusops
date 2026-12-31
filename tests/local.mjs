@@ -15,6 +15,7 @@ export function compose(...args) {
 // Set TRACE_FILE to save each request, response and PostgreSQL readback. Credentials are masked.
 const mask = text => text
   .replace(/("(?:\w*token|password|\w*secret|session_?id|sid)"\s*:\s*")[^"]+/gi, '$1[masked]')
+  .replace(/("(?:code|code_?verifier)"\s*:\s*")[\w-]{32,}(?=")/gi, '$1[masked]')
   .replace(/eyJ[\w-]+\.[\w-]*\.?[\w-]*/g, '[masked JWT]');
 const maskUrlSecrets = text => text.replace(/([?&](?:token|reset_token|code|code_verifier)=)[^&"'\s\\]+/gi, '$1[masked]');
 function trace(...lines) {
@@ -52,7 +53,7 @@ export function localClient() {
         '> auth: ' + ([cookie && 'session cookie', csrf && 'CSRF token', token && 'Bearer token'].filter(Boolean).join(', ') || 'none'),
         ...(body ? ['> ' + JSON.stringify(body)] : []),
         '< HTTP ' + response.status + ' ' + (response.headers.get('content-type') ?? ''),
-        ...['content-disposition', 'x-content-type-options'].filter(h => response.headers.has(h))
+        ...['content-disposition', 'x-content-type-options', 'cache-control', 'x-proxy-cache'].filter(h => response.headers.has(h))
           .map(h => '< ' + h + ': ' + response.headers.get(h)),
         '< ' + short(await response.clone().text()));
     }

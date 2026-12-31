@@ -1,16 +1,16 @@
 ▶ F14 URL preview opens only allowed destinations
-  [32m✔ positive: an allowed public page is previewed [90m(183.4141ms)[39m[39m
-  [32m✔ negative: an internal service is not opened [90m(367.1609ms)[39m[39m
-  [32m✔ negative: an allowed host is refused over plain HTTP [90m(385.1423ms)[39m[39m
-  [32m✔ negative: an unlisted public host is refused [90m(376.8225ms)[39m[39m
-[32m✔ F14 URL preview opens only allowed destinations [90m(1515.9878ms)[39m[39m
-[32m✔ F14 worker policy checks names, addresses and redirects [90m(480.9777ms)[39m[39m
-[34mℹ 20 policy checks passed[39m
-[34mℹ tests 6[39m
-[34mℹ suites 0[39m
-[34mℹ pass 6[39m
-[34mℹ fail 0[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 2075.2304[39m
+  ✔ positive: an allowed public page is previewed (183.4141ms)
+  ✔ negative: an internal service is not opened (367.1609ms)
+  ✔ negative: an allowed host is refused over plain HTTP (385.1423ms)
+  ✔ negative: an unlisted public host is refused (376.8225ms)
+✔ F14 URL preview opens only allowed destinations (1515.9878ms)
+✔ F14 worker policy checks names, addresses and redirects (480.9777ms)
+ℹ 20 policy checks passed
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2075.2304

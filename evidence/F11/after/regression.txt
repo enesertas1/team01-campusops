@@ -1,14 +1,14 @@
 ▶ F11 recovery link uses the canonical host and is not cached
-  [32m✔ the reset link host comes from configuration, not the forwarded header [90m(173.4773ms)[39m[39m
-  [32m✔ the recovery response is not cached [90m(0.1514ms)[39m[39m
-  [32m✔ a signed-out request is accepted but returns no link [90m(11.0589ms)[39m[39m
-  [32m✔ an admin may name an account of the own tenant only [90m(51.2667ms)[39m[39m
-[32m✔ F11 recovery link uses the canonical host and is not cached [90m(458.114ms)[39m[39m
-[34mℹ tests 5[39m
-[34mℹ suites 0[39m
-[34mℹ pass 5[39m
-[34mℹ fail 0[39m
-[34mℹ cancelled 0[39m
-[34mℹ skipped 0[39m
-[34mℹ todo 0[39m
-[34mℹ duration_ms 523.6876[39m
+  ✔ the reset link host comes from configuration, not the forwarded header (173.4773ms)
+  ✔ the recovery response is not cached (0.1514ms)
+  ✔ a signed-out request is accepted but returns no link (11.0589ms)
+  ✔ an admin may name an account of the own tenant only (51.2667ms)
+✔ F11 recovery link uses the canonical host and is not cached (458.114ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 523.6876
