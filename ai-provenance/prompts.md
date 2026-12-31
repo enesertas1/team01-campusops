@@ -93,12 +93,26 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Review the XML import for external entities, prove the behavior on both versions and compare the fix with the Week 10 parser guidance.
   **Output used:** `tests/F13-xml-external-entity.test.mjs`, the DTD refusal in `application/services/worker/src/handlers.ts`, and the case section in `report/cases/F13.md`.
 
+## F14 — URL preview reaches internal services
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Check which destinations the URL preview can open, and compare the fix with the Week 10 guidance (allowed hosts, check every resolved address, check every redirect) while the preview keeps working.
+  **Output used:** The host check in `application/services/api/src/routes/operations.ts`, `fetchAllowedUrl` in `application/services/worker/src/handlers.ts`, `tests/F14-url-preview.test.mjs`, and the case section in `report/cases/F14.md`.
+
 ## F15 — Flagged report filter component is reachable
 
 2026-12-30, Enes Çağrı Ertaş, Claude
 
 - **Task:** Check on both versions whether the component flagged in the pack SBOM runs on client input, and update the inventory.
   **Output used:** `tests/F15-report-filter-component.test.mjs`, the removal status in `sbom/inventory.json`, and the case section in `report/cases/F15.md`.
+
+## F16 — Internal service token grants more than the task needs
+
+2026-12-31, Enes Çağrı Ertaş, Claude
+
+- **Task:** Check what the worker can read from the internal service during a status check, and compare the fix with the Week 10 rule that an internal API verifies the caller and the scope of each action.
+  **Output used:** `requireScope` in `application/services/internal-service/src/index.ts`, the status-only check in `application/services/worker/src/handlers.ts`, `tests/F16-internal-service-scope.test.mjs`, and the case section in `report/cases/F16.md`.
 
 ## F17 — Untrusted note text in the AI summarizer
 

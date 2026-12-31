@@ -96,6 +96,6 @@ Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
 
-F04, F10, F11, F13, F14, F16, F17, F18 and C2 through C4 still need individual
-evidence, regression coverage and report entries. Ownership of these cases, the
-final report and the submission package remain open.
+C2 through C4 still need individual evidence, regression coverage and report
+entries. Ownership of the cases, the final report and the submission package
+remain open.

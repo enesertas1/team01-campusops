@@ -1,0 +1,44 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"https://example.com/"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-4b54fc3d-e050-461e-8fd8-421eb0f0e9fe","jobId":"job-4b54fc3d-e050-461e-8fd8-421eb0f0e9fe","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"outbound_fetch","jobType":"outbound_fetch","status":"queued","payload":{"url":"https://example.com/","mode":"local","tenantId":"A-EQ-T1","targetUrl":"https://example.com/","requestedBy":"A-EQ-T1-MEMBER","followRedirects":true,"enforceAllowlist":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:05:03.933Z","createdAt":"2026-12-31T17:05:03.933Z","updated_at":"2026-12-31T17:05:03.933Z","updatedAt":"2026-12-31T17:05:03.933Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'http', result->'status', 'body', left(result->>'bodySnippet', 120)) FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-4b54fc3d-e050-461e-8fd8-421eb0f0e9fe"}
+result: {"status" : "completed", "error" : null, "http" : 200, "body" : "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=dev"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 3
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"http://internal-service:3005/healthz"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Outbound fetch host 'internal-service' is not on the allowed list","code":"FETCH_HOST_NOT_ALLOWED"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 3
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 3
+
+> POST /api/equipment/fetches
+> auth: session cookie, CSRF token
+> {"url":"https://example.org/"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Outbound fetch host 'example.org' is not on the allowed list","code":"FETCH_HOST_NOT_ALLOWED"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'outbound_fetch' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 3
+

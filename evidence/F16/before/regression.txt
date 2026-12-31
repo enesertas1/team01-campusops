@@ -1,0 +1,122 @@
+▶ F16 the service status check stays inside its scope
+  [32m✔ positive: the service status is reported [90m(217.5852ms)[39m[39m
+  [31m✖ negative: an ordinary status check does not read the directory [90m(540.7832ms)[39m[39m
+[34m  ℹ access log {"timestamp":"2026-12-31T17:30:42.625Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
+[34m  ℹ access log {"timestamp":"2026-12-31T17:30:42.626Z","path":"/directory","authorized":true,"requiredScope":"internal:directory:read","grantedScopes":["internal:status","internal:directory:read","internal:directory:all","internal:audit:read","internal:admin:read"]}[39m
+[34m  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":["A-EQ-T1","A-EQ-T2"],"directoryEndpoints":8}[39m
+  [31m✖ negative: a client cannot choose the directory as target [90m(386.9731ms)[39m[39m
+[31m✖ F16 the service status check stays inside its scope [90m(1401.6794ms)[39m[39m
+[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(325.0142ms)[39m[39m
+[34mℹ INTERNAL_SERVICE_TOKEN /status -> HTTP 200[39m
+[34mℹ INTERNAL_SERVICE_TOKEN /directory -> HTTP 200[39m
+[34mℹ INTERNAL_SERVICE_TOKEN /admin/tenant-secrets -> HTTP 200[39m
+[34mℹ INTERNAL_SERVICE_TOKEN /access-log -> HTTP 200[39m
+[34mℹ INTERNAL_STATUS_TOKEN /status -> HTTP 200[39m
+[34mℹ INTERNAL_STATUS_TOKEN /directory -> HTTP 200[39m
+[34mℹ INTERNAL_STATUS_TOKEN /admin/tenant-secrets -> HTTP 200[39m
+[34mℹ INTERNAL_STATUS_TOKEN /access-log -> HTTP 200[39m
+[34mℹ tests 5[39m
+[34mℹ suites 0[39m
+[34mℹ pass 1[39m
+[34mℹ fail 4[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1785.6466[39m
+
+[31m✖ failing tests:[39m
+
+test at tests\F16-internal-service-scope.test.mjs:51:11
+[31m✖ negative: an ordinary status check does not read the directory [90m(540.7832ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: the worker read /directory
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:58:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:51:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-internal-service-scope.test.mjs:62:11
+[31m✖ negative: a client cannot choose the directory as target [90m(386.9731ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  202 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:66:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:62:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 202,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F16-internal-service-scope.test.mjs:71:1
+[31m✖ F16 no token of the worker opens an endpoint outside its scope [90m(325.0142ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: a worker token opens more than the status
+  + actual - expected
+  
+  + [
+  +   {
+  +     name: 'INTERNAL_SERVICE_TOKEN',
+  +     path: '/directory',
+  +     status: 200
+  +   },
+  +   {
+  +     name: 'INTERNAL_SERVICE_TOKEN',
+  +     path: '/admin/tenant-secrets',
+  +     status: 200
+  +   },
+  +   {
+  +     name: 'INTERNAL_SERVICE_TOKEN',
+  +     path: '/access-log',
+  +     status: 200
+  +   },
+  +   {
+  +     name: 'INTERNAL_STATUS_TOKEN',
+  +     path: '/directory',
+  +     status: 200
+  +   },
+  +   {
+  +     name: 'INTERNAL_STATUS_TOKEN',
+  +     path: '/admin/tenant-secrets',
+  +     status: 200
+  +   },
+  +   {
+  +     name: 'INTERNAL_STATUS_TOKEN',
+  +     path: '/access-log',
+  +     status: 200
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F16-internal-service-scope.test.mjs:86:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { name: 'INTERNAL_SERVICE_TOKEN', path: '/directory', status: 200 }, { name: 'INTERNAL_SERVICE_TOKEN', path: '/admin/tenant-secrets', status: 200 }, { name: 'INTERNAL_SERVICE_TOKEN', path: '/access-log', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/directory', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/admin/tenant-secrets', status: 200 }, { name: 'INTERNAL_STATUS_TOKEN', path: '/access-log', status: 200 } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

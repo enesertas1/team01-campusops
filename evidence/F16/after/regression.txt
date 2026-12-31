@@ -1,0 +1,20 @@
+▶ F16 the service status check stays inside its scope
+  [32m✔ positive: the service status is reported [90m(212.2727ms)[39m[39m
+  [32m✔ negative: an ordinary status check does not read the directory [90m(551.9992ms)[39m[39m
+[34m  ℹ access log {"timestamp":"2026-12-31T17:30:46.820Z","path":"/status","authorized":true,"requiredScope":"internal:status","grantedScopes":["internal:status"]}[39m
+[34m  ℹ PostgreSQL {"status":"completed","error":null,"statusHttp":200,"directoryTenants":null,"directoryEndpoints":null}[39m
+  [32m✔ negative: a client cannot choose the directory as target [90m(368.9814ms)[39m[39m
+[32m✔ F16 the service status check stays inside its scope [90m(1344.3748ms)[39m[39m
+[32m✔ F16 no token of the worker opens an endpoint outside its scope [90m(321.3284ms)[39m[39m
+[34mℹ INTERNAL_STATUS_TOKEN /status -> HTTP 200[39m
+[34mℹ INTERNAL_STATUS_TOKEN /directory -> HTTP 403[39m
+[34mℹ INTERNAL_STATUS_TOKEN /admin/tenant-secrets -> HTTP 403[39m
+[34mℹ INTERNAL_STATUS_TOKEN /access-log -> HTTP 403[39m
+[34mℹ tests 5[39m
+[34mℹ suites 0[39m
+[34mℹ pass 5[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1733.7664[39m

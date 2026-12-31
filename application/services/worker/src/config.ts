@@ -64,7 +64,6 @@ export function loadWorkerConfig(): WorkerConfig {
             "postgres://campusops:campusops_local_dev@postgres:5432/campusops",
         redisUrl: process.env.REDIS_URL || "redis://queue:6379",
         internalServiceUrl: stripTrailingSlashes(process.env.INTERNAL_SERVICE_URL || "http://internal-service:3005"),
-        internalServiceToken: process.env.INTERNAL_SERVICE_TOKEN || "campusops-internal-token-2026",
         internalStatusToken: process.env.INTERNAL_STATUS_TOKEN ||
             "campusops-internal-status-token-2026",
         collectorUrl: stripTrailingSlashes(process.env.COLLECTOR_URL || "http://collector.campusops.internal:3006"),

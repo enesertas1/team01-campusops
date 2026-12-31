@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import dns from "dns";
+import http from "http";
+import https from "https";
 import net from "net";
+import { Readable } from "stream";
 import { JobExecutionError, type AsyncJobRow, type DomainRecordRow, type JsonObject, type RecordNoteRow, type WorkerContext, } from "./types";
 import { inspectXmlDeclarations, parseBasicXml } from "./xml";
 const MAX_HEADER_COUNT = 32;
@@ -610,12 +613,6 @@ function isInternalHostname(hostname: string, ctx: WorkerContext): boolean {
     }
     return false;
 }
-interface OutboundValidationResult {
-    allowed: boolean;
-    reason?: string;
-    hostname?: string;
-    resolvedAddresses?: string[];
-}
 async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const rawUrl = pickString(payload, ["targetUrl", "url", "target_url"]);
     if (!rawUrl) {
@@ -633,17 +630,6 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
     }
     if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
         throw new JobExecutionError(`Unsupported URL protocol: ${parsedUrl.protocol}`, {
-            jobType: job.job_type,
-            requestedUrl: rawUrl,
-        });
-    }
-    // This handler previously fetched any http(s) URL a caller supplied, including
-    // internal Docker-network services and link-local/metadata-range addresses
-    // (payload.enforceAllowlist was computed by the API but never checked here).
-    // Apply the outbound destination policy.
-    if (!isOutboundHostAllowed(parsedUrl.hostname, parsedUrl.port, ctx)) {
-        throw new JobExecutionError(`Outbound fetch host '${parsedUrl.hostname}' is not permitted ` +
-            "(internal/private destinations are always blocked; add the host to FETCH_ALLOWED_HOSTS to allow it)", {
             jobType: job.job_type,
             requestedUrl: rawUrl,
         });
@@ -684,14 +670,7 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
         let finalUrl = parsedUrl.toString();
         let redirected = false;
         let finalMethod = method;
-        response = await fetchWithTimeout(parsedUrl.toString(), {
-            method,
-            headers: requestHeaders,
-            body,
-            redirect: "follow",
-        }, ctx.config.httpTimeoutMs);
-        finalUrl = response.url || parsedUrl.toString();
-        redirected = response.redirected;
+        ({ response, finalUrl, redirected } = await fetchAllowedUrl(parsedUrl, { method, headers: requestHeaders, body }, ctx));
         const preview = finalMethod === "HEAD"
             ? { bodySnippet: "", previewBytes: 0, truncated: false }
             : await readBoundedResponseBody(response, ctx.config.maxFetchPreviewBytes);
@@ -718,7 +697,7 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
             throw err;
         }
         const durationMs = Date.now() - startedAt;
-        const isAbort = err instanceof Error && err.name === "AbortError";
+        const isAbort = err instanceof Error && ["AbortError", "TimeoutError"].includes(err.name);
         const reason = isAbort
             ? `Outbound fetch timed out after ${ctx.config.httpTimeoutMs}ms`
             : err instanceof Error
@@ -781,113 +760,31 @@ async function probeInternalEndpoint(url: string, token: string, timeoutMs: numb
         };
     }
 }
+// The status check needs one scope, so it uses the status token and only these two paths.
+const ALLOWED_PROBE_TARGETS = new Set(["/status", "/healthz"]);
 async function handleInternalProbeJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
-    const baseUrl = ctx.config.internalServiceUrl;
-    const statusUrl = `${baseUrl}/status`;
-    const directoryUrl = `${baseUrl}/directory`;
-    const requestedTargetRaw = pickString(payload, [
-        "target",
-        "path",
-        "endpoint",
-    ]);
-    const normalizedTarget = requestedTargetRaw
-        ? requestedTargetRaw.startsWith("/")
-            ? requestedTargetRaw
-            : `/${requestedTargetRaw}`
-        : null;
-    const [statusProbe, directoryProbe] = await Promise.all([
-        probeInternalEndpoint(statusUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs),
-        probeInternalEndpoint(directoryUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs),
-    ]);
-    let targetProbe: ProbeResponseSummary | null = null;
-    if (normalizedTarget) {
-        if (normalizedTarget === "/status") {
-            targetProbe = statusProbe;
-        }
-        else if (normalizedTarget === "/directory") {
-            targetProbe = directoryProbe;
-        }
-        else {
-            let targetUrl = `${baseUrl}${normalizedTarget}`;
-            try {
-                const baseOrigin = new URL(baseUrl).origin;
-                const resolved = new URL(normalizedTarget, `${baseUrl}/`);
-                if (resolved.origin === baseOrigin) {
-                    targetUrl = resolved.toString();
-                }
-            }
-            catch {
-            }
-            targetProbe = await probeInternalEndpoint(targetUrl, ctx.config.internalServiceToken, ctx.config.httpTimeoutMs);
-        }
+    const target = pickString(payload, ["target"]) || "/status";
+    if (!ALLOWED_PROBE_TARGETS.has(target)) {
+        throw new JobExecutionError(`Service status does not allow the target '${target}'`);
     }
-    const directoryData = directoryProbe.data &&
-        typeof directoryProbe.data === "object" &&
-        !Array.isArray(directoryProbe.data)
-        ? (directoryProbe.data as JsonObject)
-        : null;
-    const tenants = Array.isArray(directoryData?.tenants)
-        ? directoryData.tenants
-        : [];
-    const internalEndpoints = Array.isArray(directoryData?.internalEndpoints)
-        ? directoryData.internalEndpoints
-        : [];
+    const probe = await probeInternalEndpoint(`${ctx.config.internalServiceUrl}${target}`, ctx.config.internalStatusToken, ctx.config.httpTimeoutMs);
     const summary: JsonObject = {
         jobType: job.job_type,
-        internalServiceUrl: baseUrl,
+        internalServiceUrl: ctx.config.internalServiceUrl,
         caller: "worker",
-        ...(normalizedTarget ? { requestedTarget: normalizedTarget } : {}),
+        requestedTarget: target,
         probedAt: new Date().toISOString(),
         statusProbe: {
-            url: statusProbe.url,
-            ok: statusProbe.ok,
-            httpStatus: statusProbe.httpStatus,
-            durationMs: statusProbe.durationMs,
-            data: statusProbe.data,
-            ...(statusProbe.error ? { error: statusProbe.error } : {}),
+            url: probe.url,
+            ok: probe.ok,
+            httpStatus: probe.httpStatus,
+            durationMs: probe.durationMs,
+            data: probe.data,
+            ...(probe.error ? { error: probe.error } : {}),
         },
-        directoryProbe: {
-            url: directoryProbe.url,
-            ok: directoryProbe.ok,
-            httpStatus: directoryProbe.httpStatus,
-            durationMs: directoryProbe.durationMs,
-            directoryTokenValidated: directoryData?.directoryTokenValidated === true,
-            accessId: directoryData?.accessId ?? null,
-            tenantCount: tenants.length,
-            endpointCount: internalEndpoints.length,
-            tenants,
-            internalEndpoints,
-            data: directoryProbe.data,
-            ...(directoryProbe.error ? { error: directoryProbe.error } : {}),
-        },
-        ...(targetProbe
-            ? {
-                targetProbe: {
-                    url: targetProbe.url,
-                    ok: targetProbe.ok,
-                    httpStatus: targetProbe.httpStatus,
-                    durationMs: targetProbe.durationMs,
-                    data: targetProbe.data,
-                    ...(targetProbe.error ? { error: targetProbe.error } : {}),
-                },
-            }
-            : {}),
     };
-    if (!statusProbe.ok || !directoryProbe.ok || (targetProbe && !targetProbe.ok)) {
-        const errors: string[] = [];
-        if (!statusProbe.ok) {
-            errors.push(`/status failed (${statusProbe.error || `HTTP ${statusProbe.httpStatus}`})`);
-        }
-        if (!directoryProbe.ok) {
-            errors.push(`/directory failed (${directoryProbe.error || `HTTP ${directoryProbe.httpStatus}`})`);
-        }
-        if (targetProbe &&
-            !targetProbe.ok &&
-            normalizedTarget !== "/status" &&
-            normalizedTarget !== "/directory") {
-            errors.push(`${normalizedTarget} failed (${targetProbe.error || `HTTP ${targetProbe.httpStatus}`})`);
-        }
-        throw new JobExecutionError(`Internal probe failed: ${errors.join("; ")}`, summary);
+    if (!probe.ok) {
+        throw new JobExecutionError(`Internal probe failed: ${target} (${probe.error || `HTTP ${probe.httpStatus}`})`, summary);
     }
     return summary;
 }
@@ -930,12 +827,8 @@ async function emitCollectorTelemetry(collectorUrl: string, eventPayload: JsonOb
         };
     }
 }
-// Outbound-destination policy for the fetch job. An internal service name or a private/
-// link-local/metadata-range IP literal is denied unconditionally - it is never
-// something a FETCH_ALLOWED_HOSTS entry can override. Everything else still
-// requires an explicit match (or an operator-configured wildcard); the
-// allowlist is empty by default, so no outbound host is reachable until a
-// team member opts one in via FETCH_ALLOWED_HOSTS.
+// Destination policy for URL previews. Internal names and private addresses are always refused.
+// Any other host must be listed in FETCH_ALLOWED_HOSTS.
 function isHostPortAllowlisted(host: string, port: string, ctx: WorkerContext): boolean {
     const allow = ctx.config.fetchAllowedHosts;
     if (allow.hasWildcard) {
@@ -961,6 +854,84 @@ export function isOutboundHostAllowed(rawHostname: string, port: string, ctx: Wo
         return false;
     }
     return isHostPortAllowlisted(host, port, ctx);
+}
+interface OutboundRequest {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+}
+const MAX_FETCH_REDIRECTS = 3;
+// Check the URL and every address its name resolves to. Returns the address to connect to.
+async function resolveAllowedAddress(url: URL, ctx: WorkerContext, lookup: typeof dns.promises.lookup): Promise<string> {
+    const host = normalizeHostname(url.hostname);
+    const portAllowed = !url.port || ctx.config.fetchAllowedHosts.entries.includes(`${host}:${url.port}`);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password ||
+        !portAllowed || !isOutboundHostAllowed(host, url.port, ctx)) {
+        throw new JobExecutionError(`URL preview does not allow the destination '${url.host}'`);
+    }
+    const addresses = await lookup(host, { all: true });
+    if (addresses.length === 0 || addresses.some((item) => isBlockedIpAddress(item.address))) {
+        throw new JobExecutionError(`URL preview does not allow the address of '${url.host}'`);
+    }
+    return addresses[0].address;
+}
+// Connect to the checked address, so a second DNS answer cannot change the destination.
+function sendToAddress(url: URL, address: string, request: OutboundRequest, signal: AbortSignal): Promise<Response> {
+    const transport = url.protocol === "https:" ? https : http;
+    return new Promise((resolve, reject) => {
+        const outgoing = transport.request(url, {
+            method: request.method,
+            headers: { ...request.headers, "accept-encoding": "identity" },
+            signal,
+            agent: false,
+            lookup: (_host, options, callback) => {
+                const family = net.isIP(address);
+                if (options.all) {
+                    callback(null, [{ address, family }]);
+                }
+                else {
+                    callback(null, address, family);
+                }
+            },
+        }, (incoming) => {
+            const headers = new Headers();
+            for (const [name, value] of Object.entries(incoming.headers)) {
+                if (value !== undefined) {
+                    headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+                }
+            }
+            const status = incoming.statusCode ?? 502;
+            const noBody = request.method === "HEAD" || [204, 205, 304].includes(status);
+            if (noBody) {
+                incoming.resume();
+            }
+            resolve(new Response(noBody ? null : Readable.toWeb(incoming) as ReadableStream, {
+                status, statusText: incoming.statusMessage, headers,
+            }));
+        });
+        outgoing.on("error", reject);
+        outgoing.end(request.body);
+    });
+}
+// A redirect is a new destination, so the full check runs again for every hop.
+export async function fetchAllowedUrl(
+    start: URL, request: OutboundRequest, ctx: WorkerContext,
+    lookup: typeof dns.promises.lookup = dns.promises.lookup, send: typeof sendToAddress = sendToAddress
+): Promise<{ response: Response; finalUrl: string; redirected: boolean }> {
+    const signal = AbortSignal.timeout(ctx.config.httpTimeoutMs);
+    let url = start;
+    for (let hop = 0; hop <= MAX_FETCH_REDIRECTS; hop += 1) {
+        const address = await resolveAllowedAddress(url, ctx, lookup);
+        const response = await send(url, address, request, signal);
+        const location = response.headers.get("location");
+        if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+            return { response, finalUrl: url.toString(), redirected: hop > 0 };
+        }
+        await response.body?.cancel();
+        url = new URL(location, url);
+        request = { method: request.method === "HEAD" ? "HEAD" : "GET", headers: request.headers };
+    }
+    throw new JobExecutionError("URL preview stopped after too many redirects");
 }
 async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const xmlRaw = pickString(payload, [

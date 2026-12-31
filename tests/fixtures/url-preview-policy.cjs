@@ -1,7 +1,6 @@
-// Executed inside the worker image by outbound-fetch-ssrf.test.mjs. Pure function
-// checks only - no network call, no database write, no shared state mutated.
+// Runs inside the worker container for F14-url-preview.test.mjs. No network call and no database write.
 const assert = require('node:assert/strict');
-const { isOutboundHostAllowed } = require('./dist/handlers');
+const { fetchAllowedUrl, isOutboundHostAllowed } = require('./dist/handlers');
 const { parseFetchAllowedHosts } = require('./dist/config');
 
 function ctxWith(fetchAllowedHostsRaw) {
@@ -12,6 +11,7 @@ function ctxWith(fetchAllowedHostsRaw) {
       internalServiceUrl: 'http://internal-service:3005',
       collectorUrl: 'http://collector.campusops.internal:3006',
       fetchAllowedHosts: parseFetchAllowedHosts(fetchAllowedHostsRaw),
+      httpTimeoutMs: 2000,
     },
   };
 }
@@ -44,4 +44,28 @@ check('wildcard allows a genuinely external host', 'example.test', '', '*', true
 check('host:port entry only matches that port', 'example.test', '8443', 'example.test:9443', false);
 check('host:port entry matches the configured port', 'example.test', '9443', 'example.test:9443', true);
 
-console.log(JSON.stringify(results));
+// Redirects and DNS answers, with stand-ins for the resolver and the connection.
+const publicAddress = async () => [{ address: '93.184.215.14', family: 4 }];
+const privateAddress = async () => [{ address: '10.0.0.5', family: 4 }];
+async function follow(label, start, lookup, redirectTo, expected) {
+  const sent = [];
+  const send = async (url, address) => {
+    sent.push(url.host + ' ' + address);
+    return redirectTo && sent.length === 1
+      ? new Response(null, { status: 302, headers: { location: redirectTo } })
+      : new Response('ok', { status: 200 });
+  };
+  let actual = true;
+  try {
+    await fetchAllowedUrl(new URL(start), { method: 'GET', headers: {} }, ctxWith('example.com'), lookup, send);
+  } catch { actual = false; }
+  results.push({ label, expected, actual, connections: sent.length });
+}
+(async () => {
+  await follow('listed host with a public address is fetched', 'https://example.com/', publicAddress, null, true);
+  await follow('redirect to the same listed host is followed', 'https://example.com/', publicAddress, 'https://example.com/next', true);
+  await follow('redirect to an internal service is refused', 'https://example.com/', publicAddress, 'http://internal-service:3005/healthz', false);
+  await follow('listed host that resolves to a private address is refused', 'https://example.com/', privateAddress, null, false);
+  await follow('listed host on another port is refused', 'https://example.com:8443/', publicAddress, null, false);
+  console.log(JSON.stringify(results));
+})();

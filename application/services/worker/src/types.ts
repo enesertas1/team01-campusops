@@ -29,7 +29,6 @@ export interface WorkerConfig {
     databaseUrl: string;
     redisUrl: string;
     internalServiceUrl: string;
-    internalServiceToken: string;
     internalStatusToken: string;
     collectorUrl: string;
     fetchAllowedHosts: FetchAllowlistConfig;

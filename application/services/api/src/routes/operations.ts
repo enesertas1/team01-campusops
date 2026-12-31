@@ -142,19 +142,6 @@ function resolveArtifactPath(tenantId: string, rawPath: string): ResolvedArtifac
         hasTraversal,
     };
 }
-function getAllowedFetchHosts(pack: StudentPackConfig): string[] {
-    const fixtures = pack.runtimeFixtures;
-    if (!fixtures || typeof fixtures !== "object") {
-        return [];
-    }
-    const raw = fixtures.allowedFetchHosts ?? fixtures.fetchAllowlist;
-    if (!Array.isArray(raw)) {
-        return [];
-    }
-    return raw
-        .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-        .map((item) => item.trim().toLowerCase());
-}
 function getAllowedInternalProbeTargets(pack: StudentPackConfig): string[] {
     const fixtures = pack.runtimeFixtures;
     if (fixtures && typeof fixtures === "object") {
@@ -725,13 +712,9 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 return;
             }
             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
-            const allowedHosts = getAllowedFetchHosts(pack);
+            // Refuse unlisted hosts early. The worker checks the destination again before it connects.
             const requestedHost = parsedUrl.hostname.toLowerCase();
-            // F0x: this was computed and then ignored - the job was enqueued and fetched
-            // by the worker regardless of host. Fail fast here (the worker enforces the
-            // same policy independently, since this endpoint's own allowlist is a
-            // separate, pack-configured fixture and must not be the only gate).
-            if (!allowedHosts.includes(requestedHost)) {
+            if (!config.fetchAllowedHosts.includes(requestedHost)) {
                 await writeAuditLog(ctx.pool, {
                     tenantId: auth.tenantId,
                     actorUserId: auth.userId,
@@ -743,7 +726,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                     details: { url, reason: "host_not_allowlisted" },
                 }).catch(() => undefined);
                 res.status(400).json({
-                    error: `Outbound fetch host '${requestedHost}' is not allowlisted for this pack`,
+                    error: `Outbound fetch host '${requestedHost}' is not on the allowed list`,
                     code: "FETCH_HOST_NOT_ALLOWED",
                 });
                 return;
@@ -751,6 +734,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const fetchPayload: Record<string, unknown> = {
                 ...body,
                 url,
+                targetUrl: url,
                 ...(recordId ? { recordId } : {}),
                 requestedBy: auth.userId,
                 tenantId: auth.tenantId,
@@ -901,7 +885,24 @@ export function createOperationsRouter(ctx: AppContext): Router {
             const target = getBodyString(body, "target", "path", "endpoint")?.trim() ||
                 "/status";
             const allowedTargets = getAllowedInternalProbeTargets(pack);
-            const normalizedTarget = target;
+            const normalizedTarget = normalizeRoutePath(target);
+            if (!allowedTargets.includes(normalizedTarget)) {
+                await writeAuditLog(ctx.pool, {
+                    tenantId: auth.tenantId,
+                    actorUserId: auth.userId,
+                    actorRole: auth.role,
+                    eventType: "job.internal_probe.create",
+                    targetType: "async_job",
+                    targetId: null,
+                    status: "denied",
+                    details: { target: normalizedTarget, reason: "target_not_allowed" },
+                });
+                res.status(400).json({
+                    error: `Service status does not allow the target '${normalizedTarget}'`,
+                    code: "PROBE_TARGET_NOT_ALLOWED",
+                });
+                return;
+            }
             const probePayload: Record<string, unknown> = {
                 ...body,
                 target: normalizedTarget,
@@ -909,8 +910,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 requestedBy: auth.userId,
                 tenantId: auth.tenantId,
                 mode: config.mode,
-                workerScope: "broad",
-                enforceScopedCredentials: false,
+                workerScope: "internal:status",
+                enforceScopedCredentials: true,
             };
             const job = await createAndEnqueueJob(ctx, auth, {
                 jobType: "internal_probe",
@@ -919,7 +920,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 auditDetails: {
                     mode: config.mode,
                     target: normalizedTarget,
-                    workerScope: "broad",
+                    workerScope: "internal:status",
                 },
             });
             res.status(202).json({

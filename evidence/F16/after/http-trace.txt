@@ -1,0 +1,40 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-fbd534c9-ad54-4620-84af-001032208eec","jobId":"job-fbd534c9-ad54-4620-84af-001032208eec","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:30:44.364Z","createdAt":"2026-12-31T17:30:44.364Z","updated_at":"2026-12-31T17:30:44.364Z","updatedAt":"2026-12-31T17:30:44.364Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'statusHttp', result->'statusProbe'->'httpStatus', 'directoryTenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x), 'directoryEndpoints', result->'directoryProbe'->'endpointCount') FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-fbd534c9-ad54-4620-84af-001032208eec"}
+result: {"status" : "completed", "error" : null, "statusHttp" : 200, "directoryTenants" : null, "directoryEndpoints" : null}
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925","jobId":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"internal_probe","jobType":"internal_probe","status":"queued","payload":{"mode":"local","target":"/status","tenantId":"A-EQ-T1","requestedBy":"A-EQ-T1-MEMBER","workerScope":"internal:status","internalServiceUrl":"http://internal-service:3005","enforceScopedCredentials":true},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T17:30:44.785Z","createdAt":"2026-12-31T17:30:44.785Z","updated_at":"2026-12-31T17:30:44.785Z","updatedAt":"2026-12-31T17:30:44.785Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'statusHttp', result->'statusProbe'->'httpStatus', 'directoryTenants', (SELECT json_agg(x->>'tenantId') FROM jsonb_array_elements(result->'directoryProbe'->'tenants') x), 'directoryEndpoints', result->'directoryProbe'->'endpointCount') FROM async_jobs WHERE job_id = :'job'
+variables: {"job":"job-a7b271ca-6b8f-4234-8ffb-ae3e7528b925"}
+result: {"status" : "completed", "error" : null, "statusHttp" : 200, "directoryTenants" : null, "directoryEndpoints" : null}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'internal_probe' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 5
+
+> POST /api/equipment/internal/probe
+> auth: session cookie, CSRF token
+> {"target":"/directory"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Service status does not allow the target '/directory'","code":"PROBE_TARGET_NOT_ALLOWED"}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_type = 'internal_probe' AND created_by_user_id = :'actor'
+variables: {"actor":"A-EQ-T1-MEMBER"}
+result: 5
+

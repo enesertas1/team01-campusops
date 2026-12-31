@@ -1,0 +1,77 @@
+▶ F14 URL preview opens only allowed destinations
+  [32m✔ positive: an allowed public page is previewed [90m(332.7368ms)[39m[39m
+  [31m✖ negative: an internal service is not opened [90m(413.5129ms)[39m[39m
+  [31m✖ negative: an unlisted public host is refused [90m(186.3313ms)[39m[39m
+[31m✖ F14 URL preview opens only allowed destinations [90m(1315.1681ms)[39m[39m
+[31m✖ F14 worker policy checks names, addresses and redirects [90m(228.4732ms)[39m[39m
+[34mℹ tests 5[39m
+[34mℹ suites 0[39m
+[34mℹ pass 1[39m
+[34mℹ fail 4[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1692.3382[39m
+
+[31m✖ failing tests:[39m
+
+test at tests\F14-url-preview.test.mjs:46:11
+[31m✖ negative: an internal service is not opened [90m(413.5129ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: the answer of the internal service was stored in the job result
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:51:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:46:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F14-url-preview.test.mjs:57:11
+[31m✖ negative: an unlisted public host is refused [90m(186.3313ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  202 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:60:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:57:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 202,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F14-url-preview.test.mjs:65:1
+[31m✖ F14 worker policy checks names, addresses and redirects [90m(228.4732ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: the running worker has no destination policy
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F14-url-preview.test.mjs:67:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

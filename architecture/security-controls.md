@@ -34,6 +34,8 @@ links the evidence.
 | API to data | Quota check and update are one statement, with a database constraint | Reserve query in `records.ts`, `schema.sql` | [F09](../report/cases/F09.md) |
 | API to data | Downloads stay in the caller's tenant and are sent as attachments | `handleGetArtifact` in `operations.ts` | [F12](../report/cases/F12.md) |
 | API to worker | XML imports with a DTD or entity declaration are refused | `handleXmlImportJob` in the worker's `handlers.ts` | [F13](../report/cases/F13.md) |
+| Worker to external hosts | URL previews open only allowed hosts. Every resolved address and every redirect is checked | `FETCH_ALLOWED_HOSTS` in `compose.yaml`, `fetchAllowedUrl` in the worker's `handlers.ts` | [F14](../report/cases/F14.md) |
+| Worker to internal service | Each endpoint checks the scope of the caller. The worker holds only the status scope | `requireScope` in `internal-service`, `handleInternalProbeJob` in the worker | [F16](../report/cases/F16.md) |
 | Model output to action | The assistant needs a staff role and an explicit approval before it runs a tool | `evaluateToolPolicy` in `policy.ts` | [F18](../report/cases/F18.md) |
 | Model run to network | Summarization is read-only and makes no outbound send; note and record text are framed as untrusted data | summarize handler in `agent-service` | [F17](../report/cases/F17.md) |
 | API to data | The assistant's run history follows the record access rule | `db.ts` in `agent-service` | [F18](../report/cases/F18.md) |
@@ -87,7 +89,7 @@ in the source inventory for comparison.
 ## Verification still needed
 
 - **Host and cache scenario:** C2.
-- **URL preview and internal service scope:** F14, F16 and C3.
+- **URL preview to internal service scenario:** C3.
 - **Agent scenarios:** C4. Compare each run with database changes and collector events.
 - **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.
 

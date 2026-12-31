@@ -22,9 +22,9 @@ section exist.
 | F11 | Client and HTTP | Recovery link host and cache | Verified |
 | F12 | Files, XML, fetch | Artifact download path | Verified |
 | F13 | Files, XML, fetch | XML import | Verified |
-| F14 | Files, XML, fetch | URL preview fetch | Fix incomplete, evidence pending |
+| F14 | Files, XML, fetch | URL preview fetch | Verified |
 | F15 | Components and workload | Report filter component | Verified |
-| F16 | Components and workload | Internal service token | Open |
+| F16 | Components and workload | Internal service token | Verified |
 | F17 | AI assistant | Summarize | Verified |
 | F18 | AI assistant | Execute | Verified |
 
