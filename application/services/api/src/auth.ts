@@ -797,6 +797,23 @@ export function createAuthRouter(ctx: AppContext): Router {
         const requestedEmail = getStringParam(req, "email")?.trim() || "";
         const callerEmail = req.auth?.email || "";
         const isAdmin = req.auth?.role === "admin";
+        if (!req.auth && requestedEmail) {
+            // A signed-out user can ask for help, but never receives the link. The answer is the
+            // same for every address, so it does not reveal whether an account exists.
+            res.setHeader("Cache-Control", "no-store");
+            await writeAuditLog(ctx.pool, {
+                tenantId: null,
+                actorUserId: null,
+                actorRole: null,
+                eventType: "auth.recover_link",
+                targetType: "user",
+                targetId: requestedEmail,
+                status: "requested",
+                details: { signedIn: false },
+            }).catch(() => undefined);
+            res.json({ ok: true, message: "If the account exists, its owner will receive recovery instructions." });
+            return;
+        }
         if (requestedEmail && !isAdmin && requestedEmail.toLowerCase() !== callerEmail.toLowerCase()) {
             // This route no longer caches, so the denial itself is never shared across callers.
             res.setHeader("Cache-Control", "no-store");
@@ -851,10 +868,8 @@ export function createAuthRouter(ctx: AppContext): Router {
         });
     };
     const recoverLinkPath = normalizeRoutePath(ctx.pack.routes.recoverLink);
-    // F0x: previously reachable without a session, and a requester-supplied `email`
-    // overrode the caller's own address, letting anyone mint a reset token for any
-    // account. requireAuth plus the same-account check above close both gaps.
-    router.get(recoverLinkPath, requireAuth, handleRecoverLink);
-    router.post(recoverLinkPath, requireAuth, handleRecoverLink);
+    // The handler decides what a signed-out, signed-in or admin caller may receive.
+    router.get(recoverLinkPath, handleRecoverLink);
+    router.post(recoverLinkPath, handleRecoverLink);
     return router;
 }

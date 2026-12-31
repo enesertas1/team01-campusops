@@ -1,12 +1,13 @@
 ▶ F11 recovery link uses the canonical host and is not cached
-  ✔ the reset link host comes from configuration, not the forwarded header (191.1179ms)
-  ✔ the recovery response is not cached (0.1621ms)
-✔ F11 recovery link uses the canonical host and is not cached (404.2343ms)
-ℹ tests 3
+  ✔ the reset link host comes from configuration, not the forwarded header (185.5241ms)
+  ✔ the recovery response is not cached (0.4316ms)
+  ✔ a signed-out request is accepted but returns no link (17.1949ms)
+✔ F11 recovery link uses the canonical host and is not cached (426.3074ms)
+ℹ tests 4
 ℹ suites 0
-ℹ pass 3
+ℹ pass 4
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 470.0608
+ℹ duration_ms 497.5964

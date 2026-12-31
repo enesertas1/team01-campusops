@@ -39,4 +39,15 @@ test('F11 recovery link uses the canonical host and is not cached', async t => {
   await t.test('the recovery response is not cached', () => {
     assert.equal((res.headers.get('cache-control') || '').toLowerCase(), 'no-store');
   });
+
+  await t.test('a signed-out request is accepted but returns no link', async () => {
+    const answers = [];
+    for (const email of [member.email, 'nobody@equipment.campusops.local']) {
+      const answer = await request(pack.routes.recoverLink, { body: { email } });
+      assert.equal(answer.status, 200);
+      answers.push(await answer.json());
+    }
+    assert.ok(answers.every(a => !('resetUrl' in a)), 'a signed-out caller received a recovery link');
+    assert.deepEqual(answers[0], answers[1], 'the answer must not reveal whether the account exists');
+  });
 });

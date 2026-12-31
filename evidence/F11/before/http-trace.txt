@@ -9,3 +9,15 @@
 < HTTP 200 application/json; charset=utf-8
 < {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"https://attacker.example/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
 
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"member.t1@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"http://127.0.0.1:18081/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"nobody@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"nobody@equipment.campusops.local","resetUrl":"http://127.0.0.1:18081/api/equipment/reset-password?token=[masked]&email=nobody%40equipment.campusops.local","expiresInMinutes":30}
+

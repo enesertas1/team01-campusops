@@ -13,3 +13,15 @@ PostgreSQL> SELECT to_json(details->>'host') FROM audit_logs WHERE event_type = 
 variables: {"email":"member.t1@equipment.campusops.local"}
 result: "127.0.0.1:8080"
 
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"member.t1@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"message":"If the account exists, its owner will receive recovery instructions."}
+
+> POST /auth/equipment/recover/link
+> auth: none
+> {"email":"nobody@equipment.campusops.local"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"message":"If the account exists, its owner will receive recovery instructions."}
+
