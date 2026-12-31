@@ -1,2 +1,0 @@
-auth.recover_link|denied|target_email_mismatch|
-auth.recover_link|ok||false

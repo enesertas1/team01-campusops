@@ -1,0 +1,59 @@
+▶ F11 recovery link uses the canonical host and is not cached
+  ✖ the reset link host comes from configuration, not the forwarded header (0.8702ms)
+  ✖ the recovery response is not cached (0.6669ms)
+✖ F11 recovery link uses the canonical host and is not cached (226.448ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 321.5601
+
+✖ failing tests:
+
+test at tests\F11-recover-link-host.test.mjs:27:11
+✖ the reset link host comes from configuration, not the forwarded header (0.8702ms)
+  AssertionError [ERR_ASSERTION]: the poisoned host must not appear in the link
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:30:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:27:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\F11-recover-link-host.test.mjs:39:11
+✖ the recovery response is not cached (0.6669ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'public, max-age=30'
+  - 'no-store'
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:40:12)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at TestContext.test (node:internal/test_runner/test:368:20)
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F11-recover-link-host.test.mjs:39:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'public, max-age=30',
+    expected: 'no-store',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

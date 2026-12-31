@@ -1,0 +1,11 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local
+> auth: session cookie, CSRF token
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"https://attacker.example/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+

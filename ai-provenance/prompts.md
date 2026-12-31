@@ -72,6 +72,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check whether note text runs as HTML in a viewer's browser, add the missing Content-Security-Policy, and keep note formatting while removing the risk.
   **Output used:** The `SafeNote` component (DOMPurify) and the CSP in `application/services/web/server.mjs`, `tests/record-notes-xss-static.test.mjs`, and the case section in `report/cases/F10.md`.
 
+## F11 — Recovery link host poisoning and cached reset links
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Check whether a request header can poison the password-recovery link and whether the reset response can be cached, and compare with the Week 8 reset-poisoning guidance.
+  **Output used:** The canonical-origin link build in `application/services/api/src/auth.ts`, the proxy cache and `no-store` changes, `tests/F11-recover-link-host.test.mjs`, and the case section in `report/cases/F11.md`.
+
 ## F12 — Artifact download escapes the tenant folder
 
 2026-12-30, Enes Çağrı Ertaş, Claude

@@ -77,3 +77,4 @@ Enes ran the original code (`campusops-team01-before`, port 18081) and the remed
 - F10: Note text was shown as HTML in the browser and the web server set no CSP. Notes now go through a DOMPurify allowlist (bold is kept) and the server sends a nonce CSP. The SBOM was regenerated for the new web dependency.
 - F04: OAuth accepted any redirect_uri and scope, never verified PKCE, and let a code be redeemed under another client or redirect. All are now checked; the GraphQL introspection test moved to its own file. Both runs saved.
 - F17: Summarization forwarded record data to the collector when a note asked for it, and note text reached the model unframed. The egress path was removed and note text is now isolated; the collector receives nothing. Both runs saved.
+- F11: The recovery link host came from X-Forwarded-Host and the reset response was cacheable. The link is now built from the canonical origin and set no-store; the proxy skips cookie requests. Both runs saved.

@@ -28,6 +28,7 @@ links the evidence.
 | Client to API | Workflow steps are defined on the server and approval needs a staff role | `workflowTargets` in `records.ts` | [F08](../report/cases/F08.md) |
 | Client to API | Report filters accept only known fields. The flagged component is removed. | `reportFilter.ts` | [F15](../report/cases/F15.md) |
 | Viewer's browser | Note and record text is sanitized with an allowlist, and the page sets a nonce-based CSP | `SafeNote.tsx`, `web/server.mjs` | [F10](../report/cases/F10.md) |
+| Request header to URL | Recovery links are built from the canonical origin, not request headers; the response is not cached | `handleRecoverLink` in `auth.ts`, proxy cache | [F11](../report/cases/F11.md) |
 | API to data | Record access depends on tenant, ownership and visibility | `campusops_record_allowed` in `schema.sql` | [F01](../report/cases/F01.md), [F06](../report/cases/F06.md) |
 | API to data | Search text is a bound parameter | List query in `records.ts` | [F07](../report/cases/F07.md) |
 | API to data | Quota check and update are one statement, with a database constraint | Reserve query in `records.ts`, `schema.sql` | [F09](../report/cases/F09.md) |
@@ -85,7 +86,7 @@ in the source inventory for comparison.
 
 ## Verification still needed
 
-- **Recovery links and cache:** F11 and C2.
+- **Host and cache scenario:** C2.
 - **URL preview and internal service scope:** F14, F16 and C3.
 - **Agent scenarios:** C4. Compare each run with database changes and collector events.
 - **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.

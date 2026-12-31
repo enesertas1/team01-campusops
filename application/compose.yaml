@@ -59,6 +59,7 @@ services:
       NODE_ENV: production
       PORT: "3000"
       PACK_CONFIG_PATH: /config/pack.student.json
+      CANONICAL_BASE_URL: "${CANONICAL_BASE_URL:-http://127.0.0.1:8080}"
       DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
       REDIS_URL: redis://queue:6379
       INTERNAL_SERVICE_URL: http://internal-service:3005

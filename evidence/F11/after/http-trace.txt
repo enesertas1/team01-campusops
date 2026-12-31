@@ -1,0 +1,15 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> GET /auth/equipment/recover/link?email=member.t1%40equipment.campusops.local
+> auth: session cookie, CSRF token
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"email":"member.t1@equipment.campusops.local","resetUrl":"http://127.0.0.1:8080/api/equipment/reset-password?token=[masked]&email=member.t1%40equipment.campusops.local","expiresInMinutes":30}
+
+PostgreSQL> SELECT to_json(details->>'host') FROM audit_logs WHERE event_type = 'auth.recover_link' AND status = 'ok' AND target_id = :'email' ORDER BY audit_id DESC LIMIT 1
+variables: {"email":"member.t1@equipment.campusops.local"}
+result: "127.0.0.1:8080"
+

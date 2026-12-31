@@ -824,16 +824,12 @@ export function createAuthRouter(ctx: AppContext): Router {
             ? normalizeRoutePath(ctx.pack.routePrefix).replace(/\/+$/, "")
             : "";
         const defaultPort = ctx.pack.httpPortDefault || 8080;
-        let host: string;
-        let resetUrl: string;
-        host =
-            getHeaderFirstValue(req.headers["x-forwarded-host"]) ||
-                getHeaderFirstValue(req.headers.host) ||
-                `127.0.0.1:${defaultPort}`;
-        const proto = getHeaderFirstValue(req.headers["x-forwarded-proto"]) ||
-            req.protocol ||
-            "http";
-        resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+        // The public reset origin comes from deployment configuration, never from a request
+        // header: X-Forwarded-Host / Host are attacker-controllable and would poison the link.
+        const canonicalOrigin = (ctx.config.canonicalBaseUrl || `http://127.0.0.1:${defaultPort}`)
+            .replace(/\/+$/, "");
+        const host = new URL(canonicalOrigin).host;
+        const resetUrl = `${canonicalOrigin}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
         // A reset token is a bearer credential for the target account: it must never be
         // stored in a shared cache (proxy or browser), regardless of HTTP method.
         res.setHeader("Cache-Control", "no-store");

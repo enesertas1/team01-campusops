@@ -16,8 +16,9 @@ export function compose(...args) {
 const mask = text => text
   .replace(/("(?:\w*token|password|\w*secret|session_?id|sid)"\s*:\s*")[^"]+/gi, '$1[masked]')
   .replace(/eyJ[\w-]+\.[\w-]*\.?[\w-]*/g, '[masked JWT]');
+const maskUrlSecrets = text => text.replace(/([?&](?:token|reset_token|code|code_verifier)=)[^&"'\s\\]+/gi, '$1[masked]');
 function trace(...lines) {
-  if (process.env.TRACE_FILE) appendFileSync(process.env.TRACE_FILE, mask(lines.join('\n')) + '\n\n');
+  if (process.env.TRACE_FILE) appendFileSync(process.env.TRACE_FILE, maskUrlSecrets(mask(lines.join('\n'))) + '\n\n');
 }
 const short = text => text.length > 1500 ? text.slice(0, 1500) + ' ... [' + text.length + ' characters]' : text;
 
@@ -26,7 +27,7 @@ export function localClient() {
   const host = compose('port', 'proxy', '8080');
   assert.match(host, /^127\.0\.0\.1:\d+$/);
   const origin = 'http://' + host;
-  return async function request(path, { cookie, csrf, token, body, method, contentType } = {}) {
+  return async function request(path, { cookie, csrf, token, body, method, contentType, headers: extraHeaders } = {}) {
     const url = new URL(path, origin);
     assert.equal(url.origin, origin);
     // Default: JSON body, as every existing caller expects. Passing contentType
@@ -39,7 +40,8 @@ export function localClient() {
         ...(cookie && { cookie }),
         ...(token && { authorization: 'Bearer ' + token }),
         ...(csrf && { 'x-csrf-token': csrf }),
-        ...(body && { 'content-type': isRaw ? contentType : 'application/json' })
+        ...(body && { 'content-type': isRaw ? contentType : 'application/json' }),
+        ...extraHeaders
       },
       body: body && (isRaw ? body : JSON.stringify(body)),
       signal: AbortSignal.timeout(10000),
