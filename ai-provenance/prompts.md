@@ -93,6 +93,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check on both versions whether the component flagged in the pack SBOM runs on client input, and update the inventory.
   **Output used:** `tests/F15-report-filter-component.test.mjs`, the removal status in `sbom/inventory.json`, and the case section in `report/cases/F15.md`.
 
+## F17 — Untrusted note text in the AI summarizer
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Check whether a note can steer the AI summary or cause an outbound send, and compare the fix with the Week 12 C4 example (isolate note text, block summarize egress, collector count 0).
+  **Output used:** The isolation flag and the removed egress path in `application/services/agent-service/src/{index,policy}.ts`, `tests/F17-agent-summarize-egress.test.mjs`, `tests/F17-prompt-isolation.test.mjs`, and the case section in `report/cases/F17.md`.
+
 ## F18 — The assistant runs actions without role or approval
 
 2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude

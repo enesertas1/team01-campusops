@@ -11,9 +11,9 @@ case "$phase" in
 esac
 node="$(command -v node.exe || command -v node)"
 for id in "$@"; do
-  file=$(ls tests/"$id"-*.test.mjs)
+  files=(tests/"$id"-*.test.mjs)
   export TRACE_FILE="evidence/$id/$phase/http-trace.txt"
   mkdir -p "$(dirname "$TRACE_FILE")"; : > "$TRACE_FILE"
-  out=$("$node" --test --test-reporter=tap "$file" 2>&1)
+  out=$("$node" --test --test-reporter=tap --test-concurrency=1 "${files[@]}" 2>&1)
   echo "$id $phase | $(grep -E '^# (pass|fail) ' <<<"$out" | tr '\n' ' ')| $(grep -c '^> [A-Z]* /' "$TRACE_FILE") requests, $(grep -c '^PostgreSQL> ' "$TRACE_FILE") readbacks"
 done

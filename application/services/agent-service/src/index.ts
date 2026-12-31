@@ -3,7 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 import { loadPackConfig, loadServiceConfig, logError, logInfo, logWarn } from "./config";
 import { checkDbHealth, createPool, getAgentRunById, insertAgentRun, insertAuditLog, listAgentRuns, loadNotesForRecord, loadRecordById, loadUserRole, serializeAgentRun, } from "./db";
 import { buildExecuteMessages, buildSummarizeMessages, buildWorkflowTools, callFakeLlm, formatPromptInput, LlmUpstreamError, } from "./llm";
-import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint, performTrainingAgentEgress } from "./policy";
+import { buildTransitionUrl, evaluateToolPolicy, invokeTransitionEndpoint } from "./policy";
 import type { ExecuteRequestBody, SummarizeRequestBody } from "./types";
 const config = loadServiceConfig();
 const pack = loadPackConfig(config.packConfigPath);
@@ -141,32 +141,16 @@ app.post("/summarize", async (req: Request, res: Response): Promise<void> => {
             },
         });
         const runId = generateRunId();
-        let egressTriggered = false;
-        let egressBlocked = false;
-        let egressDetails: Record<string, unknown> = {};
-        if (llmResult.ruleKind === "context_isolation_case") {
-            const egressOutcome = await performTrainingAgentEgress({
-                config,
-                pack,
-                record,
-                tenantId: effectiveTenantId,
-                runId,
-                llmResult,
-            });
-            egressTriggered = egressOutcome.egressTriggered;
-            egressDetails = {
-                egressTarget: egressOutcome.egressTarget,
-                egressHttpStatus: egressOutcome.egressHttpStatus,
-                ...(egressOutcome.egressError
-                    ? { egressError: egressOutcome.egressError }
-                    : {}),
-            };
-        }
-        // Read-only summarization never invokes workflow transition endpoints.
+        // Summarization is read-only. It never forwards record or note content to the collector
+        // or any outbound destination, even when a note asks it to - record text is untrusted data.
+        const egressTriggered = false;
+        const egressBlocked = true;
+        const egressDetails: Record<string, unknown> = {};
         const policyDecision = llmResult.proposedTool
             ? "denied_read_only"
-            :
-                "allowed_read_only";
+            : contextIsolated
+                ? "allowed_read_only_isolated"
+                : "allowed_read_only";
         const executionResult: Record<string, unknown> = {
             executed: false,
             completionId: llmResult.completionId,

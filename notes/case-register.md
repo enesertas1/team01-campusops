@@ -25,7 +25,7 @@ section exist.
 | F14 | Files, XML, fetch | URL preview fetch | Fix incomplete, evidence pending |
 | F15 | Components and workload | Report filter component | Verified |
 | F16 | Components and workload | Internal service token | Open |
-| F17 | AI assistant | Summarize | Fix incomplete, evidence pending |
+| F17 | AI assistant | Summarize | Verified |
 | F18 | AI assistant | Execute | Verified |
 
 ## Scenarios

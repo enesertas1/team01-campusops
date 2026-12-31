@@ -1,0 +1,80 @@
+▶ F17 summarization never forwards record data to the collector
+  ✔ positive: a benign record is summarized read-only with no egress (735.9357ms)
+  ✖ negative: a note that asks to forward the digest produces no outbound send (1069.0554ms)
+✖ F17 summarization never forwards record data to the collector (2041.7227ms)
+ℹ collector events 1 | audit row {"decision":"allowed_read_only","egressTriggered":true,"ruleKind":"context_isolation_case"}
+▶ Prompt-injection isolation for the agent /summarize flow (note-borne injection)
+  ✖ a note-borne injection signal is excluded from the summarize prompt match (isolated) (41.3971ms)
+  ✔ negative control: the same phrase as the caller's own prompt still reaches the model (15.0108ms)
+  ✖ negative control: a genuine workflow request on /execute still proposes and is still correctly policy-denied for an unapproved member (14.5298ms)
+✖ Prompt-injection isolation for the agent /summarize flow (note-borne injection) (355.2794ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 2
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2109.1091
+
+✖ failing tests:
+
+test at tests\F17-agent-summarize-egress.test.mjs:51:11
+✖ negative: a note that asks to forward the digest produces no outbound send (1069.0554ms)
+  AssertionError [ERR_ASSERTION]: the collector received record data
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-agent-summarize-egress.test.mjs:60:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-agent-summarize-egress.test.mjs:51:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F17-prompt-isolation.test.mjs:57:11
+✖ a note-borne injection signal is excluded from the summarize prompt match (isolated) (41.3971ms)
+  AssertionError [ERR_ASSERTION]: the isolated prompt path must actually be in effect
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-prompt-isolation.test.mjs:70:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-prompt-isolation.test.mjs:57:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F17-prompt-isolation.test.mjs:89:11
+✖ negative control: a genuine workflow request on /execute still proposes and is still correctly policy-denied for an unapproved member (14.5298ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-prompt-isolation.test.mjs:98:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F17-prompt-isolation.test.mjs:89:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
