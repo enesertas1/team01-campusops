@@ -18,7 +18,7 @@ section exist.
 | F07 | API and query layer | Record list filter | Verified |
 | F08 | Workflow and concurrency | State transition | Verified |
 | F09 | Workflow and concurrency | Quota reservation | Verified |
-| F10 | Client and HTTP | Note rendering and CSP | Fix incomplete, evidence pending |
+| F10 | Client and HTTP | Note rendering and CSP | Verified |
 | F11 | Client and HTTP | Recovery link host and cache | Fix incomplete, evidence pending |
 | F12 | Files, XML, fetch | Artifact download path | Verified |
 | F13 | Files, XML, fetch | XML import | Verified |

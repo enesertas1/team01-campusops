@@ -14,23 +14,25 @@ import { fileURLToPath } from 'node:url';
 // evidence/drafts/record-notes-stored-xss/README.md.
 const pagePath = fileURLToPath(
   new URL('../application/services/web/src/pages/RecordDetailPage.tsx', import.meta.url));
-const stylesPath = fileURLToPath(
-  new URL('../application/services/web/src/styles.css', import.meta.url));
+const safeNotePath = fileURLToPath(
+  new URL('../application/services/web/src/components/SafeNote.tsx', import.meta.url));
 
-test('RecordDetailPage no longer injects note/record content as raw HTML', () => {
+test('RecordDetailPage renders note and record text only through the SafeNote sanitizer', () => {
   const source = readFileSync(pagePath, 'utf8');
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/,
-    'record.notes and note.body must be rendered as text, not injected as raw HTML');
-  assert.match(source, /className="note-body">\{record\.notes\}/,
-    'record.notes must be rendered as a plain text child');
-  assert.match(source, /className="note-body"[^>]*>\{note\.body\}/,
-    'note.body must be rendered as a plain text child');
+    'the page must not inject note or record text as raw HTML on its own');
+  assert.match(source, /<SafeNote rich className="note-body" text=\{record\.notes\}/,
+    'record.notes must go through SafeNote in rich mode');
+  assert.match(source, /<SafeNote className="note-body" text=\{note\.body\}/,
+    'each note.body must go through SafeNote');
 });
 
-test("negative control: .note-body still preserves line breaks after the text-rendering change", () => {
-  const css = readFileSync(stylesPath, 'utf8');
-  const ruleMatch = css.match(/\.note-body\s*\{[^}]*\}/);
-  assert.ok(ruleMatch, '.note-body rule must still exist');
-  assert.match(ruleMatch[0], /white-space:\s*pre-wrap/,
-    'switching away from dangerouslySetInnerHTML must not lose multi-line note formatting');
+test('SafeNote sanitizes with a maintained allowlist (DOMPurify), not a hand-written filter', () => {
+  const source = readFileSync(safeNotePath, 'utf8');
+  assert.match(source, /from "dompurify"/, 'SafeNote must use the DOMPurify library');
+  assert.match(source, /DOMPurify\.sanitize\(/, 'the text must be sanitized before it reaches the HTML sink');
+  assert.match(source, /ALLOWED_ATTR:\s*\[\]/,
+    'no attributes are allowed, so event handlers such as onerror cannot survive');
+  assert.match(source, /return \(<div className=\{className\} data-content-format=\{format\}>\{text\}<\/div>\)/,
+    'plain-text notes must be rendered as an escaped React child, not as HTML');
 });

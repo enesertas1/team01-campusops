@@ -58,6 +58,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check on both versions whether parallel reservations can exceed the remaining quota, and compare the fix with the approach shown in Week 12.
   **Output used:** `tests/F09-quota-race.test.mjs`, the quota constraint in `application/db/schema.sql`, and the case section in `report/cases/F09.md`.
 
+## F10 — Note text runs as HTML, and no CSP
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Check whether note text runs as HTML in a viewer's browser, add the missing Content-Security-Policy, and keep note formatting while removing the risk.
+  **Output used:** The `SafeNote` component (DOMPurify) and the CSP in `application/services/web/server.mjs`, `tests/record-notes-xss-static.test.mjs`, and the case section in `report/cases/F10.md`.
+
 ## F12 — Artifact download escapes the tenant folder
 
 2026-12-30, Enes Çağrı Ertaş, Claude
@@ -97,5 +104,5 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 2026-12-30, Barış Hansu, Claude
 
-- **Task:** Review the boundaries that had no finished case: OAuth, note rendering, recovery link and cache, URL preview and the AI assistant.
-  **Output used:** Candidate fixes and tests for F04, F10, F11, F14 and F17, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.
+- **Task:** Review the boundaries that had no finished case: OAuth, recovery link and cache, URL preview and the AI assistant.
+  **Output used:** Candidate fixes and tests for F04, F11, F14 and F17, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.

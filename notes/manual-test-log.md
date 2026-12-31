@@ -74,3 +74,4 @@ Enes ran the original code (`campusops-team01-before`, port 18081) and the remed
 
 - F13: The first fix kept the external entity code behind a setting. The code was removed and both runs were repeated. The full test run passed 102/102.
 - F18: The first run passed, but a refused action returned 200 and the run history was limited by tenant only. Both were corrected and the runs were repeated at 17:38. The full test run passed 109/109.
+- F10: Note text was shown as HTML in the browser and the web server set no CSP. Notes now go through a DOMPurify allowlist (bold is kept) and the server sends a nonce CSP. The SBOM was regenerated for the new web dependency.

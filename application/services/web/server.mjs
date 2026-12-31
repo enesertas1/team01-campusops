@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -55,14 +56,35 @@ function sendBuffer(res, statusCode, headers, body, method) {
     });
     res.end(method === "HEAD" ? undefined : body);
 }
+// Only the script tags of the built page receive the nonce, and each response gets a new one.
+function contentSecurityPolicy(nonce) {
+    return [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}' 'strict-dynamic'`,
+        "style-src 'self'",
+        "img-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'self'",
+    ].join("; ");
+}
 function serveFile(res, filePath, cacheControl, method) {
     try {
         const contentType = getContentType(filePath);
-        const body = fs.readFileSync(filePath);
+        let body = fs.readFileSync(filePath);
         const headers = {
             "content-type": contentType,
             "cache-control": cacheControl,
+            "x-content-type-options": "nosniff",
         };
+        if (contentType.startsWith("text/html")) {
+            const nonce = crypto.randomBytes(16).toString("base64");
+            body = Buffer.from(body.toString("utf8").replaceAll("<script ", `<script nonce="${nonce}" `), "utf8");
+            headers["content-security-policy"] = contentSecurityPolicy(nonce);
+            headers["cache-control"] = "no-store";
+        }
         sendBuffer(res, 200, headers, body, method);
     }
     catch (err) {

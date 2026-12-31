@@ -5349,7 +5349,7 @@
       "unit": "services/web",
       "name": "@campusops/web",
       "version": "1.0.0",
-      "lockSha256": "899a1377a3be72b4b098d58014d4251e9697471e847fc0c71954fb95a5fcf6a9",
+      "lockSha256": "ab2b8baa1fef2b02b3755212a55a62f32fb0ff0028148bd3c5581a336a62f7e2",
       "packages": [
         {
           "path": "node_modules/@babel/code-frame",
@@ -6524,6 +6524,16 @@
           "integrity": "sha512-MEe3UeoENYVFXzoXEWsvcpg6ZvlrFNlOQ7EOsvhI3CfAXwzPfO8Qwuxd40nepsYKqyyVQnTdEfv68q91yLcKrQ=="
         },
         {
+          "path": "node_modules/@types/trusted-types",
+          "name": "@types/trusted-types",
+          "version": "2.0.7",
+          "direct": false,
+          "dev": false,
+          "optional": true,
+          "license": "MIT",
+          "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="
+        },
+        {
           "path": "node_modules/@vitejs/plugin-react",
           "name": "@vitejs/plugin-react",
           "version": "4.7.0",
@@ -6592,6 +6602,16 @@
           "optional": false,
           "license": "MIT",
           "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="
+        },
+        {
+          "path": "node_modules/dompurify",
+          "name": "dompurify",
+          "version": "3.5.3",
+          "direct": true,
+          "dev": false,
+          "optional": false,
+          "license": "(MPL-2.0 OR Apache-2.0)",
+          "integrity": "sha512-9BxfUHwd3IaEyVPtuPJtby9zT4rMmVY3KRJ3AloWZvEa2l1poVqHB+fknyv8ySOWDfNFXays4eEzqNP2/uesxQ=="
         },
         {
           "path": "node_modules/electron-to-chromium",

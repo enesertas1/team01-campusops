@@ -4,8 +4,8 @@ Run `node sbom/generate.mjs` from the repository root after dependency changes.
 Review the diff in [inventory.json](inventory.json), rebuild the services, then run
 `node --test tests/build.test.mjs` with the local stack running.
 
-The inventory contains 662 lockfile entries across eight services and the reset
-utility, representing 277 distinct npm name and version pairs. Each entry includes
+The inventory contains 664 lockfile entries across eight services and the reset
+utility, representing 279 distinct npm name and version pairs. Each entry includes
 its install path, direct or transitive status, development and optional flags,
 license when declared, and published integrity value. Each unit includes the
 SHA-256 digest of its source lockfile. Image references record the configured

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Download, FileText, Layers, MessageSquare, Paperclip, Play, RefreshCw, Tag, } from "lucide-react";
 import { ApiError, apiFetch, expandRoute } from "../api/client";
 import { PreviewSample } from "../components/PreviewSample";
+import { SafeNote } from "../components/SafeNote";
 import type { ArtifactItem, AuthState, DomainRecord, PackMeta, QuotaLedgerEntry, RecordNote, WorkflowTransition, } from "../types";
 export interface RecordDetailPageProps {
     meta: PackMeta;
@@ -477,10 +478,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                     <hr className="divider"/>
                     <div className="stack-sm">
                       <span className="form-label">Record Intake Notes</span>
-                      {/* F0x: record.notes is free-text supplied by any caller with 'edit' access
-                          and was previously injected as raw HTML; .note-body already preserves
-                          line breaks (white-space: pre-wrap), so plain text rendering is lossless. */}
-                      {(<div className="note-body">{record.notes}</div>)}
+                      <SafeNote rich className="note-body" text={record.notes}/>
                     </div>
                   </>)}
               </div>
@@ -655,10 +653,7 @@ export function RecordDetailPage({ meta, auth }: RecordDetailPageProps) {
                           </span>
                           <span>{formatDate(note.created_at)}</span>
                         </div>
-                        {/* F0x: note.body is free text any user with note-write access can submit
-                            (author_user_id is not the viewer) and was previously injected as raw
-                            HTML regardless of content_format - a stored XSS via any note author. */}
-                        {(<div className="note-body" data-content-format={note.content_format || "plain"}>{note.body}</div>)}
+                        <SafeNote className="note-body" text={note.body} contentFormat={note.content_format}/>
                       </div>))}
                   </div>)}
 
