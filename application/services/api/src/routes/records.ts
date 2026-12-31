@@ -796,6 +796,39 @@ export function createRecordsRouter(ctx: AppContext): Router {
             "quota_reservation";
         const requestKey = getBodyString(body, "requestKey", "request_key")?.trim() || null;
         try {
+            // F0x: requestKey was accepted and stored on the ledger row (clearly meant as a
+            // client-supplied idempotency key — the field exists in the schema, the GraphQL
+            // type, and the serialized response) but was never checked before reserving, so a
+            // retried or replayed request with the same requestKey deducted quota again each
+            // time. Replaying one already produces its original result, with no new deduction.
+            if (requestKey) {
+                const priorRes = await ctx.pool.query<{ record: DomainRecordRow; entry: QuotaLedgerRow }>(`
+                    SELECT row_to_json(r) AS record, row_to_json(l) AS entry
+                    FROM quota_ledgers l
+                    JOIN domain_records r ON r.record_id = l.record_id AND r.tenant_id = l.tenant_id
+                    WHERE l.record_id = $1 AND l.tenant_id = $2 AND l.actor_user_id = $3
+                      AND l.request_key = $4
+                    ORDER BY l.ledger_id ASC LIMIT 1`,
+                    [recordId, auth.tenantId, auth.userId, requestKey]);
+                if (priorRes.rows.length) {
+                    const { record: priorRecord, entry: priorEntry } = priorRes.rows[0];
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: auth.tenantId, actorUserId: auth.userId, actorRole: auth.role,
+                        eventType: "record.quota.reserve", targetType: "domain_record",
+                        targetId: recordId, status: "ok",
+                        details: {
+                            replayed: true, requested: amount, reason, requestKey,
+                            ledgerId: toNumericId(priorEntry.ledger_id),
+                        },
+                    }).catch(() => undefined);
+                    res.json({
+                        record: serializeRecord(priorRecord),
+                        ledgerEntry: serializeLedgerEntry(priorEntry),
+                        replayed: true,
+                    });
+                    return;
+                }
+            }
             // Bind permission, quota change and ledger insertion to one statement.
             const result = await ctx.pool.query<{ record: DomainRecordRow; entry: QuotaLedgerRow }>(`
                 WITH reserved AS (

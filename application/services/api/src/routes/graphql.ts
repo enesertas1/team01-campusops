@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { Router, type Request, type Response } from "express";
-import { buildSchema, graphql } from "graphql";
+import { buildSchema, execute, NoSchemaIntrospectionCustomRule, parse, specifiedRules, validate, GraphQLError, } from "graphql";
 import type { AppContext, AuthContext } from "../types";
 import { addRecordNoteInDb, readRecordNotes, transitionRecordInDb, type ArtifactRow, type DomainRecordRow, type QuotaLedgerRow, type RecordNoteRow, type WorkflowTransitionRow, } from "./records";
 interface TenantRow {
@@ -736,9 +736,27 @@ export function createGraphqlRouter(ctx: AppContext): Router {
                 }
                 operationName = body.operationName;
             }
-            const result = await graphql({
+            // F0x: introspection was never disabled, so any caller — authenticated or not,
+            // since this route has no requireAuth guard — could run `{ __schema { ... } }`
+            // and dump the full API schema (types, fields, mutations) for reconnaissance.
+            // `graphql()`'s convenience wrapper has no `validationRules` option, so
+            // validation is run explicitly with the extra rule added to the defaults.
+            let document;
+            try {
+                document = parse(query);
+            }
+            catch (err) {
+                res.status(200).json({ errors: [err instanceof GraphQLError ? err : new GraphQLError(String(err))] });
+                return;
+            }
+            const validationErrors = validate(schema, document, [...specifiedRules, NoSchemaIntrospectionCustomRule]);
+            if (validationErrors.length > 0) {
+                res.status(200).json({ errors: validationErrors });
+                return;
+            }
+            const result = await execute({
                 schema,
-                source: query,
+                document,
                 rootValue,
                 contextValue: { auth: req.auth, req } satisfies GraphqlRequestContext,
                 variableValues,

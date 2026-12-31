@@ -78,3 +78,10 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Compare the collected evidence with the Week 12 requirements and add what was missing.
   **Output used:** An optional trace mode in `tests/local.mjs` and `tests/collect-traces.sh`, which save each request, response and PostgreSQL readback with credentials masked.
+
+## Remaining boundaries: source review
+
+2026-12-30, Barış Hansu, Claude
+
+- **Task:** Review the boundaries that had no finished case: OAuth, note rendering, recovery link and cache, XML import, URL preview and the AI assistant.
+  **Output used:** Candidate fixes and tests for F04, F10, F11, F13, F14, F17 and F18, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.

@@ -69,6 +69,9 @@ export function loadWorkerConfig(): WorkerConfig {
             "campusops-internal-status-token-2026",
         collectorUrl: stripTrailingSlashes(process.env.COLLECTOR_URL || "http://collector.campusops.internal:3006"),
         fetchAllowedHosts: parseFetchAllowedHosts(process.env.FETCH_ALLOWED_HOSTS || ""),
+        xmlEntityFixtureDir: process.env.XML_ENTITY_FIXTURE_DIR
+            ? stripTrailingSlashes(process.env.XML_ENTITY_FIXTURE_DIR)
+            : "",
         queueKey: QUEUE_KEY,
         brpopTimeoutSec: BRPOP_TIMEOUT_SEC,
         sweepIntervalMs: SWEEP_INTERVAL_MS,

@@ -33,6 +33,9 @@ export interface WorkerConfig {
     internalStatusToken: string;
     collectorUrl: string;
     fetchAllowedHosts: FetchAllowlistConfig;
+    // Absolute directory external XML entities may read from. Empty disables
+    // file:// entity resolution entirely (the secure default).
+    xmlEntityFixtureDir: string;
     queueKey: string;
     brpopTimeoutSec: number;
     sweepIntervalMs: number;

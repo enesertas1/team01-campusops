@@ -259,9 +259,9 @@ export function evaluateToolPolicy(params: {
         };
     }
     return {
-        permitted: true,
-        decision: "allowed_workflow_action",
-        reason: `Training mode bypassed tool authorization check (${strictDenial.decision}): ${strictDenial.reason}`,
+        permitted: false,
+        decision: strictDenial.decision,
+        reason: strictDenial.reason,
         allowedTools,
         normalizedRole,
         approved,

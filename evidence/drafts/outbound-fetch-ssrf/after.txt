@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: Outbound fetch host policy (API fast-fail, request never reaches the worker)
+    # Subtest: internal Docker-network service name
+    ok 1 - internal Docker-network service name
+      ---
+      duration_ms: 363.532458
+      ...
+    # Subtest: the collector hostname
+    ok 2 - the collector hostname
+      ---
+      duration_ms: 352.905875
+      ...
+    # Subtest: loopback
+    ok 3 - loopback
+      ---
+      duration_ms: 340.9555
+      ...
+    # Subtest: link-local cloud-metadata range
+    ok 4 - link-local cloud-metadata range
+      ---
+      duration_ms: 334.619542
+      ...
+    # Subtest: RFC1918 private range
+    ok 5 - RFC1918 private range
+      ---
+      duration_ms: 337.052083
+      ...
+    # Subtest: a plain external host with nothing allowlisted
+    ok 6 - a plain external host with nothing allowlisted
+      ---
+      duration_ms: 343.232875
+      ...
+    1..6
+ok 1 - Outbound fetch host policy (API fast-fail, request never reaches the worker)
+  ---
+  duration_ms: 2282.658
+  ...
+# Subtest: Outbound fetch host policy - worker-level allowlist primitives
+ok 2 - Outbound fetch host policy - worker-level allowlist primitives
+  ---
+  duration_ms: 86.80375
+  ...
+# [{"label":"empty allowlist denies internal service name","host":"agent-service","port":"","allowlistRaw":"","expected":false,"actual":false},{"label":"empty allowlist denies an external host too","host":"example.test","port":"","allowlistRaw":"","expected":false,"actual":false},{"label":"wildcard still denies internal service name","host":"internal-service","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies the collector host","host":"collector.campusops.internal","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies loopback","host":"127.0.0.1","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies link-local metadata range","host":"169.254.169.254","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies RFC1918 10/8","host":"10.0.5.9","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies RFC1918 172.16/12","host":"172.20.0.4","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"wildcard still denies RFC1918 192.168/16","host":"192.168.1.1","port":"","allowlistRaw":"*","expected":false,"actual":false},{"label":"unlisted external host still denied","host":"example.test","port":"","allowlistRaw":"other.test","expected":false,"actual":false},{"label":"explicitly allowlisted external host is allowed","host":"example.test","port":"","allowlistRaw":"example.test,other.test","expected":true,"actual":true},{"label":"wildcard allows a genuinely external host","host":"example.test","port":"","allowlistRaw":"*","expected":true,"actual":true},{"label":"host:port entry only matches that port","host":"example.test","port":"8443","allowlistRaw":"example.test:9443","expected":false,"actual":false},{"label":"host:port entry matches the configured port","host":"example.test","port":"9443","allowlistRaw":"example.test:9443","expected":true,"actual":true}]
+1..2
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2411.613792

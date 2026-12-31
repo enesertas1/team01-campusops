@@ -12,21 +12,21 @@ section exist.
 | F01 | Identity, access, session | Record detail | Verified |
 | F02 | Identity, access, session | Record export | Verified |
 | F03 | Identity, access, session | Session and logout | Verified |
-| F04 | API and query layer | OAuth login | Open |
+| F04 | API and query layer | OAuth login | Fix incomplete, evidence pending |
 | F05 | API and query layer | JWT verification | Verified |
 | F06 | API and query layer | GraphQL permissions | Verified |
 | F07 | API and query layer | Record list filter | Verified |
 | F08 | Workflow and concurrency | State transition | Verified |
 | F09 | Workflow and concurrency | Quota reservation | Verified |
-| F10 | Client and HTTP | Note rendering and CSP | Open |
-| F11 | Client and HTTP | Recovery link host and cache | Open |
+| F10 | Client and HTTP | Note rendering and CSP | Fix incomplete, evidence pending |
+| F11 | Client and HTTP | Recovery link host and cache | Fix incomplete, evidence pending |
 | F12 | Files, XML, fetch | Artifact download path | Verified |
-| F13 | Files, XML, fetch | XML import | Open |
-| F14 | Files, XML, fetch | URL preview fetch | Open |
+| F13 | Files, XML, fetch | XML import | Fixed in code, evidence pending |
+| F14 | Files, XML, fetch | URL preview fetch | Fix incomplete, evidence pending |
 | F15 | Components and workload | Report filter component | Verified |
 | F16 | Components and workload | Internal service token | Open |
-| F17 | AI assistant | Summarize | Open |
-| F18 | AI assistant | Execute | Open |
+| F17 | AI assistant | Summarize | Fix incomplete, evidence pending |
+| F18 | AI assistant | Execute | Fixed in code, evidence pending |
 
 ## Scenarios
 

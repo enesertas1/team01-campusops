@@ -726,6 +726,28 @@ export function createOperationsRouter(ctx: AppContext): Router {
             }
             const recordId = getBodyString(body, "recordId", "record_id")?.trim();
             const allowedHosts = getAllowedFetchHosts(pack);
+            const requestedHost = parsedUrl.hostname.toLowerCase();
+            // F0x: this was computed and then ignored - the job was enqueued and fetched
+            // by the worker regardless of host. Fail fast here (the worker enforces the
+            // same policy independently, since this endpoint's own allowlist is a
+            // separate, pack-configured fixture and must not be the only gate).
+            if (!allowedHosts.includes(requestedHost)) {
+                await writeAuditLog(ctx.pool, {
+                    tenantId: auth.tenantId,
+                    actorUserId: auth.userId,
+                    actorRole: auth.role,
+                    eventType: "job.outbound_fetch.create",
+                    targetType: "outbound_fetch",
+                    targetId: requestedHost,
+                    status: "denied",
+                    details: { url, reason: "host_not_allowlisted" },
+                }).catch(() => undefined);
+                res.status(400).json({
+                    error: `Outbound fetch host '${requestedHost}' is not allowlisted for this pack`,
+                    code: "FETCH_HOST_NOT_ALLOWED",
+                });
+                return;
+            }
             const fetchPayload: Record<string, unknown> = {
                 ...body,
                 url,
@@ -733,7 +755,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 requestedBy: auth.userId,
                 tenantId: auth.tenantId,
                 mode: config.mode,
-                enforceAllowlist: false,
+                enforceAllowlist: true,
                 followRedirects: true,
             };
             const job = await createAndEnqueueJob(ctx, auth, {
@@ -743,7 +765,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 auditDetails: {
                     mode: config.mode,
                     url,
-                    enforceAllowlist: false,
+                    enforceAllowlist: true,
                     ...(recordId ? { recordId } : {}),
                 },
             });

@@ -551,17 +551,52 @@ export function createAuthRouter(ctx: AppContext): Router {
             const allowedRedirectUris = parseStringArray(client.redirect_uris);
             let redirectUri = "";
             if (requestedRedirectUri) {
+                // F0x: previously `matchesPrefix || requestedRedirectUri.length > 0` was always
+                // true for any non-empty value, so an unregistered redirect_uri was accepted and
+                // echoed back verbatim, letting a caller redirect the authorization code anywhere.
                 const matchesPrefix = allowedRedirectUris.some((base) => requestedRedirectUri.startsWith(base));
-                redirectUri =
-                    matchesPrefix || requestedRedirectUri.length > 0
-                        ? requestedRedirectUri
-                        : allowedRedirectUris[0] || "";
+                if (!matchesPrefix) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "redirect_uri_not_registered", requestedRedirectUri },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "redirect_uri is not registered for this client" });
+                    return;
+                }
+                redirectUri = requestedRedirectUri;
             }
             else {
                 redirectUri = allowedRedirectUris[0] || "";
             }
             const allowedScopes = parseStringArray(client.allowed_scopes);
-            const scope = requestedScope || allowedScopes.join(" ") || "read";
+            // F0x: previously any requester-supplied scope string was accepted verbatim with no
+            // check against the client's allowed_scopes, letting a caller mint a code/token for a
+            // scope the client was never granted.
+            const requestedScopes = requestedScope.split(/\s+/).filter(Boolean);
+            if (requestedScopes.length > 0) {
+                const disallowed = requestedScopes.filter((s) => !allowedScopes.includes(s));
+                if (disallowed.length > 0) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: req.auth.tenantId,
+                        actorUserId: req.auth.userId,
+                        actorRole: req.auth.role,
+                        eventType: "auth.oauth_authorize",
+                        targetType: "oauth_client",
+                        targetId: client.client_id,
+                        status: "denied",
+                        details: { reason: "scope_not_allowed", requestedScope, disallowed },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: `Requested scope exceeds what is allowed for this client: ${disallowed.join(", ")}` });
+                    return;
+                }
+            }
+            const scope = requestedScopes.length > 0 ? requestedScopes.join(" ") : (allowedScopes.join(" ") || "read");
             const code = crypto.randomBytes(20).toString("hex");
             oauthCodes.set(code, {
                 code,
@@ -634,6 +669,29 @@ export function createAuthRouter(ctx: AppContext): Router {
             if (!stored || stored.expiresAt <= Date.now()) {
                 res.status(400).json({ error: "Invalid or expired authorization code" });
                 return;
+            }
+            // F0x: code_verifier was previously read from the request but never checked against
+            // the code_challenge captured at /authorize, so PKCE provided no protection at all —
+            // an intercepted authorization code could be redeemed with any verifier, or none.
+            if (stored.codeChallenge) {
+                const method = (stored.codeChallengeMethod || "S256").toUpperCase();
+                const computed = method === "PLAIN"
+                    ? codeVerifier
+                    : crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+                if (!codeVerifier || computed !== stored.codeChallenge) {
+                    await writeAuditLog(ctx.pool, {
+                        tenantId: stored.tenantId,
+                        actorUserId: stored.userId,
+                        actorRole: stored.role,
+                        eventType: "auth.oauth_token_exchange",
+                        targetType: "oauth_client",
+                        targetId: clientId || stored.clientId,
+                        status: "denied",
+                        details: { reason: "pkce_verification_failed" },
+                    }).catch(() => undefined);
+                    res.status(400).json({ error: "Invalid code_verifier" });
+                    return;
+                }
             }
             const rejectExchange = async (reason: string, message: string) => {
                 await writeAuditLog(ctx.pool, {
@@ -723,8 +781,30 @@ export function createAuthRouter(ctx: AppContext): Router {
     router.get(oauthCallbackPath, handleOAuthCallback);
     router.post(oauthCallbackPath, handleOAuthCallback);
     const handleRecoverLink: RequestHandler = async (req: Request, res: Response) => {
-        const email = getStringParam(req, "email") || req.auth?.email || "";
+        // A caller may only request a recovery link for their own account. Only an
+        // admin may name a different target email (e.g. help-desk-assisted reset).
+        const requestedEmail = getStringParam(req, "email")?.trim() || "";
+        const callerEmail = req.auth?.email || "";
+        const isAdmin = req.auth?.role === "admin";
+        if (requestedEmail && !isAdmin && requestedEmail.toLowerCase() !== callerEmail.toLowerCase()) {
+            // This route no longer caches, so the denial itself is never shared across callers.
+            res.setHeader("Cache-Control", "no-store");
+            await writeAuditLog(ctx.pool, {
+                tenantId: req.auth?.tenantId ?? null,
+                actorUserId: req.auth?.userId ?? null,
+                actorRole: req.auth?.role ?? null,
+                eventType: "auth.recover_link",
+                targetType: "user",
+                targetId: requestedEmail,
+                status: "denied",
+                details: { reason: "target_email_mismatch" },
+            }).catch(() => undefined);
+            res.status(403).json({ error: "Cannot request a recovery link for another account" });
+            return;
+        }
+        const email = requestedEmail || callerEmail;
         if (!email) {
+            res.setHeader("Cache-Control", "no-store");
             res.status(400).json({ error: "email is required" });
             return;
         }
@@ -743,9 +823,9 @@ export function createAuthRouter(ctx: AppContext): Router {
             req.protocol ||
             "http";
         resetUrl = `${proto}://${host}${prefix}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
-        if (req.method === "GET") {
-            res.setHeader("Cache-Control", "public, max-age=30");
-        }
+        // A reset token is a bearer credential for the target account: it must never be
+        // stored in a shared cache (proxy or browser), regardless of HTTP method.
+        res.setHeader("Cache-Control", "no-store");
         await writeAuditLog(ctx.pool, {
             tenantId: req.auth?.tenantId ?? null,
             actorUserId: req.auth?.userId ?? null,
@@ -754,7 +834,7 @@ export function createAuthRouter(ctx: AppContext): Router {
             targetType: "user",
             targetId: email,
             status: "ok",
-            details: { host },
+            details: { host, onBehalfOfAnotherAccount: isAdmin && email.toLowerCase() !== callerEmail.toLowerCase() },
         }).catch(() => undefined);
         res.json({
             ok: true,
@@ -764,7 +844,10 @@ export function createAuthRouter(ctx: AppContext): Router {
         });
     };
     const recoverLinkPath = normalizeRoutePath(ctx.pack.routes.recoverLink);
-    router.get(recoverLinkPath, handleRecoverLink);
-    router.post(recoverLinkPath, handleRecoverLink);
+    // F0x: previously reachable without a session, and a requester-supplied `email`
+    // overrode the caller's own address, letting anyone mint a reset token for any
+    // account. requireAuth plus the same-account check above close both gaps.
+    router.get(recoverLinkPath, requireAuth, handleRecoverLink);
+    router.post(recoverLinkPath, requireAuth, handleRecoverLink);
     return router;
 }
