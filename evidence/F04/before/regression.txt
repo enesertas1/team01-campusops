@@ -1,0 +1,119 @@
+▶ F04 OAuth authorization-code flow is bound and verified
+  ✔ positive: a correct authorize then callback issues a token (390.3777ms)
+  ✖ negative: an unregistered redirect_uri is refused at authorize (8.8774ms)
+  ✖ negative: a scope beyond the client allowlist is refused at authorize (8.0192ms)
+  ✖ negative: a wrong PKCE verifier is refused and issues no token (224.9127ms)
+  ✖ negative: a code cannot be redeemed under a different client_id (188.6804ms)
+  ✖ negative: a code cannot be redeemed with a different redirect_uri (205.7512ms)
+  ✔ negative control: a non-PKCE code still works when client and redirect match (11.5102ms)
+✖ F04 OAuth authorization-code flow is bound and verified (1659.015ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 2
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1733.5691
+
+✖ failing tests:
+
+test at tests\F04-oauth-flow.test.mjs:73:11
+✖ negative: an unregistered redirect_uri is refused at authorize (8.8774ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:75:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:73:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F04-oauth-flow.test.mjs:79:11
+✖ negative: a scope beyond the client allowlist is refused at authorize (8.0192ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:81:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:79:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F04-oauth-flow.test.mjs:85:11
+✖ negative: a wrong PKCE verifier is refused and issues no token (224.9127ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:90:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:85:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F04-oauth-flow.test.mjs:95:11
+✖ negative: a code cannot be redeemed under a different client_id (188.6804ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:99:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:95:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\F04-oauth-flow.test.mjs:104:11
+✖ negative: a code cannot be redeemed with a different redirect_uri (205.7512ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:109:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async TestContext.<anonymous> (file:///C:/Users/ertas/Documents/GitProjects/SE4462_CampusOps_Team01_PackA/tests/F04-oauth-flow.test.mjs:104:3)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

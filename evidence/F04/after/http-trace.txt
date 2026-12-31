@@ -1,0 +1,118 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+PostgreSQL> SELECT json_build_object( 'clientId', client_id, 'tenantId', tenant_id, 'redirectUris', redirect_uris, 'allowedScopes', allowed_scopes) FROM oauth_clients WHERE client_id = :'id'
+variables: {"id":"campusops-a-portal"}
+result: {"clientId" : "campusops-a-portal", "tenantId" : "A-EQ-T1", "redirectUris" : ["http://127.0.0.1:8080/auth/equipment/oauth/callback", "http://localhost:8080/auth/equipment/oauth/callback"], "allowedScopes" : ["read:assets", "write:assets", "profile"]}
+
+PostgreSQL> SELECT json_build_object( 'clientId', client_id, 'tenantId', tenant_id, 'redirectUris', redirect_uris, 'allowedScopes', allowed_scopes) FROM oauth_clients WHERE client_id = :'id'
+variables: {"id":"campusops-a-partner"}
+result: {"clientId" : "campusops-a-partner", "tenantId" : "A-EQ-T2", "redirectUris" : ["http://127.0.0.1:8080/auth/equipment/oauth/callback", "http://localhost:8080/auth/equipment/oauth/callback"], "allowedScopes" : ["read:assets", "profile"]}
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"2pVSoojhIlBGAA7SEZ2FMoQqzOInFdzfxDY53FZqRKA","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"code":"8d5dc5ff1cc088e5741a57673e6fd56feb3cb4b4","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
+variables: {}
+result: 28
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"8d5dc5ff1cc088e5741a57673e6fd56feb3cb4b4","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"FS9z92bAVfjvV2RrSuVay2-_Cj_vU2749tWFsEtts-w"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object( 'status', status, 'reason', details->>'reason') ORDER BY audit_id), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND event_type = 'auth.oauth_token_exchange' AND actor_user_id = :'actor'
+variables: {"since":28,"actor":"A-EQ-T1-MEMBER"}
+result: [{"status" : "ok", "reason" : null}]
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback.attacker.example","scope":"read:assets","codeChallenge":"3d8WKLhoCn-a6i2BC0HGgySNYeaCmei8U16ZLmFofkU","codeChallengeMethod":"S256"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"redirect_uri is not registered for this client"}
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"admin:all","codeChallenge":"K2vuzwwE-7qtH8kcxrqlrQS4KX2bOJf2pCD-gjNFfiE","codeChallengeMethod":"S256"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Requested scope exceeds what is allowed for this client: admin:all"}
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"QyMaE9_2nCs_lVA571cqvgVLQaawViY0_J1jt6y8cUE","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"code":"886f2f45872ca228c01e81f31db0a200e9bbd553","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
+variables: {}
+result: 32
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"886f2f45872ca228c01e81f31db0a200e9bbd553","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"0V5MfSmm0xiMGsTLMwacUAny4Xmqw5zaNfDsErfbysc"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"Invalid code_verifier"}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object( 'status', status, 'reason', details->>'reason') ORDER BY audit_id), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND event_type = 'auth.oauth_token_exchange' AND actor_user_id = :'actor'
+variables: {"since":32,"actor":"A-EQ-T1-MEMBER"}
+result: [{"status" : "denied", "reason" : "pkce_verification_failed"}]
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"SgRMufMx_Gfo8uZs-pnVprAHNJkH_fdeyHDvLEmOMGs","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"code":"3d857f65ea69f8fff3287e4902590803cb10f439","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
+variables: {}
+result: 34
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"3d857f65ea69f8fff3287e4902590803cb10f439","clientId":"campusops-a-partner","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","codeVerifier":"-mSWc6DUXrPhG8Xk5cQ86MgONisCZ0dA6lUstAXRcXY"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"client_id does not match the client the code was issued to"}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object( 'status', status, 'reason', details->>'reason') ORDER BY audit_id), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND event_type = 'auth.oauth_token_exchange' AND actor_user_id = :'actor'
+variables: {"since":34,"actor":"A-EQ-T1-MEMBER"}
+result: [{"status" : "denied", "reason" : "client_id_mismatch"}]
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","codeChallenge":"69sntX1S6whtvYDppm3U_jZ9TRMWlWeLwsMM55uAGLQ","codeChallengeMethod":"S256"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"code":"26ff986055d42448ca3a19fd635b12b644740987","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+PostgreSQL> SELECT coalesce(max(audit_id),0) FROM audit_logs
+variables: {}
+result: 36
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"26ff986055d42448ca3a19fd635b12b644740987","clientId":"campusops-a-portal","redirectUri":"http://localhost:8080/auth/equipment/oauth/callback","codeVerifier":"fQ4SYJmAfgxq3twaGfE_F2Ui2BebNXB0A4c086T_iHA"}
+< HTTP 400 application/json; charset=utf-8
+< {"error":"redirect_uri does not match the one used to obtain the code"}
+
+PostgreSQL> SELECT coalesce(json_agg(json_build_object( 'status', status, 'reason', details->>'reason') ORDER BY audit_id), '[]'::json) FROM audit_logs WHERE audit_id > :'since' AND event_type = 'auth.oauth_token_exchange' AND actor_user_id = :'actor'
+variables: {"since":36,"actor":"A-EQ-T1-MEMBER"}
+result: [{"status" : "denied", "reason" : "redirect_uri_mismatch"}]
+
+> POST /auth/equipment/oauth/authorize
+> auth: session cookie, CSRF token
+> {"clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"code":"4e51c5678124f4c96c0c019b12e305a3768cf86c","clientId":"campusops-a-portal","clientName":"Equipment and Room Operations Portal OAuth Client","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","expiresInSeconds":300}
+
+> POST /auth/equipment/oauth/callback
+> auth: session cookie, CSRF token
+> {"code":"4e51c5678124f4c96c0c019b12e305a3768cf86c","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"tokenType":"Bearer","accessToken":"[masked]","token":"[masked]","clientId":"campusops-a-portal","redirectUri":"http://127.0.0.1:8080/auth/equipment/oauth/callback","scope":"read:assets","user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"}}
+

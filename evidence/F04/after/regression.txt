@@ -1,0 +1,17 @@
+▶ F04 OAuth authorization-code flow is bound and verified
+  ✔ positive: a correct authorize then callback issues a token (402.5787ms)
+  ✔ negative: an unregistered redirect_uri is refused at authorize (8.2152ms)
+  ✔ negative: a scope beyond the client allowlist is refused at authorize (6.9909ms)
+  ✔ negative: a wrong PKCE verifier is refused and issues no token (379.6902ms)
+  ✔ negative: a code cannot be redeemed under a different client_id (380.4757ms)
+  ✔ negative: a code cannot be redeemed with a different redirect_uri (408.0613ms)
+  ✔ negative control: a non-PKCE code still works when client and redirect match (13.6758ms)
+✔ F04 OAuth authorization-code flow is bound and verified (2234.5294ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2304.4193

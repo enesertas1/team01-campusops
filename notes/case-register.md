@@ -12,7 +12,7 @@ section exist.
 | F01 | Identity, access, session | Record detail | Verified |
 | F02 | Identity, access, session | Record export | Verified |
 | F03 | Identity, access, session | Session and logout | Verified |
-| F04 | API and query layer | OAuth login | Fix incomplete, evidence pending |
+| F04 | API and query layer | OAuth login | Verified |
 | F05 | API and query layer | JWT verification | Verified |
 | F06 | API and query layer | GraphQL permissions | Verified |
 | F07 | API and query layer | Record list filter | Verified |

@@ -551,11 +551,9 @@ export function createAuthRouter(ctx: AppContext): Router {
             const allowedRedirectUris = parseStringArray(client.redirect_uris);
             let redirectUri = "";
             if (requestedRedirectUri) {
-                // F0x: previously `matchesPrefix || requestedRedirectUri.length > 0` was always
-                // true for any non-empty value, so an unregistered redirect_uri was accepted and
-                // echoed back verbatim, letting a caller redirect the authorization code anywhere.
-                const matchesPrefix = allowedRedirectUris.some((base) => requestedRedirectUri.startsWith(base));
-                if (!matchesPrefix) {
+                // The redirect_uri must be one of the client's registered values exactly. A prefix
+                // match would let a caller append to a registered URI and redirect the code elsewhere.
+                if (!allowedRedirectUris.includes(requestedRedirectUri)) {
                     await writeAuditLog(ctx.pool, {
                         tenantId: req.auth.tenantId,
                         actorUserId: req.auth.userId,
@@ -726,8 +724,21 @@ export function createAuthRouter(ctx: AppContext): Router {
                 res.status(400).json({ error: "OAuth client is no longer active" });
                 return;
             }
-            const effectiveClientId = clientId || stored.clientId;
-            const effectiveRedirectUri = redirectUri || stored.redirectUri;
+            // RFC 6749 §4.1.3: the token request must present the same client_id and redirect_uri
+            // the code was issued to. Previously a caller-supplied value replaced the stored one with
+            // no check, so a code issued to one client/redirect could be redeemed by another.
+            if (clientId && clientId !== stored.clientId) {
+                await rejectExchange("client_id_mismatch",
+                    "client_id does not match the client the code was issued to");
+                return;
+            }
+            if (redirectUri && redirectUri !== stored.redirectUri) {
+                await rejectExchange("redirect_uri_mismatch",
+                    "redirect_uri does not match the one used to obtain the code");
+                return;
+            }
+            const effectiveClientId = stored.clientId;
+            const effectiveRedirectUri = stored.redirectUri;
             const token = signUserJwt({
                 sub: stored.userId,
                 tenantId: stored.tenantId,

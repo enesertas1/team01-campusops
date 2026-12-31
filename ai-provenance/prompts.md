@@ -23,6 +23,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check on both versions whether a session still works after logout.
   **Output used:** `tests/F03-session-logout.test.mjs`, which reads the session row from PostgreSQL before and after logout, and the case section in `report/cases/F03.md`.
 
+## F04 — OAuth authorization-code flow is unbound and unverified
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Review the OAuth authorization-code flow for redirect_uri, scope, PKCE and code binding, and prove each on both versions.
+  **Output used:** The checks in `application/services/api/src/auth.ts`, `tests/F04-oauth-flow.test.mjs`, and the case section in `report/cases/F04.md`. The GraphQL introspection hardening from the same review moved to `tests/graphql-introspection.test.mjs`.
+
 ## F05 — Bearer token accepted without a valid signature
 
 2026-12-30, Enes Çağrı Ertaş, Claude
