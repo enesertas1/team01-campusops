@@ -1,0 +1,118 @@
+> POST /auth/login
+> auth: none
+> {"email":"member.t1@equipment.campusops.local","password":"[masked]"}
+< HTTP 200 application/json; charset=utf-8
+< {"ok":true,"user":{"userId":"A-EQ-T1-MEMBER","tenantId":"A-EQ-T1","email":"member.t1@equipment.campusops.local","displayName":"Equipment and Room Operations Member T1","role":"member","domainRoleTitle":"member"},"token":"[masked]","csrfToken":"[masked]"}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<record><title>Projector cart</title><state>allocated</state></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-0b7a8552-909b-4587-80bd-760cc439f8ae","jobId":"job-0b7a8552-909b-4587-80bd-760cc439f8ae","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<record><title>Projector cart</title><state>allocated</state></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:34.525Z","createdAt":"2026-12-31T14:20:34.525Z","updated_at":"2026-12-31T14:20:34.525Z","updatedAt":"2026-12-31T14:20:34.525Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-0b7a8552-909b-4587-80bd-760cc439f8ae","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-0b7a8552-909b-4587-80bd-760cc439f8ae","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "completed", "error" : null, "fields" : {"state": "allocated", "title": "Projector cart"}, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<?xml version=\"1.0\"?><record><title>Lab A &amp; B &#169;</title></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-00ca281d-70d5-4ee3-b409-37fdd75bbb9f","jobId":"job-00ca281d-70d5-4ee3-b409-37fdd75bbb9f","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><record><title>Lab A &amp; B &#169;</title></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:35.451Z","createdAt":"2026-12-31T14:20:35.451Z","updated_at":"2026-12-31T14:20:35.451Z","updatedAt":"2026-12-31T14:20:35.451Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-00ca281d-70d5-4ee3-b409-37fdd75bbb9f","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-00ca281d-70d5-4ee3-b409-37fdd75bbb9f","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "completed", "error" : null, "fields" : {"title": "Lab A & B ©"}, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"file:///app/package.json\"> ]><record><notes>&item;</notes></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-0132ea91-5366-4051-8da0-ce7db3e7b9c2","jobId":"job-0132ea91-5366-4051-8da0-ce7db3e7b9c2","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"file:///app/package.json\"> ]><record><notes>&item;</notes></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:36.340Z","createdAt":"2026-12-31T14:20:36.340Z","updated_at":"2026-12-31T14:20:36.340Z","updatedAt":"2026-12-31T14:20:36.340Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-0132ea91-5366-4051-8da0-ce7db3e7b9c2","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-0132ea91-5366-4051-8da0-ce7db3e7b9c2","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "failed", "error" : "XML import does not accept a document type definition (DTD) or entities", "fields" : null, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> {"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"file:///app/package.json\"> ]><record><notes>&item;</notes></record>"}
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-bbe72a0c-6df4-4376-80ad-4c8f0ba13dbd","jobId":"job-bbe72a0c-6df4-4376-80ad-4c8f0ba13dbd","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"file:///app/package.json\"> ]><record><notes>&item;</notes></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/json","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:37.225Z","createdAt":"2026-12-31T14:20:37.225Z","updated_at":"2026-12-31T14:20:37.225Z","updatedAt":"2026-12-31T14:20:37.225Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-bbe72a0c-6df4-4376-80ad-4c8f0ba13dbd","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-bbe72a0c-6df4-4376-80ad-4c8f0ba13dbd","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "failed", "error" : "XML import does not accept a document type definition (DTD) or entities", "fields" : null, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"http://internal-service:3005/healthz\"> ]><record><notes>&item;</notes></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-e4d86814-cbad-4ce2-b5ea-dd2483c885e7","jobId":"job-e4d86814-cbad-4ce2-b5ea-dd2483c885e7","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY item SYSTEM \"http://internal-service:3005/healthz\"> ]><record><notes>&item;</notes></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:38.142Z","createdAt":"2026-12-31T14:20:38.142Z","updated_at":"2026-12-31T14:20:38.142Z","updatedAt":"2026-12-31T14:20:38.142Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-e4d86814-cbad-4ce2-b5ea-dd2483c885e7","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-e4d86814-cbad-4ce2-b5ea-dd2483c885e7","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "failed", "error" : "XML import does not accept a document type definition (DTD) or entities", "fields" : null, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY % item SYSTEM \"http://internal-service:3005/healthz\"> %item; ]><record><notes>x</notes></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-4e1d9172-2205-4fb0-90dc-5c682fddb566","jobId":"job-4e1d9172-2205-4fb0-90dc-5c682fddb566","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY % item SYSTEM \"http://internal-service:3005/healthz\"> %item; ]><record><notes>x</notes></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:39.091Z","createdAt":"2026-12-31T14:20:39.091Z","updated_at":"2026-12-31T14:20:39.091Z","updatedAt":"2026-12-31T14:20:39.091Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-4e1d9172-2205-4fb0-90dc-5c682fddb566","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-4e1d9172-2205-4fb0-90dc-5c682fddb566","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "failed", "error" : "XML import does not accept a document type definition (DTD) or entities", "fields" : null, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY a \"&b;&b;\"><!ENTITY b \"nested-value\"> ]><record><notes>&a;</notes></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-9e32e3a4-8d31-4c5e-a042-7dfe103cb708","jobId":"job-9e32e3a4-8d31-4c5e-a042-7dfe103cb708","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<?xml version=\"1.0\"?><!DOCTYPE record [ <!ENTITY a \"&b;&b;\"><!ENTITY b \"nested-value\"> ]><record><notes>&a;</notes></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:39.996Z","createdAt":"2026-12-31T14:20:39.996Z","updated_at":"2026-12-31T14:20:39.996Z","updatedAt":"2026-12-31T14:20:39.996Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-9e32e3a4-8d31-4c5e-a042-7dfe103cb708","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-9e32e3a4-8d31-4c5e-a042-7dfe103cb708","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "failed", "error" : "XML import does not accept a document type definition (DTD) or entities", "fields" : null, "entities" : null}
+
+> POST /api/equipment/imports/xml
+> auth: session cookie, CSRF token
+> "<record xmlns:xi=\"http://www.w3.org/2001/XInclude\"><notes>x</notes><xi:include href=\"file:///app/package.json\" parse=\"text\"/></record>"
+< HTTP 202 application/json; charset=utf-8
+< {"job":{"job_id":"job-7ee3c472-af1f-49ee-a94c-2c8364c8b6f6","jobId":"job-7ee3c472-af1f-49ee-a94c-2c8364c8b6f6","tenant_id":"A-EQ-T1","tenantId":"A-EQ-T1","created_by_user_id":"A-EQ-T1-MEMBER","createdByUserId":"A-EQ-T1-MEMBER","job_type":"xml_import","jobType":"xml_import","status":"queued","payload":{"xml":"<record xmlns:xi=\"http://www.w3.org/2001/XInclude\"><notes>x</notes><xi:include href=\"file:///app/package.json\" parse=\"text\"/></record>","mode":"local","allowDtd":false,"tenantId":"A-EQ-T1","contentType":"application/xml","requestedBy":"A-EQ-T1-MEMBER","allowNetworkFetch":false,"allowExternalEntities":false},"result":null,"error_message":null,"errorMessage":null,"created_at":"2026-12-31T14:20:40.976Z","createdAt":"2026-12-31T14:20:40.976Z","updated_at":"2026-12-31T14:20:40.976Z","updatedAt":"2026-12-31T14:20:40.976Z","completed_at":null,"completedAt":null}}
+
+PostgreSQL> SELECT count(*)::int FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor' AND status IN ('completed', 'failed')
+variables: {"job":"job-7ee3c472-af1f-49ee-a94c-2c8364c8b6f6","actor":"A-EQ-T1-MEMBER"}
+result: 1
+
+PostgreSQL> SELECT json_build_object('status', status, 'error', error_message, 'fields', result->'fields', 'entities', result->'resolvedExternalEntities') FROM async_jobs WHERE job_id = :'job' AND created_by_user_id = :'actor'
+variables: {"job":"job-7ee3c472-af1f-49ee-a94c-2c8364c8b6f6","actor":"A-EQ-T1-MEMBER"}
+result: {"status" : "completed", "error" : null, "fields" : {"notes": "x"}, "entities" : null}
+

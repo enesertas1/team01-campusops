@@ -1,0 +1,18 @@
+▶ F13 XML import does not resolve external entities
+  ✔ positive: an ordinary document is imported (928.3424ms)
+  ✔ positive: escaped characters are decoded (929.9975ms)
+  ✔ negative: a file of the worker is not read (951.3392ms)
+  ✔ negative: a file of the worker, sent as JSON is not read (904.0548ms)
+  ✔ negative: an internal service is not read (922.8067ms)
+  ✔ negative: an internal service through a parameter entity is not read (867.6632ms)
+  ✔ control: nested entities are not expanded (905.9548ms)
+  ✔ control: XInclude does not read a file (934.8609ms)
+✔ F13 XML import does not resolve external entities (7562.0947ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7625.8327

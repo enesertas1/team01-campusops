@@ -65,6 +65,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check on both versions whether a crafted download path can read another tenant's file, and review the rest of the artifact feature (upload, list, record detail, GraphQL) for the same gap.
   **Output used:** `tests/F12-artifact-path.test.mjs` and the case section in `report/cases/F12.md`. The other artifact paths already apply the tenant check. The review also led to safe download headers for uploaded files.
 
+## F13 — XML import reads server files and internal services
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Review the XML import for external entities, prove the behavior on both versions and compare the fix with the Week 10 parser guidance.
+  **Output used:** `tests/F13-xml-external-entity.test.mjs`, the DTD refusal in `application/services/worker/src/handlers.ts`, and the case section in `report/cases/F13.md`.
+
 ## F15 — Flagged report filter component is reachable
 
 2026-12-30, Enes Çağrı Ertaş, Claude
@@ -83,5 +90,5 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 2026-12-30, Barış Hansu, Claude
 
-- **Task:** Review the boundaries that had no finished case: OAuth, note rendering, recovery link and cache, XML import, URL preview and the AI assistant.
-  **Output used:** Candidate fixes and tests for F04, F10, F11, F13, F14, F17 and F18, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.
+- **Task:** Review the boundaries that had no finished case: OAuth, note rendering, recovery link and cache, URL preview and the AI assistant.
+  **Output used:** Candidate fixes and tests for F04, F10, F11, F14, F17 and F18, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.

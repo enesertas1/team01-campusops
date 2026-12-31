@@ -1,16 +1,11 @@
 import crypto from "crypto";
 import dns from "dns";
-import fs from "fs";
 import net from "net";
-import path from "path";
-import { fileURLToPath } from "url";
 import { JobExecutionError, type AsyncJobRow, type DomainRecordRow, type JsonObject, type RecordNoteRow, type WorkerContext, } from "./types";
-import { inspectXmlDeclarations, parseBasicXml, type XmlEntityDeclaration, } from "./xml";
+import { inspectXmlDeclarations, parseBasicXml } from "./xml";
 const MAX_HEADER_COUNT = 32;
 const MAX_HEADER_VALUE_CHARS = 256;
 const COLLECTOR_TIMEOUT_MS = 3000;
-const MAX_EXTERNAL_ENTITY_BYTES = 4096;
-const MAX_RESOLVED_ENTITIES = 16;
 const BLOCKED_INTERNAL_HOSTNAMES = new Set([
     "localhost",
     "internal-service",
@@ -645,7 +640,7 @@ async function handleOutboundFetchJob(job: AsyncJobRow, payload: JsonObject, ctx
     // This handler previously fetched any http(s) URL a caller supplied, including
     // internal Docker-network services and link-local/metadata-range addresses
     // (payload.enforceAllowlist was computed by the API but never checked here).
-    // Apply the same destination policy used for XML external entities.
+    // Apply the outbound destination policy.
     if (!isOutboundHostAllowed(parsedUrl.hostname, parsedUrl.port, ctx)) {
         throw new JobExecutionError(`Outbound fetch host '${parsedUrl.hostname}' is not permitted ` +
             "(internal/private destinations are always blocked; add the host to FETCH_ALLOWED_HOSTS to allow it)", {
@@ -935,18 +930,7 @@ async function emitCollectorTelemetry(collectorUrl: string, eventPayload: JsonOb
         };
     }
 }
-interface ResolvedExternalEntityRecord {
-    name: string;
-    uri: string;
-    kind: "http" | "file" | "unsupported";
-    resolved: boolean;
-    httpStatus?: number;
-    byteLength?: number;
-    preview?: string;
-    error?: string;
-}
-// Shared outbound-destination policy for BOTH the direct outbound-fetch job and
-// external XML entity resolution. An internal service name or a private/
+// Outbound-destination policy for the fetch job. An internal service name or a private/
 // link-local/metadata-range IP literal is denied unconditionally - it is never
 // something a FETCH_ALLOWED_HOSTS entry can override. Everything else still
 // requires an explicit match (or an operator-configured wildcard); the
@@ -978,141 +962,6 @@ export function isOutboundHostAllowed(rawHostname: string, port: string, ctx: Wo
     }
     return isHostPortAllowlisted(host, port, ctx);
 }
-function readBoundedLocalFixtureFile(fileUri: string, maxBytes: number, ctx: WorkerContext): {
-    content: string;
-    byteLength: number;
-} {
-    const allowedRoot = ctx.config.xmlEntityFixtureDir
-        ? path.resolve(ctx.config.xmlEntityFixtureDir)
-        : "";
-    if (!allowedRoot) {
-        // Secure default: no directory configured means no file:// entity is
-        // ever resolved, regardless of which path the document requests.
-        throw new Error("Local file entity resolution is disabled (XML_ENTITY_FIXTURE_DIR is not set)");
-    }
-    const filePath = path.resolve(fileURLToPath(fileUri));
-    const relativeToRoot = path.relative(allowedRoot, filePath);
-    if (relativeToRoot === "" || relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot)) {
-        throw new Error("Path outside allowed XML entity fixture directory");
-    }
-    const stats = fs.statSync(filePath);
-    if (!stats.isFile()) {
-        throw new Error("Target path is not a regular file");
-    }
-    const fd = fs.openSync(filePath, "r");
-    try {
-        const buffer = Buffer.alloc(Math.min(stats.size, maxBytes));
-        const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
-        return {
-            content: buffer.subarray(0, bytesRead).toString("utf8"),
-            byteLength: bytesRead,
-        };
-    }
-    finally {
-        fs.closeSync(fd);
-    }
-}
-async function resolveTrainingXmlEntities(xmlRaw: string, declarations: XmlEntityDeclaration[], ctx: WorkerContext): Promise<{
-    entityValues: Record<string, string>;
-    resolvedExternalEntities: ResolvedExternalEntityRecord[];
-}> {
-    const entityValues: Record<string, string> = {};
-    const resolvedExternalEntities: ResolvedExternalEntityRecord[] = [];
-    for (const decl of declarations.slice(0, MAX_RESOLVED_ENTITIES)) {
-        if (decl.kind === "internal") {
-            if (typeof decl.value === "string") {
-                entityValues[decl.name] = decl.value.slice(0, MAX_EXTERNAL_ENTITY_BYTES);
-            }
-            continue;
-        }
-        const uri = (decl.systemId || "").trim();
-        if (!uri) {
-            continue;
-        }
-        const isReferenced = decl.isParameter
-            ? xmlRaw.includes(`%${decl.name};`)
-            : xmlRaw.includes(`&${decl.name};`);
-        if (!isReferenced) {
-            continue;
-        }
-        if (/^https?:\/\//i.test(uri)) {
-            try {
-                const parsed = new URL(uri);
-                if (!isOutboundHostAllowed(parsed.hostname, parsed.port, ctx)) {
-                    resolvedExternalEntities.push({
-                        name: decl.name,
-                        uri,
-                        kind: "http",
-                        resolved: false,
-                        error: "External entity host outside local Docker lab network",
-                    });
-                    continue;
-                }
-                const response = await fetchWithTimeout(parsed.toString(), {
-                    method: "GET",
-                    headers: {
-                        "user-agent": "CampusOps-Worker-XML/1.0",
-                        "x-campusops-caller": "worker",
-                    },
-                    redirect: "follow",
-                }, ctx.config.httpTimeoutMs);
-                const body = await readBoundedResponseBody(response, MAX_EXTERNAL_ENTITY_BYTES);
-                entityValues[decl.name] = body.bodySnippet;
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri: parsed.toString(),
-                    kind: "http",
-                    resolved: true,
-                    httpStatus: response.status,
-                    byteLength: body.previewBytes,
-                    preview: body.bodySnippet.slice(0, 512),
-                });
-            }
-            catch (err) {
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "http",
-                    resolved: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
-            }
-            continue;
-        }
-        if (/^file:\/\//i.test(uri)) {
-            try {
-                const localFile = readBoundedLocalFixtureFile(uri, MAX_EXTERNAL_ENTITY_BYTES, ctx);
-                entityValues[decl.name] = localFile.content;
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "file",
-                    resolved: true,
-                    byteLength: localFile.byteLength,
-                    preview: localFile.content.slice(0, 512),
-                });
-            }
-            catch (err) {
-                resolvedExternalEntities.push({
-                    name: decl.name,
-                    uri,
-                    kind: "file",
-                    resolved: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
-            }
-            continue;
-        }
-        resolvedExternalEntities.push({
-            name: decl.name,
-            uri,
-            kind: "unsupported",
-            resolved: false,
-            error: "Unsupported external entity URI scheme",
-        });
-    }
-    return { entityValues, resolvedExternalEntities };
-}
 async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const xmlRaw = pickString(payload, [
         "xml",
@@ -1125,14 +974,11 @@ async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: Wo
         throw new JobExecutionError("XML import job requires XML content in payload.xml");
     }
     const inspection = inspectXmlDeclarations(xmlRaw);
-    let entityValues: Record<string, string> | undefined;
-    let resolvedExternalEntities: ResolvedExternalEntityRecord[] = [];
-    if (inspection.entities.length > 0) {
-        const resolved = await resolveTrainingXmlEntities(xmlRaw, inspection.entities, ctx);
-        entityValues = resolved.entityValues;
-        resolvedExternalEntities = resolved.resolvedExternalEntities;
+    // Imports carry plain data. A document type definition can load files or URLs, so it is refused.
+    if (inspection.hasDoctype || inspection.hasEntityDeclaration) {
+        throw new JobExecutionError("XML import does not accept a document type definition (DTD) or entities");
     }
-    const parsed = parseBasicXml(xmlRaw, entityValues ? { entityValues } : undefined);
+    const parsed = parseBasicXml(xmlRaw);
     const byteLength = Buffer.byteLength(xmlRaw, "utf8");
     const checksumSha256 = sha256Hex(xmlRaw);
     const parsedAt = new Date().toISOString();
@@ -1178,7 +1024,6 @@ async function handleXmlImportJob(job: AsyncJobRow, payload: JsonObject, ctx: Wo
         hasXmlDeclaration: parsed.hasXmlDeclaration,
         hasDoctype: parsed.hasDoctype,
         hasEntityDeclaration: parsed.hasEntityDeclaration,
-        resolvedExternalEntities,
         fieldCount: Object.keys(parsed.fields).length,
         fields: parsed.fields,
         paths: parsed.paths,

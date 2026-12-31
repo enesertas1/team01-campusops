@@ -30,6 +30,7 @@ links the evidence.
 | API to data | Search text is a bound parameter | List query in `records.ts` | [F07](../report/cases/F07.md) |
 | API to data | Quota check and update are one statement, with a database constraint | Reserve query in `records.ts`, `schema.sql` | [F09](../report/cases/F09.md) |
 | API to data | Downloads stay in the caller's tenant and are sent as attachments | `handleGetArtifact` in `operations.ts` | [F12](../report/cases/F12.md) |
+| API to worker | XML imports with a DTD or entity declaration are refused | `handleXmlImportJob` in the worker's `handlers.ts` | [F13](../report/cases/F13.md) |
 | Queue to worker | Exports are checked for the job creator, not for a tenant in the request | Export route and `handlers.ts` | [F02](../report/cases/F02.md), [C1](../report/cases/C1.md) |
 
 Refused workflow steps, refused reservations and rejected report filters write a
@@ -81,7 +82,7 @@ in the source inventory for comparison.
 
 - **OAuth, recovery links and cache:** F04, F11 and C2.
 - **Note rendering and browser policy:** F10.
-- **XML import, URL preview and internal service scope:** F13, F14, F16 and C3.
+- **URL preview and internal service scope:** F14, F16 and C3.
 - **Agent actions:** F17, F18 and C4. Compare each run with database changes and collector events.
 - **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.
 

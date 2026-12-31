@@ -69,3 +69,7 @@ Enes ran the original code (`campusops-team01-before`, port 18081) and the remed
 - 21:34: F08. The first rule failed [smoke check 10](../evidence/F08/rejected-rule-smoke.txt). The corrected rule passed 16/16.
 - 21:39-21:57: F09, F12 and F15, plus raw traces for F03, F05 to F09, F12 and F15. The full test run passed 62/62.
 - 22:27-22:38: portal screenshots for [F08](../evidence/F08/before/ui.png), [F09](../evidence/F09/before/ui.png) and [F15](../evidence/F15/before/ui.png) in both versions. In the original version the member moved `A-ASSET-106` to `retired` in the portal.
+
+### 2026-12-31 17:20 UTC+03 | Enes Çağrı Ertaş | Remaining cases
+
+- F13: The first fix kept the external entity code behind a setting. The code was removed and both runs were repeated. The full test run passed 102/102.

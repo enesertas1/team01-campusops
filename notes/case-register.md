@@ -21,7 +21,7 @@ section exist.
 | F10 | Client and HTTP | Note rendering and CSP | Fix incomplete, evidence pending |
 | F11 | Client and HTTP | Recovery link host and cache | Fix incomplete, evidence pending |
 | F12 | Files, XML, fetch | Artifact download path | Verified |
-| F13 | Files, XML, fetch | XML import | Fixed in code, evidence pending |
+| F13 | Files, XML, fetch | XML import | Verified |
 | F14 | Files, XML, fetch | URL preview fetch | Fix incomplete, evidence pending |
 | F15 | Components and workload | Report filter component | Verified |
 | F16 | Components and workload | Internal service token | Open |
