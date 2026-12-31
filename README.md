@@ -96,6 +96,6 @@ Each run creates audit records. Keep the stack idle while testing.
 
 ## Remaining work
 
-C2 through C4 still need individual evidence, regression coverage and report
+C2 and C4 still need individual evidence, regression coverage and report
 entries. Ownership of the cases, the final report and the submission package
 remain open.

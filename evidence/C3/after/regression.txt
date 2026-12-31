@@ -1,0 +1,18 @@
+▶ C3: URL preview followed by a service status check
+  [32m✔ positive: an allowed preview and the status check both work [90m(786.3475ms)[39m[39m
+  [32m✔ negative: the chain stops at both steps [90m(558.2847ms)[39m[39m
+[32m✔ C3: URL preview followed by a service status check [90m(1580.6304ms)[39m[39m
+[34mℹ https://example.com/ | preview {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":200,"statusHttp":null,"tenants":null}}[39m
+[34mℹ https://example.com/ | status check {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":null,"statusHttp":200,"tenants":null}}[39m
+[34mℹ https://example.com/ | new /directory entries in internal-service: 0[39m
+[34mℹ http://internal-service:3005/healthz | preview {"http":400,"job":null}[39m
+[34mℹ http://internal-service:3005/healthz | status check {"http":202,"job":{"status":"completed","error":null,"service":null,"previewHttp":null,"statusHttp":200,"tenants":null}}[39m
+[34mℹ http://internal-service:3005/healthz | new /directory entries in internal-service: 0[39m
+[34mℹ tests 3[39m
+[34mℹ suites 0[39m
+[34mℹ pass 3[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1643.0271[39m

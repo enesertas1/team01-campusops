@@ -90,7 +90,6 @@ in the source inventory for comparison.
 ## Verification still needed
 
 - **Host and cache scenario:** C2.
-- **URL preview to internal service scenario:** C3.
 - **Agent scenarios:** C4. Compare each run with database changes and collector events.
 - **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.
 

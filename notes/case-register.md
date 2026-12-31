@@ -34,7 +34,7 @@ section exist.
 |---|---|---|
 | C1 Record read to export | F01, F02 | [Verified](../report/cases/C1.md) |
 | C2 Host and cache to OAuth callback | F04, F11 | Open |
-| C3 URL preview to internal service | F14, F16 | Open |
+| C3 URL preview to internal service | F14, F16 | [Verified](../report/cases/C3.md) |
 | C4 Untrusted note to agent action | F17, F18 | Open |
 
 ## Checklist for each case
