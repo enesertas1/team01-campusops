@@ -1,15 +1,16 @@
 # SE 4462 Final Project — CampusOps (Team 01 · Pack A · Equipment and Room Operations)
 
 ## Team
-| Name | Student ID | Ownership |
+| Name | Student ID | Main contributions |
 |---|---|---|
-| Enes Çağrı Ertaş | 22070006028 | F01, F02, F03, F05, F06, F07, F08, F09, F12, F15, C1 |
-| Barış Hansu | 25070006080 | TBD |
-| Ege Sarp Erdem | 23070006079 | TBD |
+| Enes Çağrı Ertaş | 22070006028 | Fixes for F08, F10 (sanitizer and CSP), F16, the F09 database constraint and the F12 download headers. Completed the fixes for F04, F11, F13, F14, F17 and F18. Before and after evidence, regression tests and reports for the cases and C1–C4. |
+| Ege Sarp Erdem | 23070006079 | Fixes for F01, F02, F03, F05, F06, F07, F09, F12 and F15: record access policy, session binding, atomic reservation and structured report filter. Non-root images with locked packages, component inventory, trust-boundary diagram and the baseline checks. |
+| Barış Hansu | 25070006080 | Source review and first fixes for F04, F10, F11, F13, F14, F17 and F18. Extra hardening for GraphQL introspection and repeated reservations. First live runs of these checks and corrections to the regression tests. |
+
 
 ## Run locally
 
-Use Docker Desktop, Node.js 20+ and Bash (Git Bash on Windows). Run these
+Use Docker Desktop, Node.js 22+, Chrome or Edge, and Bash (Git Bash on Windows). The F10 test opens the portal in the browser. Run these
 commands from the repository root. Use the same Compose project name in every
 terminal to keep this stack separate from other projects.
 
@@ -93,6 +94,13 @@ focused check. Leave `REPORT_FILTER_CONTRACT` unset. Its `starter` option exists
 replay the pre-change contract against a local stack built from `9ebe94a`
 (archived as `f834325`).
 Each run creates audit records. Keep the stack idle while testing.
+
+## Known limitations
+
+- The Docker network does not block outbound connections. The URL preview is limited in the application (F14).
+- Session, OAuth and workload secrets have local default values in `application/compose.yaml`. They are for this local stack only.
+- The recovery form sends no email, so the neutral answer delivers no link (F11).
+- No external advisory scan was run on the npm packages.
 
 ## Remaining work
 

@@ -10,8 +10,7 @@ import { fileURLToPath } from 'node:url';
 // ran in the browser of anyone who opened that record, operator/admin
 // included. There is no browser-level test harness in this repo (tests/
 // local.mjs is API-only), so this is a static source regression check; the
-// live proof is the browser screenshot referenced in
-// evidence/drafts/record-notes-stored-xss/README.md.
+// live proof is in evidence/F10/before/ui.png and evidence/F10/after/ui.png.
 const pagePath = fileURLToPath(
   new URL('../application/services/web/src/pages/RecordDetailPage.tsx', import.meta.url));
 const safeNotePath = fileURLToPath(

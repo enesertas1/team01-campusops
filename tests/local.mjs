@@ -53,7 +53,7 @@ export function localClient() {
         '> auth: ' + ([cookie && 'session cookie', csrf && 'CSRF token', token && 'Bearer token'].filter(Boolean).join(', ') || 'none'),
         ...(body ? ['> ' + JSON.stringify(body)] : []),
         '< HTTP ' + response.status + ' ' + (response.headers.get('content-type') ?? ''),
-        ...['content-disposition', 'x-content-type-options', 'cache-control', 'x-proxy-cache'].filter(h => response.headers.has(h))
+        ...['content-disposition', 'x-content-type-options', 'content-security-policy', 'cache-control', 'x-proxy-cache'].filter(h => response.headers.has(h))
           .map(h => '< ' + h + ': ' + response.headers.get(h)),
         '< ' + short(await response.clone().text()));
     }

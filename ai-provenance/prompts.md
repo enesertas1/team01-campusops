@@ -70,7 +70,7 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
 
 - **Task:** Check whether note text runs as HTML in a viewer's browser, add the missing Content-Security-Policy, and keep note formatting while removing the risk.
-  **Output used:** The `SafeNote` component (DOMPurify) and the CSP in `application/services/web/server.mjs`, `tests/record-notes-xss-static.test.mjs`, and the case section in `report/cases/F10.md`.
+  **Output used:** The `SafeNote` component (DOMPurify) and the CSP in `application/services/web/server.mjs`, `tests/F10-note-rendering.test.mjs`, `tests/record-notes-xss-static.test.mjs`, and the case section in `report/cases/F10.md`.
 
 ## F11 — Recovery link host poisoning and cached reset links
 
@@ -114,20 +114,6 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check what the worker can read from the internal service during a status check, and compare the fix with the Week 10 rule that an internal API verifies the caller and the scope of each action.
   **Output used:** `requireScope` in `application/services/internal-service/src/index.ts`, the status-only check in `application/services/worker/src/handlers.ts`, the tenant limit on job queries in the API, `tests/F16-internal-service-scope.test.mjs`, `tests/F16-job-results-tenant.test.mjs`, and the case section in `report/cases/F16.md`.
 
-## C2 — Host and cache headers meet a reset link and an OAuth callback
-
-2026-12-31, Enes Çağrı Ertaş, Claude
-
-- **Task:** Link F11 and F04 in one session and collect the three proofs the Week 12 slide names: the cache header (MISS then HIT), the reset-link host, and the OAuth callback check.
-  **Output used:** the cache-header line added to the trace helper in `tests/local.mjs`, `tests/C2-host-cache-to-oauth.test.mjs`, and the scenario section in `report/cases/C2.md`.
-
-## C3 — URL preview into an internal service
-
-2026-12-31, Enes Çağrı Ertaş, Claude
-
-- **Task:** Link F14 and F16 in one member session and show the internal answer and the `/directory` access entry that the Week 12 slide asks for.
-  **Output used:** `tests/C3-preview-to-internal-scope.test.mjs` and the scenario section in `report/cases/C3.md`.
-
 ## F17 — Untrusted note text in the AI summarizer
 
 2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
@@ -141,6 +127,20 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 
 - **Task:** Check whether the assistant can change a record without a staff role or an approval, compare the fix with the Week 12 example, and review the rest of the assistant for the same gap.
   **Output used:** The corrected policy in `application/services/agent-service/src/policy.ts`, `tests/F18-agent-tool-policy.test.mjs`, and the case section in `report/cases/F18.md`. The review also led to the access rule for the assistant's run history.
+
+## C2 — Host and cache headers meet a reset link and an OAuth callback
+
+2026-12-31, Enes Çağrı Ertaş, Claude
+
+- **Task:** Link F11 and F04 in one session and collect the three proofs the Week 12 slide names: the cache header (MISS then HIT), the reset-link host, and the OAuth callback check.
+  **Output used:** the cache-header line added to the trace helper in `tests/local.mjs`, `tests/C2-host-cache-to-oauth.test.mjs`, and the scenario section in `report/cases/C2.md`.
+
+## C3 — URL preview into an internal service
+
+2026-12-31, Enes Çağrı Ertaş, Claude
+
+- **Task:** Link F14 and F16 in one member session and show the internal answer and the `/directory` access entry that the Week 12 slide asks for.
+  **Output used:** `tests/C3-preview-to-internal-scope.test.mjs` and the scenario section in `report/cases/C3.md`.
 
 ## C4 — Untrusted note, then an action by the assistant
 
@@ -161,4 +161,4 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-30, Barış Hansu, Claude
 
 - **Task:** Review the boundaries that had no finished case: OAuth, recovery link and cache, URL preview and the AI assistant.
-  **Output used:** Candidate fixes and tests for F04, F11, F14 and F17, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.
+  **Output used:** Candidate fixes and tests for F04, F11, F14 and F17, plus extra hardening for GraphQL introspection and repeated reservations.

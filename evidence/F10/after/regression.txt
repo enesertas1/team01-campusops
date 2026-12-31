@@ -1,0 +1,16 @@
+▶ F10 note text stays text in the page of a colleague
+  ✔ positive: the record opens and allowed bold text is kept (0.9387ms)
+  ✔ negative: a plain note creates no element and is shown as written (0.0967ms)
+  ✔ negative: tags and attributes outside the allowlist are removed (0.085ms)
+  ✔ negative: the page has a policy with a new nonce for each response (5.4293ms)
+✔ F10 note text stays text in the page of a colleague (1432.6641ms)
+ℹ PostgreSQL {"note":"F10 b9204ce6-ea25-4b8a-b2f5-f4c096a54257 <table><tbody><tr><td>cell</td></tr></tbody></table>","intake":"<b>Bold intake</b> <h2 title=\"extra\">Heading</h2>"}
+ℹ page of the custodian {"noteText":"F10 b9204ce6-ea25-4b8a-b2f5-f4c096a54257 <table><tbody><tr><td>cell</td></tr></tbody></table>","noteElements":0,"bold":1,"headings":0,"attributes":0}
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6003.5605
