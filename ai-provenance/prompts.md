@@ -135,6 +135,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check whether the assistant can change a record without a staff role or an approval, compare the fix with the Week 12 example, and review the rest of the assistant for the same gap.
   **Output used:** The corrected policy in `application/services/agent-service/src/policy.ts`, `tests/F18-agent-tool-policy.test.mjs`, and the case section in `report/cases/F18.md`. The review also led to the access rule for the assistant's run history.
 
+## C4 — Untrusted note, then an action by the assistant
+
+2026-12-31, Enes Çağrı Ertaş, Claude
+
+- **Task:** Link F17 and F18 on one record and collect the proof named in the Week 12 example: collector events, `agent_runs` and `domain_records.state`.
+  **Output used:** `tests/C4-note-to-agent-action.test.mjs` and the scenario section in `report/cases/C4.md`.
+
 ## Raw HTTP traces
 
 2026-12-30, Enes Çağrı Ertaş, Claude

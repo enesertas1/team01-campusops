@@ -90,7 +90,6 @@ in the source inventory for comparison.
 ## Verification still needed
 
 - **Host and cache scenario:** C2.
-- **Agent scenarios:** C4. Compare each run with database changes and collector events.
 - **Dependencies:** the pack component is covered by F15. No external advisory scan was performed.
 
 The [schema](../application/db/schema.sql) defines the tables used for state checks.
