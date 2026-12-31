@@ -321,7 +321,7 @@ export async function invokeTransitionEndpoint(params: {
             }
         }
         return {
-            executed: true,
+            executed: response.ok,
             targetUrl,
             httpStatus: response.status,
             ok: response.ok,

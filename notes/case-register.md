@@ -26,7 +26,7 @@ section exist.
 | F15 | Components and workload | Report filter component | Verified |
 | F16 | Components and workload | Internal service token | Open |
 | F17 | AI assistant | Summarize | Fix incomplete, evidence pending |
-| F18 | AI assistant | Execute | Fixed in code, evidence pending |
+| F18 | AI assistant | Execute | Verified |
 
 ## Scenarios
 

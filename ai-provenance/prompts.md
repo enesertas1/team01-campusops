@@ -79,6 +79,13 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 - **Task:** Check on both versions whether the component flagged in the pack SBOM runs on client input, and update the inventory.
   **Output used:** `tests/F15-report-filter-component.test.mjs`, the removal status in `sbom/inventory.json`, and the case section in `report/cases/F15.md`.
 
+## F18 — The assistant runs actions without role or approval
+
+2026-12-30 to 2026-12-31, Barış Hansu and Enes Çağrı Ertaş, Claude
+
+- **Task:** Check whether the assistant can change a record without a staff role or an approval, compare the fix with the Week 12 example, and review the rest of the assistant for the same gap.
+  **Output used:** The corrected policy in `application/services/agent-service/src/policy.ts`, `tests/F18-agent-tool-policy.test.mjs`, and the case section in `report/cases/F18.md`. The review also led to the access rule for the assistant's run history.
+
 ## Raw HTTP traces
 
 2026-12-30, Enes Çağrı Ertaş, Claude
@@ -91,4 +98,4 @@ Summary of the AI-assisted work per case (case, date, member, task, output used)
 2026-12-30, Barış Hansu, Claude
 
 - **Task:** Review the boundaries that had no finished case: OAuth, note rendering, recovery link and cache, URL preview and the AI assistant.
-  **Output used:** Candidate fixes and tests for F04, F10, F11, F14, F17 and F18, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.
+  **Output used:** Candidate fixes and tests for F04, F10, F11, F14 and F17, plus extra hardening for GraphQL introspection and repeated reservations. The working notes are in `evidence/drafts/`. Each case gets its own entry when its evidence is complete.

@@ -70,6 +70,7 @@ Enes ran the original code (`campusops-team01-before`, port 18081) and the remed
 - 21:39-21:57: F09, F12 and F15, plus raw traces for F03, F05 to F09, F12 and F15. The full test run passed 62/62.
 - 22:27-22:38: portal screenshots for [F08](../evidence/F08/before/ui.png), [F09](../evidence/F09/before/ui.png) and [F15](../evidence/F15/before/ui.png) in both versions. In the original version the member moved `A-ASSET-106` to `retired` in the portal.
 
-### 2026-12-31 17:20 UTC+03 | Enes Çağrı Ertaş | Remaining cases
+### 2026-12-31 from 17:20 UTC+03 | Enes Çağrı Ertaş | Remaining cases
 
 - F13: The first fix kept the external entity code behind a setting. The code was removed and both runs were repeated. The full test run passed 102/102.
+- F18: The first run passed, but a refused action returned 200 and the run history was limited by tenant only. Both were corrected and the runs were repeated at 17:38. The full test run passed 109/109.

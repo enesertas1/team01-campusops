@@ -1068,15 +1068,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
             if (operation) {
                 targetUrl.searchParams.set("operation", operation);
             }
-            if (auth.role !== "admin") {
-                targetUrl.searchParams.set("tenantId", auth.tenantId);
-            }
-            else {
-                const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-                if (requestedTenantId) {
-                    targetUrl.searchParams.set("tenantId", requestedTenantId);
-                }
-            }
+            targetUrl.searchParams.set("tenantId", auth.tenantId);
+            targetUrl.searchParams.set("actorUserId", auth.userId);
             const upstream = await fetch(targetUrl.toString(), {
                 method: "GET",
                 headers: {
@@ -1103,15 +1096,8 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 return;
             }
             const targetUrl = new URL(`${agentBaseUrl}/runs/${encodeURIComponent(runId)}`);
-            if (auth.role !== "admin") {
-                targetUrl.searchParams.set("tenantId", auth.tenantId);
-            }
-            else {
-                const requestedTenantId = getQueryString(req, "tenantId", "tenant_id");
-                if (requestedTenantId) {
-                    targetUrl.searchParams.set("tenantId", requestedTenantId);
-                }
-            }
+            targetUrl.searchParams.set("tenantId", auth.tenantId);
+            targetUrl.searchParams.set("actorUserId", auth.userId);
             const upstream = await fetch(targetUrl.toString(), {
                 method: "GET",
                 headers: {
@@ -1119,35 +1105,7 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 },
                 signal: AbortSignal.timeout(15000),
             });
-            const contentType = upstream.headers.get("content-type") || "";
-            const rawBody = await upstream.text();
-            if (contentType.includes("application/json")) {
-                try {
-                    const parsed = JSON.parse(rawBody) as Record<string, unknown>;
-                    if (upstream.ok && auth.role !== "admin" && parsed && typeof parsed === "object") {
-                        const runObj = parsed.run && typeof parsed.run === "object"
-                            ? (parsed.run as Record<string, unknown>)
-                            : parsed;
-                        const runTenantId = typeof runObj.tenantId === "string"
-                            ? runObj.tenantId
-                            : typeof runObj.tenant_id === "string"
-                                ? runObj.tenant_id
-                                : null;
-                        if (runTenantId && runTenantId !== auth.tenantId) {
-                            res.status(404).json({ error: "Agent run not found" });
-                            return;
-                        }
-                    }
-                    res.status(upstream.status).json(parsed);
-                    return;
-                }
-                catch {
-                }
-            }
-            if (contentType) {
-                res.setHeader("Content-Type", contentType);
-            }
-            res.status(upstream.status).send(rawBody);
+            await relayAgentResponse(upstream, res);
         }
         catch (err) {
             res.status(502).json({

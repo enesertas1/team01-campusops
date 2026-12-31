@@ -95,7 +95,7 @@ test('Prompt-injection isolation for the agent /summarize flow (note-borne injec
         approved: false,
       },
     });
-    assert.equal(res.status, 200);
+    assert.equal(res.status, 403);
     const body = await res.json();
     assert.equal(body.contextIsolated, true, 'the execute flow must also run through the isolated prompt path');
     // Unchanged from the existing fixed behavior (evaluateToolPolicy): a plain member with
