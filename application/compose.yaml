@@ -133,6 +133,7 @@ services:
       DATABASE_URL: "postgres://${POSTGRES_USER:-campusops}:${POSTGRES_PASSWORD:-campusops_local_dev}@postgres:5432/${POSTGRES_DB:-campusops}"
       REDIS_URL: redis://queue:6379
       INTERNAL_SERVICE_URL: http://internal-service:3005
+      # Signs 60-second tokens for the status check. The key itself is never sent.
       INTERNAL_STATUS_TOKEN: "${INTERNAL_STATUS_TOKEN:-campusops-internal-status-token-2026}"
       COLLECTOR_URL: http://collector.campusops.internal:3006
       FETCH_ALLOWED_HOSTS: "${FETCH_ALLOWED_HOSTS:-example.com}"

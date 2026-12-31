@@ -721,6 +721,10 @@ export function createOperationsRouter(ctx: AppContext): Router {
                 });
                 return;
             }
+            if (parsedUrl.protocol !== "https:") {
+                res.status(400).json({ error: "URL preview accepts only https addresses", code: "FETCH_HTTPS_REQUIRED" });
+                return;
+            }
             const fetchPayload: Record<string, unknown> = {
                 ...body,
                 url,

@@ -54,6 +54,13 @@ test('F14 URL preview opens only allowed destinations', async t => {
     assert.equal(jobs(), before, 'no job may be created for a refused destination');
   });
 
+  await t.test('negative: an allowed host is refused over plain HTTP', async () => {
+    const before = jobs();
+    const res = await preview('http://example.com/');
+    assert.equal(res.status, 400);
+    assert.equal(jobs(), before);
+  });
+
   await t.test('negative: an unlisted public host is refused', async () => {
     const before = jobs();
     const res = await preview('https://example.org/');

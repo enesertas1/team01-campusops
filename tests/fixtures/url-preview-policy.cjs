@@ -65,6 +65,7 @@ async function follow(label, start, lookup, redirectTo, expected) {
   await follow('listed host with a public address is fetched', 'https://example.com/', publicAddress, null, true);
   await follow('redirect to the same listed host is followed', 'https://example.com/', publicAddress, 'https://example.com/next', true);
   await follow('redirect to an internal service is refused', 'https://example.com/', publicAddress, 'http://internal-service:3005/healthz', false);
+  await follow('redirect to plain HTTP is refused', 'https://example.com/', publicAddress, 'http://example.com/next', false);
   await follow('listed host that resolves to a private address is refused', 'https://example.com/', privateAddress, null, false);
   await follow('listed host on another port is refused', 'https://example.com:8443/', publicAddress, null, false);
   console.log(JSON.stringify(results));

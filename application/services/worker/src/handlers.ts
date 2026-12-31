@@ -1,6 +1,5 @@
 import crypto from "crypto";
 import dns from "dns";
-import http from "http";
 import https from "https";
 import net from "net";
 import { Readable } from "stream";
@@ -760,14 +759,24 @@ async function probeInternalEndpoint(url: string, token: string, timeoutMs: numb
         };
     }
 }
-// The status check needs one scope, so it uses the status token and only these two paths.
+const STATUS_TOKEN_TTL_SEC = 60;
+// Signs a token for one status check. The internal service accepts this key for internal:status only.
+function createStatusToken(key: string, tenantId: string): string {
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const now = Math.floor(Date.now() / 1000);
+    const input = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
+        sub: "worker", scope: "internal:status", tenantId, iat: now, exp: now + STATUS_TOKEN_TTL_SEC,
+    })}`;
+    return `${input}.${crypto.createHmac("sha256", key).update(input).digest("base64url")}`;
+}
+// The status check needs one scope and only these two paths.
 const ALLOWED_PROBE_TARGETS = new Set(["/status", "/healthz"]);
 async function handleInternalProbeJob(job: AsyncJobRow, payload: JsonObject, ctx: WorkerContext): Promise<JsonObject> {
     const target = pickString(payload, ["target"]) || "/status";
     if (!ALLOWED_PROBE_TARGETS.has(target)) {
         throw new JobExecutionError(`Service status does not allow the target '${target}'`);
     }
-    const probe = await probeInternalEndpoint(`${ctx.config.internalServiceUrl}${target}`, ctx.config.internalStatusToken, ctx.config.httpTimeoutMs);
+    const probe = await probeInternalEndpoint(`${ctx.config.internalServiceUrl}${target}`, createStatusToken(ctx.config.internalStatusToken, job.tenant_id), ctx.config.httpTimeoutMs);
     const summary: JsonObject = {
         jobType: job.job_type,
         internalServiceUrl: ctx.config.internalServiceUrl,
@@ -865,7 +874,7 @@ const MAX_FETCH_REDIRECTS = 3;
 async function resolveAllowedAddress(url: URL, ctx: WorkerContext, lookup: typeof dns.promises.lookup): Promise<string> {
     const host = normalizeHostname(url.hostname);
     const portAllowed = !url.port || ctx.config.fetchAllowedHosts.entries.includes(`${host}:${url.port}`);
-    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password ||
+    if (url.protocol !== "https:" || url.username || url.password ||
         !portAllowed || !isOutboundHostAllowed(host, url.port, ctx)) {
         throw new JobExecutionError(`URL preview does not allow the destination '${url.host}'`);
     }
@@ -877,9 +886,8 @@ async function resolveAllowedAddress(url: URL, ctx: WorkerContext, lookup: typeo
 }
 // Connect to the checked address, so a second DNS answer cannot change the destination.
 function sendToAddress(url: URL, address: string, request: OutboundRequest, signal: AbortSignal): Promise<Response> {
-    const transport = url.protocol === "https:" ? https : http;
     return new Promise((resolve, reject) => {
-        const outgoing = transport.request(url, {
+        const outgoing = https.request(url, {
             method: request.method,
             headers: { ...request.headers, "accept-encoding": "identity" },
             signal,

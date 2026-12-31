@@ -58,11 +58,6 @@ const INTERNAL_DIRECTORY_TOKEN = process.env.INTERNAL_DIRECTORY_TOKEN || "";
 const INTERNAL_DIRECTORY_TENANT_ID = process.env.INTERNAL_DIRECTORY_TENANT_ID || "";
 const INTERNAL_AUDIT_TOKEN = process.env.INTERNAL_AUDIT_TOKEN || "";
 const INTERNAL_ADMIN_TOKEN = process.env.INTERNAL_ADMIN_TOKEN || "";
-const SIGNING_SECRETS = Array.from(new Set([
-    process.env.INTERNAL_WORKLOAD_SIGNING_SECRET,
-    process.env.WORKLOAD_TOKEN_SECRET,
-    INTERNAL_SERVICE_TOKEN,
-].filter((v): v is string => typeof v === "string" && v.trim().length > 0)));
 const MAX_ACCESS_LOGS = 200;
 const ALL_INTERNAL_SCOPES = [
     "internal:status",
@@ -71,6 +66,14 @@ const ALL_INTERNAL_SCOPES = [
     "internal:audit:read",
     "internal:admin:read",
 ];
+// Each signing key has a fixed set of scopes, so a workload cannot sign itself a wider one.
+const SIGNING_KEYS = [
+    { secret: INTERNAL_STATUS_TOKEN, scopes: ["internal:status"] },
+    { secret: process.env.INTERNAL_WORKLOAD_SIGNING_SECRET || "", scopes: ALL_INTERNAL_SCOPES },
+    { secret: process.env.WORKLOAD_TOKEN_SECRET || "", scopes: ALL_INTERNAL_SCOPES },
+    { secret: INTERNAL_SERVICE_TOKEN, scopes: ALL_INTERNAL_SCOPES },
+].filter((key) => key.secret.trim().length > 0);
+const MAX_TOKEN_LIFETIME_SEC = 300;
 const startedAt = Date.now();
 let accessSeq = 0;
 const accessLogs: AccessLogEntry[] = [];
@@ -151,29 +154,28 @@ function parseOptionalNonEmptyString(value: unknown): string | null {
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : null;
 }
-function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHeader: string | null, credentialType: "signed_jwt" | "signed_hmac"): WorkloadIdentity {
+function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHeader: string | null, credentialType: "signed_jwt" | "signed_hmac", keyScopes: string[]): WorkloadIdentity {
     const nowSec = Math.floor(Date.now() / 1000);
-    if (payload.exp !== undefined) {
-        if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-            return {
-                authenticated: false,
-                workloadId: callerHeader || "invalid-token",
-                grantedScopes: [],
-                tenantId: null,
-                credentialType: "invalid",
-            };
-        }
-        if (nowSec > payload.exp) {
-            return {
-                authenticated: false,
-                workloadId: parseOptionalNonEmptyString(payload.sub) ||
-                    callerHeader ||
-                    "expired-token",
-                grantedScopes: [],
-                tenantId: null,
-                credentialType: "expired",
-            };
-        }
+    // A signed token must expire, and soon.
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || payload.exp > nowSec + MAX_TOKEN_LIFETIME_SEC) {
+        return {
+            authenticated: false,
+            workloadId: callerHeader || "invalid-token",
+            grantedScopes: [],
+            tenantId: null,
+            credentialType: "invalid",
+        };
+    }
+    if (nowSec > payload.exp) {
+        return {
+            authenticated: false,
+            workloadId: parseOptionalNonEmptyString(payload.sub) ||
+                callerHeader ||
+                "expired-token",
+            grantedScopes: [],
+            tenantId: null,
+            credentialType: "expired",
+        };
     }
     if (payload.nbf !== undefined) {
         if (typeof payload.nbf !== "number" ||
@@ -193,7 +195,7 @@ function buildIdentityFromSignedPayload(payload: SignedWorkloadPayload, callerHe
         parseOptionalNonEmptyString(payload.iss) ||
         callerHeader ||
         "workload-token";
-    const grantedScopes = parseScopesFromPayload(payload);
+    const grantedScopes = parseScopesFromPayload(payload).filter((scope) => keyScopes.includes(scope));
     const tenantId = parseOptionalNonEmptyString(payload.tenantId) ||
         parseOptionalNonEmptyString(payload.tenant_id);
     return {
@@ -231,17 +233,17 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
             return null;
         }
         const signingInput = `${headerB64}.${payloadB64}`;
-        const signatureValid = SIGNING_SECRETS.some((secret) => {
+        const signingKey = SIGNING_KEYS.find(({ secret }) => {
             const expectedSig = crypto
                 .createHmac("sha256", secret)
                 .update(signingInput)
                 .digest("base64url");
             return constantTimeTokenMatch(sigB64, expectedSig);
         });
-        if (!signatureValid) {
+        if (!signingKey) {
             return null;
         }
-        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_jwt");
+        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_jwt", signingKey.scopes);
     }
     // Format 2: Compact 2-part HMAC workload token (base64url(payload).sig)
     if (parts.length === 2) {
@@ -260,7 +262,7 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
         if (!payload || typeof payload !== "object") {
             return null;
         }
-        const signatureValid = SIGNING_SECRETS.some((secret) => {
+        const signingKey = SIGNING_KEYS.find(({ secret }) => {
             const hmac = crypto.createHmac("sha256", secret).update(payloadB64);
             const expectedB64Url = hmac.digest("base64url");
             const expectedHex = crypto
@@ -270,10 +272,10 @@ function verifySignedWorkloadToken(token: string, callerHeader: string | null): 
             return (constantTimeTokenMatch(sigPart, expectedB64Url) ||
                 constantTimeTokenMatch(sigPart, expectedHex));
         });
-        if (!signatureValid) {
+        if (!signingKey) {
             return null;
         }
-        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_hmac");
+        return buildIdentityFromSignedPayload(payload, callerHeader, "signed_hmac", signingKey.scopes);
     }
     return null;
 }
@@ -322,16 +324,6 @@ function authenticateWorkload(req: Request): WorkloadIdentity {
             workloadId: callerHeader || "internal-directory",
             grantedScopes: ["internal:status", "internal:directory:read"],
             tenantId: INTERNAL_DIRECTORY_TENANT_ID.trim() || null,
-            credentialType: "scoped_env_token",
-        };
-    }
-    if (INTERNAL_STATUS_TOKEN &&
-        constantTimeTokenMatch(token, INTERNAL_STATUS_TOKEN)) {
-        return {
-            authenticated: true,
-            workloadId: callerHeader || "worker-probe",
-            grantedScopes: ["internal:status"],
-            tenantId: null,
             credentialType: "scoped_env_token",
         };
     }

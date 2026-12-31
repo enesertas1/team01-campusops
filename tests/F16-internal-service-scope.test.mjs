@@ -68,20 +68,44 @@ test('F16 the service status check stays inside its scope', async t => {
   });
 });
 
-test('F16 no token of the worker opens an endpoint outside its scope', t => {
-  // Runs in the worker with the tokens it really holds. Prints names and status codes, never a token or a body.
+test('F16 the credential of the worker opens the status only', t => {
+  // Runs in the worker with the values it really holds. Prints names and status codes, never a token or a body.
   const script = `(async () => {
-    const names = Object.keys(process.env).filter(n => /^INTERNAL_.*TOKEN$/.test(n)).sort();
-    const rows = [];
-    for (const name of names) for (const path of ['/status', '/directory', '/admin/tenant-secrets', '/access-log']) {
-      const res = await fetch(process.env.INTERNAL_SERVICE_URL + path, { headers: { authorization: 'Bearer ' + process.env[name] } });
-      await res.body?.cancel();
-      rows.push({ name, path, status: res.status });
+    const crypto = require('crypto');
+    const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const sign = claims => {
+      const input = encode({ alg: 'HS256', typ: 'JWT' }) + '.' + encode({ sub: 'worker', ...claims });
+      return input + '.' + crypto.createHmac('sha256', process.env.INTERNAL_STATUS_TOKEN).update(input).digest('base64url');
+    };
+    const now = Math.floor(Date.now() / 1000);
+    const all = 'internal:status internal:directory:read internal:admin:read internal:audit:read';
+    const tokens = {
+      'signed, status scope': sign({ scope: 'internal:status', exp: now + 60 }),
+      'signed, asks for every scope': sign({ scope: all, exp: now + 60 }),
+      'signed, expired': sign({ scope: 'internal:status', exp: now - 10 }),
+      'signed, no expiry': sign({ scope: 'internal:status' }),
+      'signed, one day': sign({ scope: 'internal:status', exp: now + 86400 }),
+    };
+    for (const name of Object.keys(process.env).filter(n => /^INTERNAL_.*TOKEN$/.test(n)).sort()) tokens['fixed ' + name] = process.env[name];
+    const rows = {};
+    for (const [name, token] of Object.entries(tokens)) {
+      rows[name] = [];
+      for (const path of ['/status', '/directory', '/admin/tenant-secrets', '/access-log']) {
+        const res = await fetch(process.env.INTERNAL_SERVICE_URL + path, { headers: { authorization: 'Bearer ' + token } });
+        await res.body?.cancel();
+        rows[name].push(res.status);
+      }
     }
     console.log(JSON.stringify(rows));
   })()`;
   const rows = JSON.parse(compose('exec', '-T', 'worker', 'node', '-e', script));
-  for (const r of rows) t.diagnostic(r.name + ' ' + r.path + ' -> HTTP ' + r.status);
-  assert.ok(rows.some(r => r.path === '/status' && r.status === 200), 'the worker can still read the status');
-  assert.deepEqual(rows.filter(r => r.path !== '/status' && r.status !== 403), [], 'a worker token opens more than the status');
+  t.diagnostic('HTTP status for /status, /directory, /admin/tenant-secrets, /access-log');
+  for (const [name, codes] of Object.entries(rows)) t.diagnostic(name + ' -> ' + codes.join(', '));
+  const tooWide = Object.keys(rows).filter(name => rows[name].slice(1).includes(200));
+  assert.deepEqual(tooWide, [], 'a credential of the worker opens more than the status');
+  assert.deepEqual(rows['signed, status scope'], [200, 403, 403, 403]);
+  assert.deepEqual(rows['signed, asks for every scope'], [200, 403, 403, 403]);
+  for (const name of ['signed, expired', 'signed, no expiry', 'signed, one day', 'fixed INTERNAL_STATUS_TOKEN']) {
+    assert.deepEqual(rows[name], [401, 401, 401, 401], name);
+  }
 });
